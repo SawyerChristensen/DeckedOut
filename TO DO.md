@@ -6,17 +6,22 @@
 ### Update 4.0.0: 4th Game Expansion
 - [ ] Test shared entitlements for IAPs
 - [ ] Test if multiple languages show up in the app store for CGFI
-- [ ] Implement Cribbage
+- [~] Implement Cribbage
   - [ ] Backend
-    - [ ] Single Player
-    - [ ] Multiplayer
+    - [x] Hand-scoring engine: fifteens, pairs, runs, flush, nobs/heels, and pegging (`CribbageScorer`)
+    - [ ] Game state model + `GameType.cribbage` case + deal/crib/starter single-player flow
+    - [ ] Pegging (the play) state machine for single player
+    - [ ] The show: sequential hand + crib scoring resolution with 121-point win check
+    - [ ] AI opponent: crib discard selection + pegging card choice
+    - [ ] Multiplayer: seat-based V2 state + group chat join
   - [ ] Frontend
     - [ ] Single Player
+      - [ ] Root/game view scaffold + register in MessagesViewController & MainMenu
       - [ ] Opponent(s) hand
       - [ ] 121 point cribbage gauge
       - [ ] Deck & crib
       - [ ] Rules and sort button
-      - [ ] Player hand
+      - [ ] Player hand (discard-to-crib + pegging interaction)
     - [ ] Multiplayer
 
 ### Update 5.0.0: 5th Game & Progression
