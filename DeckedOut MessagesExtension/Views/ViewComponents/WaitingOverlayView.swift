@@ -12,6 +12,7 @@ struct WaitingOverlayView: View {
     var joinedCount: Int? = nil
     var totalCount: Int? = nil
     var is1v1: Bool = true
+    var verticalOffset: CGFloat = -10 //Cribbage lowers the pill over the hand so it doesn't cover the pegging pile and count
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
@@ -51,7 +52,7 @@ struct WaitingOverlayView: View {
                     .cornerRadius(10)
                     .opacity(isAnimating ? 0.8 : 0.6)
             )
-            .offset(y: -10)
+            .offset(y: verticalOffset)
         }
         // This ensures the user cannot tap cards underneath while waiting
         .contentShape(Rectangle()) //<- this doesnt seem to do anything though

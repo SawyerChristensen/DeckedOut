@@ -47,7 +47,8 @@ struct MainMenuView: View {
     @State private var availableGames: [MenuGame] = [
         MenuGame(type: .ginRummy, title: "Gin Rummy"),
         MenuGame(type: .crazy8s, title: "Crazy 8s"),
-        MenuGame(type: .golf, title: "Golf")
+        MenuGame(type: .golf, title: "Golf"),
+        MenuGame(type: .cribbage, title: "Cribbage")
     ]
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
@@ -165,6 +166,8 @@ struct MainMenuView: View {
                 crazy8sSubmenuView
             case .golf:
                 golfSubmenuView
+            case .cribbage:
+                cribbageSubmenuView
             default:
                 EmptyView()
             }
@@ -219,10 +222,7 @@ struct MainMenuView: View {
         }
         .accessibilityAction(.escape) {
             if showingThemes { // Closes the themes menu
-                withAnimation(.spring(response: 1, dampingFraction: 0.7).speed(motionSpeed)) {
-                    showingThemes = false
-                    activeThemeIndex = selectedThemeIndex
-                }
+                closeThemes()
             } else if showingRules { // Closes the rules view
                 withAnimation(.easeInOut(duration: 0.4).speed(motionSpeed)) {
                     showingRules = false
@@ -808,10 +808,7 @@ struct MainMenuView: View {
             let impact = UIImpactFeedbackGenerator(style: .medium)
             impact.impactOccurred()
             if showingThemes {
-                withAnimation(.spring(response: 1, dampingFraction: 0.7).speed(motionSpeed)) {
-                    showingThemes = false
-                    activeThemeIndex = selectedThemeIndex
-                }
+                closeThemes()
             } else {
                 withAnimation(.spring(response: 0.2, dampingFraction: 0.7).speed(motionSpeed)) {
                     showingRules = true
@@ -1110,6 +1107,40 @@ struct MainMenuView: View {
         }
     }
 
+    /// Leaves the theme picker without equipping anything, turning the menu back over onto the games.
+    ///
+    /// `activeThemeIndex` is deliberately reset *after* the flip rather than inside its transaction.
+    /// The title is one ZStack holding both faces, rotated as a single plane, and both faces stay in
+    /// the layout the whole time — ``FlipOpacity`` only changes what is drawn. So the plane's width is
+    /// `max(game title, previewed theme title)`. Changing the previewed theme mid-turn therefore does
+    /// two visible things at once: it retriggers ``themeTitleFace``'s sliding `.id` transition, and it
+    /// resizes the rotating plane, which moves both the `.center` anchor the rotation turns about and
+    /// the vanishing point `rotation3DEffect` derives from that size. The title reads as shoved
+    /// sideways and lunging toward the viewer. Equipping a theme never showed this because
+    /// ``commitThemeSelection(index:)`` moves `selectedThemeIndex` onto `activeThemeIndex`, so the
+    /// previewed title never changes and the plane keeps one size for the whole turn.
+    ///
+    /// Waiting for the flip costs nothing: the theme face is cut at 90° of turn, so by the time this
+    /// runs there is nothing on screen to see the swap. The same applies to the price line under the
+    /// title, which flips with the same plane and resizes with the same index.
+    ///
+    /// The completion is guarded on `showingThemes` still being false when it actually runs. Without
+    /// that, a fast reopen-and-preview inside this spring's ~1.5s settle time races it: this closure
+    /// is scheduled once, at a fixed delay, against whatever `selectedThemeIndex` was at *call* time —
+    /// it has no idea the user came back in and is now previewing a different card. It would land after
+    /// that preview and silently overwrite `activeThemeIndex` back to the equipped theme, reading as the
+    /// new preview flashing in and then reverting. Checking `showingThemes` at fire time (not just
+    /// capturing it) makes the stale completion from an already-superseded close a no-op instead.
+    private func closeThemes() {
+        withAnimation(.spring(response: 1, dampingFraction: 0.7).speed(motionSpeed)) {
+            showingThemes = false
+        } completion: {
+            if !showingThemes {
+                activeThemeIndex = selectedThemeIndex
+            }
+        }
+    }
+
     private func commitThemeSelection(index: Int) {
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.success)
@@ -1296,6 +1327,61 @@ struct MainMenuView: View {
     }
     
     
+    // MARK: - Cribbage Submenu
+    // The deck-stack design, like Crazy 8s but upright. There's no hand-size picker; the hidden one only reserves its space.
+    private var cribbageSubmenuView: some View {
+        ZStack {
+            if isExpanded {
+                cribbageExpandedSubmenu
+                    .transition(.opacity)
+            } else {
+                cribbageCompactSubmenu
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isExpanded)
+        .transition(.offset(y: UIScreen.main.bounds.height / 2))
+    }
+
+    private var cribbageCompactSubmenu: some View {
+        ZStack(alignment: .topLeading) {
+            backButton
+                .padding(.leading, 30)
+
+            HStack {
+                Spacer()
+                deckSection
+                    .zIndex(999)
+                    .padding(.top, 40)
+                Spacer()
+
+                VStack(spacing: 20) {
+                    startButton
+                        .offset(x: 0, y: 100) //offset moves the start button down, but doesnt affect the layout
+                    handSizePicker
+                        .hidden() //makes the handSizePicker here invisible and non-interactive, but it still affects spacing
+                }
+                .padding(.trailing, 10)
+            }
+        }
+    }
+
+    private var cribbageExpandedSubmenu: some View {
+        VStack {
+            Spacer()
+            backButton
+                .rotationEffect(.degrees(-90))
+            Spacer()
+            startButton
+            Spacer()
+            deckSection
+            Spacer()
+            Spacer()
+        }
+    }
+
+
     // MARK: - Golf Submenu
     private var golfSubmenuView: some View {
         ZStack {
@@ -1498,7 +1584,7 @@ struct MainMenuView: View {
             .scaleEffect(isBubblePulsating ? 1.05 : 1.0)
             .onChange(of: cardsAnimatedAway) { _, newValue in
                 if newValue == 7 {
-                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s) {
+                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage) {
                         withAnimation(.easeInOut(duration: 0.8).speed(motionSpeed).repeatForever(autoreverses: true)) {
                             isBubblePulsating = true
                         }
@@ -1856,6 +1942,7 @@ struct MenuGame: Identifiable {
         switch type {
         case .ginRummy: return "ginRummyTitleText"
         case .golf:     return "golfTitleText"
+        case .cribbage: return "cribbageTitleText"
         case .crazy8s:
             switch Crazy8sVariant.forCurrentRegion() {
             case .crazy8s:     return "crazy8sTitleText"
@@ -1874,6 +1961,7 @@ struct MenuGame: Identifiable {
         switch type {
         case .ginRummy: return "ginRummyArt"
         case .golf:     return "golfArt"
+        case .cribbage: return "cribbageArt"
         case .crazy8s:  return Crazy8sVariant.forCurrentRegion() == .crazy8s ? "crazy8sSpiderArt" : "crazy8sKnightArt"
         case .unknown:  return ""
         }

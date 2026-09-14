@@ -332,6 +332,59 @@ class MessagesViewController: MSMessagesAppViewController {
                 Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
                     .padding()
             }
+
+        case .cribbage:
+            // Try V2 (groupchat multiplayer) first, then fall back to V1
+            if let v2State = try? JSONDecoder().decode(CribbageV2GameState.self, from: stateData) {
+                if v2State.seats.contains(CribbageManager.unclaimedSeat) {
+                    CribbageTranscriptInvite( // Game invite view
+                        gameState: v2State,
+                        onHeightChange: { [weak self] height in
+                            self?.transcriptHeight = height
+                        }
+                    )
+                    .onTapGesture {
+                        self.requestPresentationStyle(.expanded)
+                    }
+                } else { // The user has joined! Display groupchat transcript view
+                    CribbageTranscriptV2(
+                        gameState: v2State,
+                        localParticipantID: localParticipantID,
+                        onHeightChange: { [weak self] height in
+                            self?.transcriptHeight = height
+                        }
+                    )
+                    .onTapGesture {
+                        self.requestPresentationStyle(.expanded)
+                    }
+                }
+            } else if let decodedState = try? JSONDecoder().decode(CribbageGameState.self, from: stateData) {
+                if decodedState.turnNumber == 0 { // Game invite
+                    CribbageTranscriptInvite(
+                        inviterCardBackOverride: decodedState.senderCardBack,
+                        onHeightChange: { [weak self] height in
+                            self?.transcriptHeight = height
+                        }
+                    )
+                    .onTapGesture {
+                        self.requestPresentationStyle(.expanded)
+                    }
+                } else { // 1v1 mid-game transcript view
+                    CribbageTranscriptLegacy(
+                        gameState: decodedState,
+                        isFromMe: isFromMe,
+                        onHeightChange: { [weak self] height in
+                            self?.transcriptHeight = height
+                        }
+                    )
+                    .onTapGesture {
+                        self.requestPresentationStyle(.expanded)
+                    }
+                }
+            } else {
+                Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
+                    .padding()
+            }
         case .unknown:
             Text("New game! \nUpdate your app to play!")
                 .font(.system(.headline, design: .serif, weight: .semibold))
@@ -379,7 +432,11 @@ class MessagesViewController: MSMessagesAppViewController {
         } else if let golfManager = engine as? GolfManager {
             if self.children.first is UIHostingController<GolfRootView> { return }
             gameViewController = UIHostingController(rootView: GolfRootView(game: golfManager))
-            
+
+        } else if let cribbageManager = engine as? CribbageManager {
+            if self.children.first is UIHostingController<CribbageRootView> { return }
+            gameViewController = UIHostingController(rootView: CribbageRootView(game: cribbageManager))
+
         } else {
             return
         }
@@ -446,6 +503,10 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = GolfManager.shared
             templateLayout.image = UIImage(named: "GolfDefault")
             templateLayout.caption = NSLocalizedString("Let's Play Golf!", comment: "Golf invite caption/summary")
+        case .cribbage:
+            self.activeGameEngine = CribbageManager.shared
+            templateLayout.image = UIImage(named: "CribbageDefault")
+            templateLayout.caption = NSLocalizedString("Let's Play Cribbage!", comment: "Cribbage invite caption/summary")
         case .unknown:
             fatalError("Cannot create a game with an unknown type")
         }
@@ -535,6 +596,12 @@ class MessagesViewController: MSMessagesAppViewController {
                 } else {
                     templateLayout.caption = NSLocalizedString("You won in Golf!", comment: "Golf template win caption/summary")
                 }
+            case .cribbage:
+                if activeGameEngine?.playerHasWon == true {
+                    templateLayout.caption = NSLocalizedString("I won in Cribbage!", comment: "Cribbage template win caption/summary")
+                } else {
+                    templateLayout.caption = NSLocalizedString("You won in Cribbage!", comment: "Cribbage template win caption/summary")
+                }
             case .unknown:
                 templateLayout.caption = NSLocalizedString("I won!", comment: "Default template win caption/summary")
             }
@@ -554,11 +621,16 @@ class MessagesViewController: MSMessagesAppViewController {
             case .golf:
                 templateLayout.image = UIImage(named: "GolfDefault")
                 templateLayout.caption = NSLocalizedString("Your turn in Golf!", comment: "Golf template message caption")
+            case .cribbage:
+                templateLayout.image = UIImage(named: "CribbageDefault")
+                templateLayout.caption = NSLocalizedString("Your turn in Cribbage!", comment: "Cribbage template message caption")
             case .unknown:
                 templateLayout.caption = NSLocalizedString("Your turn!", comment: "Default template message caption (never gets shown)")
             }
-            
-            if let discardedCard = activeGameEngine?.discardPile.last {
+
+            if let cribbageManager = activeGameEngine as? CribbageManager, let moveSummary = cribbageManager.lastMoveSummary {
+                message.summaryText = moveSummary //cribbage has no discard pile; it summarizes the turn itself
+            } else if let discardedCard = activeGameEngine?.discardPile.last {
                 message.summaryText = String(localized: "Discarded \(discardedCard.rank.localizedName) of \(discardedCard.suit.localizedName)")
             } else {
                 message.summaryText = templateLayout.caption
@@ -611,6 +683,9 @@ class MessagesViewController: MSMessagesAppViewController {
         case .golf:
             templateLayout.image = UIImage(named: "GolfDefault")
             templateLayout.caption = NSLocalizedString("Joined Golf!", comment: "Golf join caption/summary")
+        case .cribbage:
+            templateLayout.image = UIImage(named: "CribbageDefault")
+            templateLayout.caption = NSLocalizedString("Joined Cribbage!", comment: "Cribbage join caption/summary")
         default:
             templateLayout.image = UIImage(named: "CardGamesDefault")
             templateLayout.caption = NSLocalizedString("Joined the game!", comment: "Default join caption/summary (Placeholder, should never show)")
@@ -694,6 +769,8 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = Crazy8sManager.shared
         case .golf:
             self.activeGameEngine = GolfManager.shared
+        case .cribbage:
+            self.activeGameEngine = CribbageManager.shared
         case .unknown:
             print("Received unsupported or unknown game type")
             return
@@ -733,6 +810,7 @@ enum GameType: String, Codable {
     case ginRummy
     case crazy8s
     case golf
+    case cribbage //the raw value is sent in every message URL: never rename it
     case unknown
 }
 

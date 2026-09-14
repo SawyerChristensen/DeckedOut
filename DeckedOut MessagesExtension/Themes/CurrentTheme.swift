@@ -10,11 +10,23 @@ import SwiftUI
 final class CurrentTheme: ObservableObject {
     static let shared = CurrentTheme()
     static let defaultName = "cardBackRed"
-    private let storageKey = "selected_card_back"
+    private static let legacyStorageKey = "selected_card_back"
+
+    /// The equipped back lives in the App Group so the app and its Messages extension share one
+    /// selection. Keyed per app: the sister app uses the same group but equips its own theme.
+    private static let storageKey = "selected_card_back.\(SharedEntitlements.appKey)"
+    private static let groupDefaults = UserDefaults(suiteName: SharedEntitlements.appGroupID) ?? .standard
+
+    /// Darwin notifications cross process boundaries, so a pick in one process reaches the other
+    /// while both are alive (e.g. the app and Messages side by side on iPad).
+    private static let changeNotification = "\(SharedEntitlements.appGroupID).\(storageKey)" as CFString
 
     @Published var selectedName: String {
         didSet {
-            UserDefaults.standard.set(selectedName, forKey: storageKey)
+            guard Self.groupDefaults.string(forKey: Self.storageKey) != selectedName else { return }
+            Self.groupDefaults.set(selectedName, forKey: Self.storageKey)
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                                 CFNotificationName(Self.changeNotification), nil, nil, true)
         }
     }
 
@@ -71,12 +83,36 @@ final class CurrentTheme: ObservableObject {
     var selectedColor: Color {
         return DeckTheme.theme(forLogoCard: selectedName)?.rulesColor ?? Color.salmonRed
     }
-    
+
     var textColor: Color {
         return DeckTheme.theme(forLogoCard: selectedName)?.textColor ?? Color(.white)
     }
 
+    /// Re-reads the shared selection, picking up a change the other process made while this one
+    /// wasn't listening (it was suspended, or the notification was coalesced).
+    func reload() {
+        guard let stored = Self.groupDefaults.string(forKey: Self.storageKey), stored != selectedName else { return }
+        selectedName = stored
+    }
+
     private init() {
-        self.selectedName = UserDefaults.standard.string(forKey: storageKey) ?? Self.defaultName
+        // Before the App Group, each process kept its own pick in standard defaults. The first
+        // process to launch after updating carries its pick over.
+        if let stored = Self.groupDefaults.string(forKey: Self.storageKey) {
+            self.selectedName = stored
+        } else {
+            let legacy = UserDefaults.standard.string(forKey: Self.legacyStorageKey) ?? Self.defaultName
+            self.selectedName = legacy
+            Self.groupDefaults.set(legacy, forKey: Self.storageKey)
+        }
+
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
+                                        Unmanaged.passUnretained(self).toOpaque(),
+                                        { _, observer, _, _, _ in
+                                            guard let observer else { return }
+                                            let theme = Unmanaged<CurrentTheme>.fromOpaque(observer).takeUnretainedValue()
+                                            DispatchQueue.main.async { theme.reload() }
+                                        },
+                                        Self.changeNotification, nil, .deliverImmediately)
     }
 }

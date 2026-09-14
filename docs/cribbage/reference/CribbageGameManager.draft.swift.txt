@@ -1,0 +1,315 @@
+//
+//  CribbageGameManager.swift
+//  DeckedOut
+//
+//  Created by Sawyer Christensen on 9/10/26.
+//
+
+import Foundation
+
+/// V1: Legacy 2-player (1v1) cribbage snapshot.
+///
+/// Cribbage has no discard pile, but `BasicGameState` requires one, so it is always
+/// encoded empty. The pegging pile and the show are added in later subtasks.
+struct CribbageGameState: Codable, BasicGameState {
+    let sessionID: UUID
+    let deck: [Card]
+    let discardPile: [Card]
+    let turnNumber: Int
+
+    let senderHand: [Card]
+    let receiverHand: [Card]
+    let crib: [Card]
+    let starter: Card?
+    /// `true` when the player who sent this state is the dealer (owns the crib, cuts last, pegs his heels).
+    let dealerIsSender: Bool
+    let senderDiscardedToCrib: Bool
+    let receiverDiscardedToCrib: Bool
+    let senderScore: Int
+    let receiverScore: Int
+    let senderCardBack: String? //the card-back the sender has equipped; optional for backward compat
+}
+
+// MARK: The Game Engine
+class CribbageManager: ObservableObject, GameEngine {
+    static let shared = CribbageManager()
+
+    /// Points needed to win a game of cribbage.
+    static let winningScore = 121
+
+    @Published var extensionWidth: CGFloat = 375
+    @Published var sessionID: UUID? = nil
+    @Published var playerHand: [Card] = []
+    @Published var opponentHand: [Card] = []
+    @Published var deck: [Card] = []
+    @Published var discardPile: [Card] = [] //unused by cribbage; present for GameEngine conformance
+    @Published var crib: [Card] = []
+    @Published var starter: Card? = nil
+    @Published var selectedForCrib: [Card] = [] //local UI selection while in .discardPhase
+    @Published var phase: TurnPhase = .animationPhase //stays local
+    @Published var isDealer: Bool = true //does the local player own the crib this hand?
+    @Published var playerScore: Int = 0
+    @Published var opponentScore: Int = 0
+    @Published var playerHasWon: Bool = false //stays local
+    @Published var opponentHasWon: Bool = false //stays local
+    @Published var isGameOver: Bool = false //stays local
+    @Published var turnNumber: Int = 0
+    /// Points pegged at the cut (his heels). Surfaced for the pegging/show UI in later subtasks.
+    @Published var lastCutScore: CribbageScore = .zero
+
+    @Published var opponentCardBack: String = "cardBackRed"
+
+    var hasPerformedInitialLoad: Bool = false //stays local; drives the game view's open delay
+    var is1v1: Bool = true
+
+    private init() {}
+
+    // The View Controller listens to this to know when to send the message.
+    var onTurnCompleted: ((Data, GameType) -> Void)?
+
+    enum TurnPhase {
+        case animationPhase // animating the opponent's discard before your own
+        case discardPhase   // waiting for the user to send two cards to the crib
+        case idlePhase      // opponent's turn
+        case playPhase      // pegging — implemented in a later subtask
+        case gameEndPhase   // only unlocked once someone reaches 121
+    }
+
+    // MARK: - The deal
+
+    func createNewGameState(seats: [UUID]) -> Data? {
+        guard seats.count == 2 else { return nil } //group-chat cribbage is a later subtask
+
+        let newSessionID = UUID()
+        var newDeck = Deck().cards //already shuffled
+
+        var senderHand: [Card] = []
+        var receiverHand: [Card] = []
+        for _ in 0..<6 { //six each, dealt one at a time to the non-dealer first
+            receiverHand.append(newDeck.removeLast())
+            senderHand.append(newDeck.removeLast())
+        }
+
+        let state = CribbageGameState(
+            sessionID: newSessionID,
+            deck: newDeck,
+            discardPile: [],
+            turnNumber: 0,
+            senderHand: senderHand,
+            receiverHand: receiverHand,
+            crib: [],
+            starter: nil,
+            dealerIsSender: true, //the game's creator deals the first hand
+            senderDiscardedToCrib: false,
+            receiverDiscardedToCrib: false,
+            senderScore: 0,
+            receiverScore: 0,
+            senderCardBack: CurrentTheme.shared.selectedName)
+
+        is1v1 = true
+        return try? JSONEncoder().encode(state)
+    }
+
+    // MARK: - Discarding to the crib
+
+    func toggleCribSelection(_ card: Card) {
+        guard phase == .discardPhase else { return }
+        if let index = selectedForCrib.firstIndex(of: card) {
+            selectedForCrib.remove(at: index)
+        } else if selectedForCrib.count < 2 {
+            selectedForCrib.append(card)
+        }
+    }
+
+    var canConfirmCribDiscard: Bool {
+        phase == .discardPhase && selectedForCrib.count == 2
+    }
+
+    /// Sends the two selected cards to the crib, lets the opponent contribute two, then cuts the starter.
+    func confirmCribDiscard() {
+        guard canConfirmCribDiscard else { return }
+
+        for card in selectedForCrib where playerHand.contains(card) {
+            playerHand.removeAll { $0 == card }
+        }
+        crib.append(contentsOf: selectedForCrib)
+        selectedForCrib = []
+
+        opponentDiscardToCrib() //placeholder heuristic; replaced by the "AI opponent" subtask
+        cutStarter()
+
+        phase = .playPhase //pegging begins here; handled in a later subtask
+        SoundManager.instance.playCardSlap()
+        sendGameState()
+    }
+
+    /// Naive stand-in until "AI opponent: crib discard selection" lands: the opponent
+    /// throws its two lowest counting-value cards into the crib.
+    private func opponentDiscardToCrib() {
+        let toss = opponentHand
+            .sorted { CribbageScorer.countingValue($0) < CribbageScorer.countingValue($1) }
+            .prefix(2)
+        for card in toss {
+            opponentHand.removeAll { $0 == card }
+        }
+        crib.append(contentsOf: toss)
+    }
+
+    /// Cuts the starter from the remaining deck. If it is a Jack the dealer immediately pegs "his heels".
+    func cutStarter() {
+        guard starter == nil, !deck.isEmpty else { return }
+        let cut = deck.removeLast()
+        starter = cut
+
+        let heels = CribbageScorer.heels(starter: cut)
+        lastCutScore = heels
+        if heels.total > 0 {
+            addPoints(heels.total, toPlayer: isDealer)
+        }
+    }
+
+    // MARK: - Scoring / game end
+
+    private func addPoints(_ points: Int, toPlayer: Bool) {
+        if toPlayer {
+            playerScore = min(playerScore + points, Self.winningScore)
+            if playerScore >= Self.winningScore { resolveGameEnd(playerWon: true) }
+        } else {
+            opponentScore = min(opponentScore + points, Self.winningScore)
+            if opponentScore >= Self.winningScore { resolveGameEnd(playerWon: false) }
+        }
+    }
+
+    private func resolveGameEnd(playerWon: Bool) {
+        playerHasWon = playerWon
+        opponentHasWon = !playerWon
+        isGameOver = true
+        phase = .gameEndPhase
+        SoundManager.instance.playGameEnd(didWin: playerWon)
+        if playerWon, let sID = sessionID {
+            WinTracker.shared.recordWinOnce(for: "Cribbage", sessionID: sID)
+        }
+    }
+
+    // MARK: - State transport
+
+    private func sendGameState() {
+        guard let sID = sessionID else { return }
+        let state = CribbageGameState(
+            sessionID: sID,
+            deck: deck,
+            discardPile: [],
+            turnNumber: turnNumber + 1,
+            senderHand: playerHand,
+            receiverHand: opponentHand,
+            crib: crib,
+            starter: starter,
+            dealerIsSender: isDealer,
+            senderDiscardedToCrib: true,
+            receiverDiscardedToCrib: true,
+            senderScore: playerScore,
+            receiverScore: opponentScore,
+            senderCardBack: CurrentTheme.shared.selectedName)
+
+        guard let data = try? JSONEncoder().encode(state) else {
+            print("Error: Failed to encode CribbageGameState into Data.")
+            return
+        }
+        turnNumber += 1
+        onTurnCompleted?(data, .cribbage)
+    }
+
+    func loadState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID = UUID(), is1v1: Bool = true, conversationID: String, isExplicitChange: Bool = false) {
+        guard let state = try? JSONDecoder().decode(CribbageGameState.self, from: data) else {
+            print("Error: Failed to decode CribbageGameState from data.")
+            return
+        }
+
+        let isInitialLoad = (sessionID == nil)
+        let isSameSession = (sessionID == state.sessionID)
+        let isNewTurn = state.turnNumber > turnNumber
+        guard isInitialLoad || (isSameSession && isNewTurn) || isExplicitChange else { return }
+
+        if isExplicitChange { resetToInit() }
+
+        self.is1v1 = true
+        self.sessionID = state.sessionID
+        self.turnNumber = state.turnNumber
+        self.deck = state.deck
+        self.crib = state.crib
+        self.starter = state.starter
+
+        if isPlayersTurn {
+            // the incoming state was sent by the opponent; the local player is its "receiver"
+            self.playerHand = state.receiverHand
+            self.opponentHand = state.senderHand
+            self.playerScore = state.receiverScore
+            self.opponentScore = state.senderScore
+            self.isDealer = !state.dealerIsSender
+            self.opponentCardBack = state.senderCardBack ?? "cardBackRed"
+
+            if state.starter == nil && !state.receiverDiscardedToCrib {
+                self.phase = .discardPhase
+                restoreCribSelection(sessionID: state.sessionID)
+            } else if state.starter == nil {
+                self.phase = .idlePhase //waiting on the other player's crib discard
+            } else {
+                self.phase = .playPhase //pegging — later subtask
+            }
+        } else {
+            // the local player sent this state; mirror it straight back into memory
+            self.playerHand = state.senderHand
+            self.opponentHand = state.receiverHand
+            self.playerScore = state.senderScore
+            self.opponentScore = state.receiverScore
+            self.isDealer = state.dealerIsSender
+            self.phase = state.starter == nil ? .idlePhase : .playPhase
+        }
+
+        if playerScore >= Self.winningScore {
+            resolveGameEnd(playerWon: true)
+        } else if opponentScore >= Self.winningScore {
+            resolveGameEnd(playerWon: false)
+        }
+    }
+
+    private func restoreCribSelection(sessionID: UUID) {
+        guard let stash = UserDefaults.standard.data(forKey: "midTurn_\(sessionID.uuidString)"),
+              let cards = try? JSONDecoder().decode([Card].self, from: stash) else { return }
+        selectedForCrib = cards.filter { playerHand.contains($0) }
+    }
+
+    private func resetToInit() {
+        sessionID = nil
+        playerHand = []
+        opponentHand = []
+        deck = []
+        discardPile = []
+        crib = []
+        starter = nil
+        selectedForCrib = []
+        phase = .animationPhase
+        isDealer = true
+        playerScore = 0
+        opponentScore = 0
+        playerHasWon = false
+        opponentHasWon = false
+        isGameOver = false
+        turnNumber = 0
+        lastCutScore = .zero
+        opponentCardBack = "cardBackRed"
+        hasPerformedInitialLoad = false
+    }
+
+    func saveMidTurnState(conversationID: String) {
+        guard phase == .discardPhase, !selectedForCrib.isEmpty, let sID = sessionID else { return }
+        if let encoded = try? JSONEncoder().encode(selectedForCrib) {
+            UserDefaults.standard.set(encoded, forKey: "midTurn_\(sID.uuidString)")
+        }
+    }
+
+    func clearMidTurnState(conversationID: String) {
+        guard let sID = sessionID else { return }
+        UserDefaults.standard.removeObject(forKey: "midTurn_\(sID.uuidString)")
+    }
+}

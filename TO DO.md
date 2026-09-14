@@ -6,23 +6,23 @@
 ### Update 4.0.0: 4th Game Expansion
 - [ ] Test shared entitlements for IAPs
 - [ ] Test if multiple languages show up in the app store for CGFI
-- [~] Implement Cribbage
-  - [ ] Backend
-    - [x] Hand-scoring engine: fifteens, pairs, runs, flush, nobs/heels, and pegging (`CribbageScorer`)
-    - [ ] Game state model + `GameType.cribbage` case + deal/crib/starter single-player flow
-    - [ ] Pegging (the play) state machine for single player
-    - [ ] The show: sequential hand + crib scoring resolution with 121-point win check
-    - [ ] AI opponent: crib discard selection + pegging card choice
-    - [ ] Multiplayer: seat-based V2 state + group chat join
-  - [ ] Frontend
-    - [ ] Single Player
-      - [ ] Root/game view scaffold + register in MessagesViewController & MainMenu
-      - [ ] Opponent(s) hand
-      - [ ] 121 point cribbage gauge
-      - [ ] Deck & crib
-      - [ ] Rules and sort button
-      - [ ] Player hand (discard-to-crib + pegging interaction)
-    - [ ] Multiplayer
+- [~] Implement Cribbage — **handoff plan: `docs/cribbage/README.md`** (spec: `docs/cribbage/SPEC.md`). Human vs human only: "Single Player" = 1v1 chat, no AI.
+  - [x] Backend
+    - [x] Hand-scoring engine: fifteens, pairs, runs, flush, nobs/heels, and pegging (`CribbageScorer`, exhaustively verified)
+    - [x] T1: Pure game engine (`CribbageEngine`: deal/crib/cut, pegging with go/31/last card, the show, 2–4 players + partnerships) — full suite in `docs/cribbage/tools/engine-harness/` passes: named scenarios, fuzz (2000+ games x 2/3/4 players), payload size, JSON round trip. 46M checks, 0 failures.
+    - [x] T2: V1 (1v1) + V2 (group chat) payloads and `CribbageManager` (replay animation queue, join flow, watchers, mid-turn stash) — implemented, compiles as part of the green build, payload encode/decode/replay covered by the engine harness
+    - [x] T3: App integration (`GameType.cribbage`, MessagesViewController, WinTracker, placeholder views) — build green, every SPEC §4 site wired
+  - [~] Frontend
+    - [~] T4: Game view — opponent(s) hand, 121 point cribbage gauge, deck/starter & crib, pegging pile, rules/sort/crib buttons, player hand, show panel — SwiftUI implemented (`Games/Cribbage/UI/`); simulator verification still needed
+      - [x] T4a: Booted iPhone SE (3rd gen) and iPhone 13 mini simulators (via idb, since neither existed), built+installed+launched, screenshotted the main menu Cribbage card, the deck-stack submenu, and the "New Game" invite compose (chant animating LETS→PLAY) on both devices — no clipping/crash on either
+      - [-] T4b: Play through the discard phase — **blocked**: tapping Send on the invite fails with "Unable to Send: The recipient cannot receive this item via satellite" for both sample contacts; this simulator has no signed-in Apple ID/iMessage account (`com.apple.madrid`/`MobileMeAccounts` defaults are empty), and rich extension content can't fall back to SMS/satellite. No in-game state is reachable without a real iMessage-capable device or a signed-in sandbox Apple ID on two paired simulators. Needs a human to set that up.
+      - [-] T4c: Play through pegging — **blocked**, same reason as T4b
+      - [-] T4d: Reach the show panel — **blocked**, same reason as T4b
+      - [-] T4e: Reach the win screen — **blocked**, same reason as T4b
+    - [ ] T5: Transcript bubbles + invite chant *(invite chant already incidentally confirmed rendering/animating correctly during T4a; mid-game and game-over bubbles still need the same real-device/account setup as T4b–e)*
+    - [ ] T6: Main menu card/submenu + rules pages (art & title text already added) — code implemented and builds green; deck-stack submenu confirmed on-device during T4a
+  - [ ] T7: Localization (21 languages; 13 keys pre-translated in `docs/cribbage/l10n/`)
+  - [ ] T8: Simulator play-through verification (1v1 + group join)
 
 ### Update 5.0.0: 5th Game & Progression
 - [ ] Implement Spades

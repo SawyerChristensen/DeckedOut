@@ -11,6 +11,7 @@ import StoreKit
 struct WinScreenView: View {
     let playerHasWon: Bool
     let winMessage: String
+    var detail: String? = nil //an optional smaller line under the message, e.g. Cribbage's "Skunk!"
 
     @Environment(\.requestReview) private var requestReview
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,6 +50,15 @@ struct WinScreenView: View {
                             .font(.system(size: 36, weight: .black))
                             .foregroundColor(.white)
                             .multilineTextAlignment(.center)
+
+                        if let detail {
+                            Text(detail)
+                                .font(.title2.weight(.heavy))
+                                .foregroundColor(.white)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
 
                         if playerHasWon {
                             Text("You won!")

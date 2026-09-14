@@ -121,6 +121,7 @@ struct RulesView: View {
             let name = (crazy8sVariant ?? Crazy8sVariant.forCurrentRegion()).displayName
             return "\(name) Rules"
         case .golf:     return "Golf Rules"
+        case .cribbage: return "Cribbage Rules"
         case .unknown:  return "Rules"
         }
     }
@@ -171,7 +172,15 @@ struct RulesView: View {
                 (.system("figure.golf"), "Scoring", "Aces are 1 point, number cards are face value, Jacks and Queens are 10, and Kings are 0. Matching pairs in the same column cancel out!"),
                 (.system("crown.fill"), "How to Win", "The player with the lowest total score wins. If there is a tie, the player who went out first loses.")
             ]
-            
+
+        case .cribbage:
+            return [
+                (.custom("colored.square.stack.3d.up"), "The Deal", "Each player is dealt 6 cards (5 with 3 or 4 players) and discards to the crib, a bonus hand for the dealer. A starter card is then cut. If it's a Jack, the dealer scores 2."),
+                (.system("15.circle.fill"), "The Play", "Take turns playing cards without letting the count go over 31. Score 2 for making 15 or 31, plus points for pairs and runs. If you can't play, it's a Go and the last player to play scores 1."),
+                (.custom("colored.rectangle.3.group"), "The Show", "Each hand scores with the starter: 2 for every 15 and every pair, plus points for runs, flushes, and a Jack matching the starter's suit. The dealer scores the crib last."),
+                (.system("crown.fill"), "How to Win", "Be the first to reach 121 points! With 4 players, partners sitting across from each other score together.")
+            ]
+
         case .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
