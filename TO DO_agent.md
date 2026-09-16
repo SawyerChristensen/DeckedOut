@@ -46,13 +46,16 @@ Notes:
 - [~] T7: Localization for 21 languages. Split into ordered subtasks (each: translate a batch, merge with `merge_strings.py`, rebuild):
   - [x] T7a: Reviewed the European cluster (da, de, de-CH, es, fi, fr, it, nb, nl, pl, pt-BR, pt-PT, sv, tr) of the 13 pre-translated keys in `docs/cribbage/l10n/stable_translations.json` — read correctly, no fixes needed. Added `comment`/`manual` metadata and merged all 13 into the catalog.
   - [x] T7b: Translate + merge the seat/crib/hand-label and discard-hint keys (e.g. `Opponent`, `Your Crib`, `Left Opponent's Hand`, `Choose 2 cards for your crib`, …)
-  - [ ] T7c: Translate + merge the pegging-callout and show-breakdown keys (e.g. `15 for 2`, `Pair for 2`, `Fifteens: %lld`, `Go for 1`, `His heels for 2`, …)
+  - [x] T7c: Translate + merge the pegging-callout and show-breakdown keys (e.g. `15 for 2`, `Pair for 2`, `Fifteens: %lld`, `Go for 1`, `His heels for 2`, …)
   - [ ] T7d: Translate + merge the UI-button, sort-state, win-screen and transcript-label keys (e.g. `Crib`, `Skip`, `Dealt order`, `Skunk!`, `Double skunk!`, …)
   - [ ] T7e: Translate + merge the VoiceOver-announcement and message-summary keys (the longest sentences, e.g. `%@ played %@. Count %lld.`, `Scored %lld in the show`, …)
   - [ ] T7f: Rebuild, confirm the merges validate with no errors and no Cribbage key is missing a language (spot-check with a small script over `Localizable.xcstrings`)
   - Notes:
     - Regenerate the working key list any time with: `python3 docs/cribbage/tools/l10n/extract_new_keys.py build/agent-dd "DeckedOut MessagesExtension/Localizable.xcstrings" --only-path-substring Cribbage` (needs an `xcodebuild` of the MessagesExtension scheme into `build/agent-dd` first, see README Commands). As of T7a this reported 78 new keys; 5 of them (`Cribbage`, `Cribbage game`, `Cribbage card game`, `Cribbage Invite`, `Cribbage Game Invite`) were already covered by T7a's merge, leaving ~73 across T7b–e.
     - T7b merged 26 keys: 6 seat names (`You`, `Opponent`, `Left/Right Opponent`, `Partner`, `Player %lld`), 3 score-board team labels (`Opponents`, `Your Team`, `Team %lld`), 6 `X's Crib` labels, 6 `X's Hand` labels, and 5 discard-hint sentences (`Choose N card(s) for ... crib`). ~47 keys remain across T7c–e.
+    - T7c merged 17 keys: 10 pegging callouts (`15 for 2`, `31 for 2`, `Pair for 2`, `3 of a kind for 6`, `4 of a kind for 12`, `Run of %lld for %lld`, `Go`, `Go for 1`, `His heels for 2`, `Last card for 1`) and 7 show-breakdown lines (`Fifteens: %lld`, `Pairs: %lld`, `Runs: %lld`, `Flush: %lld`, `Nobs: %lld`, `Total: %lld`, `No points`). 30 keys remain across T7d–e (the other 47 - 17 minus the show-panel items `Starter`/`Next` which read as UI-button/label text and were left for T7d, matching its example list).
+    - Coined terms with no prior in-catalog precedent, reused from real card-game vocabulary where possible: `Pair`→Paar/Pareja/Coppia/对子/etc. (mirrors poker "pair" per language), `3/4 of a kind`→each language's actual poker term (Drilling/Brelan/Tris/Trinca/三条 for trips; Vierling/Carré/Poker/Kareta/四条 for quads — note Spanish and Italian "Póker"/"Poker" *is* the real word for four-of-a-kind in those languages, not a mistranslation), `Run`→each language's poker "straight" term (Straße/Suite/Scala/Escalera/顺子/Стрит/Kent/Sảnh), `Flush`→loanword where the poker scene borrows it (da/de/nl/sv/pt), native poker term elsewhere (Color/Couleur/Colore/Kolor/Renk/同花/Флеш), `Go`→each language's card-game "pass" term (Pass/Pas/Paso/Passe/パス/패스/过牌), matching how T7b/`Knock` translate for meaning rather than transliterate. `His heels` has no equivalent idiom anywhere, so it's rendered functionally as "Jack as starter card, for 2" per language (self-contained; doesn't depend on the not-yet-translated `Starter` key). `Nobs` similarly has no equivalent, rendered as "matching Jack" per language.
+    - None of T7c's coinages have had native-speaker review — same caveat as T7b, flagged there for a future pass, especially fi/hi/ja/ko/ru/tr/vi and the invented collective plurals for "fifteens" (Fünfzehner/Quinzes/Quindicine/Piętnastki/etc. — some are real established cribbage terms in that language, e.g. German "Fünfzehner" and French/Portuguese "Quinzes"; others like Finnish `15:t` and Russian `Пятнадцатки` are original coinages).
     - "Crib" (the dealer's bonus hand) has no existing catalog precedent. Followed T7a's suggested approach: kept "Crib" as an untranslated capitalized loanword in da/de/de-CH/es/fi/fr/it/nb/nl/pl/pt-BR/pt-PT/sv/tr; used a short functional term elsewhere reusing each language's existing card-game vocabulary where one exists — hi "किट्टी" (kitty, the existing Hindi rummy term for a shared extra pile), ru "прикуп" (the standard Russian card-game term for a bonus/extra dealt pile, e.g. in preference/durak), zh-Hans/zh-Hant "奖励手牌"/"獎勵手牌" (bonus hand), ja "ボーナス手札" (bonus hand, echoing the existing 手札="hand of cards" term), ko "보너스 패" (bonus hand, echoing existing 패="hand of cards" term), vi "Bài Thưởng" (bonus cards). Also coined "dealer" per language since no prior key used it (e.g. de "Geber", da/nb "giver", ja "親" the standard Japanese card/mahjong dealer term, zh "庄家"/"莊家" the standard Chinese card/mahjong dealer term, ru "сдающий").
     - These 26 translations are original (no prior in-catalog string to crib from beyond the "opponent"/"hand"/"card" vocabulary already established by Golf/Gin/Crazy 8s keys like `Waiting for opponent`, `Sort hand`, `%lld cards`). They have NOT been reviewed by a native speaker — unlike T7a's stable_translations.json batch, which was reviewer-passed. A future task should give these the same native-speaker review T7a gave the European cluster, especially fi/hi/ja/ko/ru/tr/vi where grammatical gender, possessive suffixes, and loanword conventions are easy to get subtly wrong.
     - The extraction script filters by filename substring "Cribbage", so keys added to shared files without "Cribbage" in the name (`RulesView.swift`, `MainMenuView.swift`, `WinTracker.swift`, `MessagesViewController.swift`) never show up in its output even though the compiler does extract them — that's why T7a's 8 "manual" keys (`Cribbage Rules`, `Let's Play Cribbage!`, `Your turn in Cribbage!`, `I won in Cribbage!`, `You won in Cribbage!`, `Joined Cribbage!`, `The Play`, `The Show`) had to be merged by hand with `"manual": true` instead of relying on the extractor.
@@ -86,14 +89,6 @@ Notes:
 Notes:
 - Related: "Joker win screen (happy/sad)" in QOL — an expressive Joker card asset, happy/sad by outcome, with colored drop shadows.
 
-## Remove Ads IAP ($0.99)
-Notes:
-- Blocked until ads are integrated.
-
-## More card back IAPs
-Notes:
-- Premium card backs are $0.49–$0.99 and include Remove Ads. Artwork is a human task; agents can build placeholder art + code and add a human task to replace it.
-
 ## Lantern card back
 Notes:
 - Letters glow with an illumination effect.
@@ -118,7 +113,7 @@ Notes:
 Notes:
 - Keep the draw interaction disabled while it's not your turn.
 
-## Block improbable first-turn wins
+## Block improbable hand generation that results in first-turn wins (very rare, low priority)
 Notes:
 - About a 1 in 300,000 edge case.
 
@@ -129,10 +124,6 @@ Notes:
 ## Reduce Motion support
 Notes:
 - Disable main menu card flips and themes menu entry animations; prefer cross-fades.
-
-## Differentiate Without Color support
-Notes:
-- Revert main menu iconography to clear white outlines.
 
 ## Dark felt via overlay (save 1.4 MB)
 Notes:
@@ -146,7 +137,7 @@ Notes:
 Notes:
 - Playing +2 on a wild: the 2 drawn cards animate before the suit designation disappears. Remove the designation first.
 
-## Idle "Tap card to play" hint
+## Idle "Tap card to play" hint (and if accessibility settings are on)
 Notes:
 - Optional text with a repeating opacity animation after long main menu idle time.
 
@@ -162,7 +153,7 @@ Notes:
 Notes:
 - Allow words of unequal length with ghosted cards at the front/end, e.g. "~LETS~" "~PLAY~" "SWITCH" → "LETS" "PLAY" "SWITCH".
 
-## Replace `is1v1` flag with seat count
+## Replace `is1v1` flag with seat count?
 Notes:
 - Originally "deprecate `isSinglePlayer`"; that flag was later renamed `is1v1` (see `docs/cribbage/README.md`). Replace it with direct `seats.count` checks.
 
