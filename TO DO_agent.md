@@ -9,6 +9,23 @@ Working file for auto-dev agents. Humans don't normally read this; be as technic
 - A feature heading with only `Notes:` and no checkboxes hasn't been started. The agent that starts it writes the tasks.
 - Everything under `# Reference` at the bottom is context only. Nothing there counts as a task.
 
+## Project rules
+
+**Adding a new card game** (Hearts, Euchre, Idiot, Vändtia, Scopa, Whot, Yaniv, Spades…): follow the shape Cribbage used. Read `docs/cribbage/README.md` and `docs/cribbage/SPEC.md` first as the worked example, then plan roughly this task sequence, adjusted to the game:
+1. Write `docs/<game>/SPEC.md` — rules for every supported table size, payload shape, integration sites, UI, transcripts, menu/rules, l10n, verification. Detail later tasks depend on goes there, not in this file.
+2. Pure scoring/rules engine, Foundation-only, verified by a standalone harness under `docs/<game>/tools/` (the scorer and engine harnesses in `docs/cribbage/tools/` are the model: named scenarios, fuzz across player counts, determinism, JSON round trip, replay equality).
+3. V1 (1v1) and V2 (group chat) payloads plus a `<Game>Manager: ObservableObject, GameEngine, GroupChatCapable`, copying the structure of `Games/Golf/Logic/GolfGameManager.swift`.
+4. App integration: add the `GameType` case and fill every site in `docs/cribbage/maps/menu-integration.md` §1 — some are compiler-caught, some are silent.
+5. Game view, then transcript bubbles + invite chant, then main menu card/submenu + rules pages.
+6. Localization across all 21 languages via `docs/cribbage/tools/l10n/` (`extract_new_keys.py`, `merge_strings.py`).
+7. Simulator play-through verification, 1v1 and group join.
+
+Also:
+- The maps in `docs/cribbage/maps/` describe this codebase generally (manager contract, game-view anatomy, animation pipeline, transcripts, menu integration) — use them for any game, not just Cribbage.
+- New `.swift` files and imagesets under `DeckedOut MessagesExtension/` are picked up automatically (synchronized folder). Don't edit `project.pbxproj`.
+- Card art, title text and menu art are human work. Build with placeholders and add a `TO DO_human.md` task to replace them.
+- Anything needing a real iMessage send can't be verified in the simulator without a signed-in account — see the Cribbage notes below.
+
 ---
 
 # Features
@@ -26,7 +43,17 @@ Notes:
   - [x] T4a: Main menu card, deck-stack submenu, and invite compose verified on iPhone SE (3rd gen) + iPhone 13 mini simulators
 - [x] T5: Transcript bubbles + invite chant implemented (invite chant verified on simulator)
 - [x] T6: Main menu card/submenu + rules pages (builds green; submenu verified on simulator)
-- [ ] T7: Localization for 21 languages. 13 keys are pre-translated in `docs/cribbage/l10n/stable_translations.json` (the European cluster is unreviewed — review it). Use `tools/l10n/extract_new_keys.py` and `merge_strings.py` per the README.
+- [~] T7: Localization for 21 languages. Split into ordered subtasks (each: translate a batch, merge with `merge_strings.py`, rebuild):
+  - [x] T7a: Reviewed the European cluster (da, de, de-CH, es, fi, fr, it, nb, nl, pl, pt-BR, pt-PT, sv, tr) of the 13 pre-translated keys in `docs/cribbage/l10n/stable_translations.json` — read correctly, no fixes needed. Added `comment`/`manual` metadata and merged all 13 into the catalog.
+  - [ ] T7b: Translate + merge the seat/crib/hand-label and discard-hint keys (e.g. `Opponent`, `Your Crib`, `Left Opponent's Hand`, `Choose 2 cards for your crib`, …)
+  - [ ] T7c: Translate + merge the pegging-callout and show-breakdown keys (e.g. `15 for 2`, `Pair for 2`, `Fifteens: %lld`, `Go for 1`, `His heels for 2`, …)
+  - [ ] T7d: Translate + merge the UI-button, sort-state, win-screen and transcript-label keys (e.g. `Crib`, `Skip`, `Dealt order`, `Skunk!`, `Double skunk!`, …)
+  - [ ] T7e: Translate + merge the VoiceOver-announcement and message-summary keys (the longest sentences, e.g. `%@ played %@. Count %lld.`, `Scored %lld in the show`, …)
+  - [ ] T7f: Rebuild, confirm the merges validate with no errors and no Cribbage key is missing a language (spot-check with a small script over `Localizable.xcstrings`)
+  - Notes:
+    - Regenerate the working key list any time with: `python3 docs/cribbage/tools/l10n/extract_new_keys.py build/agent-dd "DeckedOut MessagesExtension/Localizable.xcstrings" --only-path-substring Cribbage` (needs an `xcodebuild` of the MessagesExtension scheme into `build/agent-dd` first, see README Commands). As of T7a this reported 78 new keys; 5 of them (`Cribbage`, `Cribbage game`, `Cribbage card game`, `Cribbage Invite`, `Cribbage Game Invite`) were already covered by T7a's merge, leaving ~73 across T7b–e.
+    - The extraction script filters by filename substring "Cribbage", so keys added to shared files without "Cribbage" in the name (`RulesView.swift`, `MainMenuView.swift`, `WinTracker.swift`, `MessagesViewController.swift`) never show up in its output even though the compiler does extract them — that's why T7a's 8 "manual" keys (`Cribbage Rules`, `Let's Play Cribbage!`, `Your turn in Cribbage!`, `I won in Cribbage!`, `You won in Cribbage!`, `Joined Cribbage!`, `The Play`, `The Show`) had to be merged by hand with `"manual": true` instead of relying on the extractor.
+    - No existing keys/games have a translated term for "crib" (the dealer's bonus hand) to reuse — grepped the catalog, nothing hits. Suggested approach for T7b to stay consistent: keep "Crib" as an untranslated loanword in da/de/de-CH/es/fi/fr/it/nb/nl/pl/pt-BR/pt-PT/sv/tr (mirrors how "Cribbage" itself stayed untranslated in those languages in `stable_translations.json`); use a short descriptive/functional term rather than a literal transliteration in hi, ja, ko, ru, vi, zh-Hans, zh-Hant (house style elsewhere favors meaning over transliteration, e.g. "Knock" → 敲牌/노크/Постучать) — not binding, just avoids re-deriving it.
 - [ ] T4b–e: Play through discard, pegging, show panel, and win screen on simulator; fix any issues (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.)
 - [ ] T5 verification: mid-game and game-over transcript bubbles render correctly (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.)
 - [ ] T8: Full simulator play-through, 1v1 + group join (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.)

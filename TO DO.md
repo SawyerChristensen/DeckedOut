@@ -14,19 +14,26 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 ## 🚀 Update 5.0.0 — Spades
 - [ ] Spades (4 players)
 
-## 🧭 General
-- [~] Game Center in iMessage (waiting on Apple) — 👤 human
-- [ ] Game Center achievement text updates
-- [~] Game Center win icons (sunset & ocean) — 👤 human
-- [ ] IAP localizations in App Store Connect
-- [ ] Ads integration
-- [~] More localized App Store listings — 👤 human
-- [ ] Unique win screen for each game
-- [ ] Organize and refactor project structure
-- [ ] Switch sound effects to PocketPoker's audio format
+## 🃏 Game Backlog
+- [x] Gin Rummy
+- [x] Crazy 8s
+  - [x] Mau Mau Variant
+  - [x] Switch Variant
+  - [x] Pesten Variant
+  - [ ] Others?
+- [x] Golf
+- [~] Cribbage *(in progress — Update 4.0.0)*
+- [ ] Spades (4 players) *(planned — Update 5.0.0)*
+- [ ] Hearts
+- [ ] Euchre (4 players)
+- [ ] Idiot
+- [ ] Vändtia
+- [ ] Scopa?
+- [ ] Whot?
+- [ ] Yaniv?
 
 ## 🌍 Localization
-- [ ] Dialects of existing languages
+- [ ] Dialects of existing languages (if neccesary)
 - [x] Polish
 - [x] Finnish
 - [ ] Arabic (RTL) (requires verifying the UI still functions correctly)
@@ -34,19 +41,34 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [ ] Bengali
 - [ ] More flags (Belgium, Ukraine, Pakistan, Nepal, Bangladesh, …)
 
+
+#### Do not cross this line before completing every task above it
+---
+
+## 🧭 General
+- [~] Game Center in iMessage (waiting on Apple) — 👤 human
+- [ ] Game Center achievement text updates
+- [~] Game Center win icons (sunset & ocean) — 👤 human
+- [ ] IAP localizations
+- [ ] Ads integration?
+- [~] More localized App Store listings — 👤 human
+- [ ] Unique win screen for each game?
+- [ ] Organize and refactor project structure
+- [ ] Switch sound effects to PocketPoker's audio format
+
 ## 🎨 Customization Shop
-- [ ] Lantern card back
-- [ ] Team Trees charity card back
-- [ ] Honeycomb bee charity card back
-- [ ] Solid Gold card back
-- [ ] Ultra Custom photo card back ($1.99)
-- [ ] Regional card front layouts (free)
-- [ ] Accessibility zoomed card fronts (free)
-- [ ] Queen Bee royalty card fronts (paid)
-- [ ] Matching Ace of Spades for each card back
+- [ ] Backs
+  - [ ] Lantern card back
+  - [ ] Team Trees charity card back
+  - [ ] Honeycomb bee charity card back
+  - [ ] Solid Gold card back
+  - [ ] Ultra Custom photo card back ($1.99)
+- [ ] Fronts
+  - [ ] Regional card front layouts (free)
+  - [ ] Accessibility zoomed card fronts (free)
+  - [ ] Queen Bee royalty card fronts (paid)
+  - [ ] Matching Ace of Spades for each card back
 - [ ] Player avatars
-- [ ] Table backgrounds matching card backs
-- [ ] Custom dealing animations & particles
 
 ## 🛑 Known Issues
 - [ ] White screen on first launch from the App Store
@@ -58,13 +80,12 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 ## ✨ QOL & Polish
 - [ ] Gin: highlight melds only after a full game win
 - [ ] Rearrange your hand during the opponent's turn
-- [ ] Block improbable first-turn wins
-- [ ] Auto-sort hands
+- [ ] Block improbable hand generation that results in first-turn wins (very rare, low priority)
+- [x] Auto-sort hands
 - [ ] Gin: drag to the discard pile
 - [ ] Joker win screen (happy/sad)
 - [~] Test +2 stacking in Crazy 8s group chats — 👤 human
 - [ ] Reduce Motion support
-- [ ] Differentiate Without Color support
 - [ ] Show Numbers: card fan stacking
 - [ ] Larger cards with larger accessibility text
 - [ ] Dark felt via overlay (save 1.4 MB)
@@ -76,7 +97,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [ ] Reveal main menu submenus instead of pulling them up
 - [ ] Game Center shortcut on the main menu
 - [ ] SF Symbols-style arrow replace animation
-- [ ] Idle "Tap card to play" hint
+- [ ] Idle "Tap card to play" hint (and if accessibility settings are on)
 - [ ] Live deck count & low-deck style
 - [ ] Rapid menu taps speeding up the fan animation
 - [ ] Scattered discard pile
@@ -88,7 +109,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [ ] Invite hands with unequal word lengths
 
 ## ⚙️ Refactoring
-- [ ] Replace `is1v1` flag with seat count
+- [ ] Replace `is1v1` flag with seat count?
 - [ ] Main menu submenu layout refactor
 - [ ] Is `isFromMe` needed in transcripts?
 - [ ] Local-only Game Center metadata file
@@ -126,20 +147,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [ ] Is `isFaceUp` needed as a parameter?
 
 ## 💡 Ideas
-- [ ] 3D cards, better shadows, deal animation at game start
+- [ ] 3D cards and true 3D decks?
+  - [ ] Better shadows?
+  - [ ] A deal at the start of a game?
 - [ ] Animated looping card backs
-- [ ] More Crazy 8s variants
-- [ ] Hearts
-- [ ] Euchre (4 players)
-- [ ] Idiot
-- [ ] Vändtia
-- [ ] Scopa
-- [ ] Whot
-- [ ] Yaniv
-- [ ] Farkle
-- [ ] Yacht
-
-## ✅ Shipped Games
-- [x] Gin Rummy
-- [x] Crazy 8s (Mau Mau, Switch, Pesten)
-- [x] Golf

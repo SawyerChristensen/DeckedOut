@@ -107,3 +107,6 @@ venv/
 
 # keyword analyzer output — regenerable; decisions live in metadata.json + keyword_history.json
 scripts/keyword_analysis/
+
+# compiled helper for the l10n merge tool — regenerable from sortkeys.swift
+docs/cribbage/tools/l10n/sortkeys
