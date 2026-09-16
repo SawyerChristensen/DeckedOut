@@ -12,7 +12,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [~] Verify App Store languages for CGFI — 👤 human
 
 ## 🚀 Update 5.0.0 — Spades
-- [~] Spades (4 players) — 🤖 agent
+- [~] Spades (4 players) — 🤖 agent · 👤 human
 
 ## 🃏 Game Backlog
 - [x] Gin Rummy
