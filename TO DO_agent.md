@@ -1,0 +1,420 @@
+# DeckedOut — Agent To Do
+
+Working file for auto-dev agents. Humans don't normally read this; be as technical as needed.
+
+## How this file works
+- Each `##` heading in the Features part matches a feature line in `TO DO.md` exactly (without the status text after " — ").
+- Under a heading: ordered `- [ ]` / `- [x]` / `- [-]` tasks, nested as deep as needed, plus free-form `Notes:` bullets (context, file paths, gotchas).
+- A task that can't start until a human task is done says so inline: `(needs 👤: <exact human task text>)`.
+- A feature heading with only `Notes:` and no checkboxes hasn't been started. The agent that starts it writes the tasks.
+- Everything under `# Reference` at the bottom is context only. Nothing there counts as a task.
+
+---
+
+# Features
+
+## Cribbage
+Notes:
+- Handoff plan: `docs/cribbage/README.md` (tasks T1–T8, commands). Binding spec: `docs/cribbage/SPEC.md` (amendments A1–A25). Human vs human only: "Single Player" = 1v1 chat, no AI.
+- New `.swift` files and imagesets under `DeckedOut MessagesExtension/` are picked up automatically (synchronized folder). Don't edit `project.pbxproj`.
+- The simulator can't send iMessage extension content without a signed-in iMessage account ("Unable to Send… via satellite").
+- [x] Hand-scoring engine `CribbageScorer` (exhaustively verified; do not modify)
+- [x] T1: `CribbageEngine` hardened; the full engine harness passes (46M checks)
+- [x] T2: V1/V2 payloads and `CribbageManager`
+- [x] T3: App integration (`GameType.cribbage`, MessagesViewController, WinTracker)
+- [x] T4: Game view implemented in SwiftUI (`Games/Cribbage/UI/`)
+  - [x] T4a: Main menu card, deck-stack submenu, and invite compose verified on iPhone SE (3rd gen) + iPhone 13 mini simulators
+- [x] T5: Transcript bubbles + invite chant implemented (invite chant verified on simulator)
+- [x] T6: Main menu card/submenu + rules pages (builds green; submenu verified on simulator)
+- [ ] T7: Localization for 21 languages. 13 keys are pre-translated in `docs/cribbage/l10n/stable_translations.json` (the European cluster is unreviewed — review it). Use `tools/l10n/extract_new_keys.py` and `merge_strings.py` per the README.
+- [ ] T4b–e: Play through discard, pegging, show panel, and win screen on simulator; fix any issues (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.)
+- [ ] T5 verification: mid-game and game-over transcript bubbles render correctly (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.)
+- [ ] T8: Full simulator play-through, 1v1 + group join (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.)
+
+## Verify shared IAP entitlements
+Notes:
+- Human verification only.
+
+## Verify App Store languages for CGFI
+Notes:
+- Human verification only.
+
+## Game Center in iMessage (waiting on Apple)
+Notes:
+- Implementation is ~99% done; blocked on Apple officially supporting Game Center in iMessage-only apps.
+
+## Game Center achievement text updates
+Notes:
+- Not started. (1) Remove the jacks/queens/kings explanation from the Golf master achievement text (all locales). (2) Update achievement titles/descriptions to reflect local game variants.
+- Edit the metadata file locally; the App Store Connect push is a human task.
+
+## Switch sound effects to PocketPoker's audio format
+Notes:
+- Not started. See `~/Documents/PocketPoker` for the format. It only matters for quickly repeating sound effects.
+
+## Unique win screen for each game
+Notes:
+- Related: "Joker win screen (happy/sad)" in QOL — an expressive Joker card asset, happy/sad by outcome, with colored drop shadows.
+
+## Remove Ads IAP ($0.99)
+Notes:
+- Blocked until ads are integrated.
+
+## More card back IAPs
+Notes:
+- Premium card backs are $0.49–$0.99 and include Remove Ads. Artwork is a human task; agents can build placeholder art + code and add a human task to replace it.
+
+## Lantern card back
+Notes:
+- Letters glow with an illumination effect.
+
+## Queen Bee royalty card fronts (paid)
+Notes:
+- Unique royalty styles for the bee charity; red assets color-shifted to orange.
+
+## White screen on first launch from the App Store
+Notes:
+- The app sometimes goes to a white screen and never loads when first opened after an App Store install. Unconfirmed whether it still happens.
+
+## Opponent hand layering vs deck and drawn cards
+Notes:
+- The opponent hand must sit below the deck layer, but drawn cards must spawn on top to avoid clipping.
+
+## Golf group-chat caption mismatches
+Notes:
+- Low priority. `GolfTranscriptV2` shows game-over captions from the viewer's perspective without checking `isFromMe`, so a losing player is told "You won in Golf!" (Legacy view and template are correct). Separately, the template's non-winning branch never emits "Last turn in Golf!" during the final go-around. Fix: pass `isFromMe` into `GolfTranscriptV2` (mirror Legacy's `isFromMe == playerWon`) and detect going-out in `sendGameMove`. Owner isn't sure this analysis is right.
+
+## Rearrange your hand during the opponent's turn
+Notes:
+- Keep the draw interaction disabled while it's not your turn.
+
+## Block improbable first-turn wins
+Notes:
+- About a 1 in 300,000 edge case.
+
+## Show Numbers: card fan stacking
+Notes:
+- With Accessibility "Show Numbers", card fans stack vertically; they should scale left-to-right.
+
+## Reduce Motion support
+Notes:
+- Disable main menu card flips and themes menu entry animations; prefer cross-fades.
+
+## Differentiate Without Color support
+Notes:
+- Revert main menu iconography to clear white outlines.
+
+## Dark felt via overlay (save 1.4 MB)
+Notes:
+- Replace `feltBackgroundDark` with the light felt plus a dark opacity overlay.
+
+## Smoother card front transitions
+Notes:
+- Consider moving the transition out of CardView into the discard piles in game views. Cards in the opponent's hand that are already revealing should transition instantly.
+
+## Crazy 8s: clear suit designation before +2 draw animation
+Notes:
+- Playing +2 on a wild: the 2 drawn cards animate before the suit designation disappears. Remove the designation first.
+
+## Idle "Tap card to play" hint
+Notes:
+- Optional text with a repeating opacity animation after long main menu idle time.
+
+## Live deck count & low-deck style
+Notes:
+- Update the deck's number as cards are drawn; change the visual style below 5 cards.
+
+## Active card glow; reveal hand on your turn
+Notes:
+- Subtle white glow outline on active cards. Disable letter flipping; reveal the hand directly when it becomes your turn.
+
+## Invite hands with unequal word lengths
+Notes:
+- Allow words of unequal length with ghosted cards at the front/end, e.g. "~LETS~" "~PLAY~" "SWITCH" → "LETS" "PLAY" "SWITCH".
+
+## Replace `is1v1` flag with seat count
+Notes:
+- Originally "deprecate `isSinglePlayer`"; that flag was later renamed `is1v1` (see `docs/cribbage/README.md`). Replace it with direct `seats.count` checks.
+
+## Main menu submenu layout refactor
+Notes:
+- Reduce the dependence on opacity toggles for compact/extended layouts.
+
+## Is `isFromMe` needed in transcripts?
+Notes:
+- Decide whether it can be removed or is only required for legacy transcripts. Related: Golf caption mismatch notes above.
+
+## Local-only Game Center metadata file
+Notes:
+- Modify or duplicate the metadata file so it only changes the local Game Center file; the owner pushes manually after review.
+
+## GameManager cleanup
+Notes:
+- Remove unnecessary `self`. Audit which properties really need `@Published` to cut objectWillChange churn.
+
+## Background threading for game logic
+Notes:
+- Investigate moving core game logic computation off the main thread while keeping UI on main.
+
+## Transcript "Join" deep-linking
+Notes:
+- Research whether tapping "Join" in a standard transcript can open the message layer or join the match automatically.
+
+## Player hand init cleanup
+Notes:
+- Test whether default memberwise init can replace the custom `init` methods in player hand extensions.
+
+## Unify player/opponent shadows
+Notes:
+- Golf player shadows live in the main game view while opponent shadows live in `OpponentHandView`.
+
+## Group chat usernames
+Notes:
+- User-entered or Game Center names for group chat.
+
+## Skip card front fade when the theme is unchanged
+Notes:
+- Minor performance improvement; currently there's no visible difference anyway.
+
+## Clear stale mid-turn cloud save from another device
+Notes:
+- If the backend detects the game was resumed on a second device, clear the mid-turn cloud save.
+
+## Regional game names
+Notes:
+- e.g. Switch vs New Zealand's "Last Card".
+
+## Alphabetize localized game selection
+Notes:
+- Sort by localized name, pinning the most popular variant dead center.
+
+## Discard animation polish
+Notes:
+- Low priority; the current instant response performs well.
+
+---
+
+# Reference
+
+## Archive — the pre-split TO DO.md (2026-09-15)
+The TO DO.md as it was before the three-file split. Checkboxes were rewritten to "(done)" / "(was open)" etc. Every open item was moved into `TO DO.md`, the Features sections above, or `TO DO_human.md`.
+
+### Project TO DO
+---
+
+#### 🚀 Active Release Milestones
+
+##### Update 4.0.0: 4th Game Expansion
+- (was open) Test shared entitlements for IAPs
+- (was open) Test if multiple languages show up in the app store for CGFI
+- (was in progress) Implement Cribbage — **handoff plan: `docs/cribbage/README.md`** (spec: `docs/cribbage/SPEC.md`). Human vs human only: "Single Player" = 1v1 chat, no AI.
+  - (done) Backend
+    - (done) Hand-scoring engine: fifteens, pairs, runs, flush, nobs/heels, and pegging (`CribbageScorer`, exhaustively verified)
+    - (done) T1: Pure game engine (`CribbageEngine`: deal/crib/cut, pegging with go/31/last card, the show, 2–4 players + partnerships) — full suite in `docs/cribbage/tools/engine-harness/` passes: named scenarios, fuzz (2000+ games x 2/3/4 players), payload size, JSON round trip. 46M checks, 0 failures.
+    - (done) T2: V1 (1v1) + V2 (group chat) payloads and `CribbageManager` (replay animation queue, join flow, watchers, mid-turn stash) — implemented, compiles as part of the green build, payload encode/decode/replay covered by the engine harness
+    - (done) T3: App integration (`GameType.cribbage`, MessagesViewController, WinTracker, placeholder views) — build green, every SPEC §4 site wired
+  - (was in progress) Frontend
+    - (was in progress) T4: Game view — opponent(s) hand, 121 point cribbage gauge, deck/starter & crib, pegging pile, rules/sort/crib buttons, player hand, show panel — SwiftUI implemented (`Games/Cribbage/UI/`); simulator verification still needed
+      - (done) T4a: Booted iPhone SE (3rd gen) and iPhone 13 mini simulators (via idb, since neither existed), built+installed+launched, screenshotted the main menu Cribbage card, the deck-stack submenu, and the "New Game" invite compose (chant animating LETS→PLAY) on both devices — no clipping/crash on either
+      - (was blocked) T4b: Play through the discard phase — **blocked**: tapping Send on the invite fails with "Unable to Send: The recipient cannot receive this item via satellite" for both sample contacts; this simulator has no signed-in Apple ID/iMessage account (`com.apple.madrid`/`MobileMeAccounts` defaults are empty), and rich extension content can't fall back to SMS/satellite. No in-game state is reachable without a real iMessage-capable device or a signed-in sandbox Apple ID on two paired simulators. Needs a human to set that up.
+      - (was blocked) T4c: Play through pegging — **blocked**, same reason as T4b
+      - (was blocked) T4d: Reach the show panel — **blocked**, same reason as T4b
+      - (was blocked) T4e: Reach the win screen — **blocked**, same reason as T4b
+    - (was open) T5: Transcript bubbles + invite chant *(invite chant already incidentally confirmed rendering/animating correctly during T4a; mid-game and game-over bubbles still need the same real-device/account setup as T4b–e)*
+    - (was open) T6: Main menu card/submenu + rules pages (art & title text already added) — code implemented and builds green; deck-stack submenu confirmed on-device during T4a
+  - (was open) T7: Localization (21 languages; 13 keys pre-translated in `docs/cribbage/l10n/`)
+  - (was open) T8: Simulator play-through verification (1v1 + group join)
+
+##### Update 5.0.0: 5th Game & Progression
+- (was open) Implement Spades
+  - (was open) Backend
+  - (was open) Frontend
+
+##### General Updates
+- (was open) Work with Apple to make Game Center work with iMessage (99% implemented already! Need official support!)
+  - (done) Achievements are implemented in ASC
+  - (done) Game Center is enabled in ASC
+  - (done) Entitlements are present in both the extension and parent stub
+  - (done) Game Center capability is enabled as an identifier in another ASC section somewhere (cant remember where)
+  - (was open) Get rid of jacks queens and kings explanation in golf master gc text (translate/upload with claude) (doesnt really matter now)
+  - (was open) Change Game Center 1 & 2 win icons to be sunset and ocean
+  - (was open) Update Game Center achievements titles/descriptions to reflect local variants
+- (was open) Monetization Strategy
+  - (was open) Add more Card Back IAPs
+  - (was open) Add IAP localizations in ASC (automate w/script?)
+  - (was open) Integrate Ads mechanism ($$$)
+  - (was open) Roll out more localized AS listings *(Post max-conversion rate design confirmed)*
+- (was open) UI Polish
+  - (was open) Create a unique, better win screen for each game
+- (was open) Organize and refactor project structure
+- (was open) Add 3D card elements and true 3D decks?
+  - (was open) Better shadows?
+  - (was open) A deal at the start of a game?
+    - (was open) Convert audio files to file type used in pocketpoker (only matters for quickly repeating sound effects)
+
+##### Localization
+- (was open) Dialects of already localized languages
+- (was open) Polish
+- (was open) Finnish
+- (was open) RTL Support for:
+  - (was open) Arabic
+  - (was open) Hebrew
+- (was open) Bengali
+- (was open) Flags for Belgium, Ukraine, other European coountries, Pakistan, Nepal, Bangladesh, others?
+
+---
+
+#### 🃏 Game Backlog
+
+##### Card Games
+- (done) Gin Rummy
+- (done) Crazy 8s
+  - (done) Mau Mau Variant
+  - (done) Switch Variant
+  - (done) Pesten Variant
+  - (was open) Others?
+- (done) Golf
+- (was open) Cribbage
+- (was open) Spades (4 players)
+- (was open) Hearts
+- (was open) Euchre (4 players)
+- (was open) Idiot
+- (was open) Vändtia
+- (was open) Scopa?
+- (was open) Whot?
+- (was open) Yaniv?
+
+##### Dice Games
+- (was open) Farkle?
+- (was open) Yacht?
+
+---
+
+#### 🎨 Customization Shop & Aesthetics (IAP Roadmap)
+
+##### Monetization Tiers & Card Backs
+- (was open) **Remove Ads ($0.99):** Core functionality *(Blocker: Requires ad integration first)*
+- (was open) **Premium Card Backs ($0.49 - $0.99):** *(Includes Remove Ads bundle)*
+  - (was open) Lantern Card Back *(Letters glow illumination effect)*
+  - (was open) Team Trees charity theme
+  - (was open) Honeycomb pattern *(Bee charity theme)*
+  - (was open) Animated looping backgrounds?
+  - (was open) Solid Gold texture
+  - (was open) **Ultra Custom ($1.99):** Photo upload capabilities
+- (was open) **Card Fronts**
+  - (was open) *Free Tier:* Basic regional layout variations
+  - (was open) *Free Tier:* Accessibility-friendly zoomed layout
+  - (was open) *Paid Tier:* Queen Bee & unique royalty styles for bee charity *(Red assets color-shifted to orange)*
+- (was open) Design a unique Ace of Spades card to accompany every custom card back style
+
+##### Additional Cosmetics
+- (was open) Player Avatars
+- (was open) Interactive table backgrounds / aesthetics matching card backs
+- (was open) Custom card dealing animations and particle effects
+
+---
+
+#### 🛑 Known Issues
+
+##### Core App & Framework Blocks
+- (was open) **First Launch Hang:** Investigate why app goes to a white screen and fails to load when opened for the first time via the App Store. *(Does this still happen?)*
+- (was open) **Game Center Integration:** Resolve Game Center support limitations for iMessage-only apps *(Collaborate with Apple engineering / documentation. Submitted via Feedback Assistant). *
+
+##### UI Layout & Z-Index Artifacts
+- (was open) Fix rendering hierarchy in group chat Crazy 8s: "Selected" text renders below opponent hand's Z value. 
+- (was open) Refactor opponent hand Z-index layers: Must sit lower than the deck layer, but drawn cards must dynamically spawn on top to prevent clipping.
+##### Accessibility Additions
+- (was open) Enable Voice Control users to be able to send discard and automatically send messages the same way that discarding a card via touch does
+  - *Note: This is currently not possible with the current way Apple treats the send() function. A touch interaction seems to be needed for send() to work. This issue was reported via Feedback Assistant*
+
+##### Transcript / Caption Parity
+- (was open) **Golf live vs. template caption mismatches (minor, deferred):** `GolfTranscriptV2` shows game-over captions from the *viewer's* perspective without checking `isFromMe`, so a losing player is told "You won in Golf!" (Legacy view and template are correct); separately, the template's non-winning branch never emits "Last turn in Golf!" during the final go-around, always saying "Your turn in Golf!". Fix by passing `isFromMe` into `GolfTranscriptV2` (mirror Legacy's `isFromMe == playerWon` logic) and detecting the going-out state in `sendGameMove`. <Not sure if this is correct, but this is low priority because how many people are viewing groupchat golf games with a non-live view? (basically 0%)
+
+---
+
+#### 🧠 Quality of Life (QOL) & UX Polish
+
+##### Gameplay Logic & Transitions
+- (was open) Only highlight melded cards *after* a complete game win (1v1 10-card Gin Rummy).
+- (was open) Allow players to rearrange their hand layout during an opponent's turn (disable draw interaction).
+- (was open) Block against highly improbable first-turn wins (~1 in 300,000 edge case).
+- (was open) Implement auto-sorting capability for player hands.
+- (was open) Add a visual drag gesture interaction to the discard pile in Gin in addition to standard taps.
+- (was open) Redesign win screen using an expressive Joker card asset (happy/sad dynamically based on outcome with colored drop shadows).
+- (was open) Test +2 stacking in Crazy 8 groupchats
+
+##### Accessibility & System Preferences
+- (was open) **Reduce Motion support:** Disable main menu card flips and themes menu entry animations when system flag is active *(Prefer cross-fade transitions).*
+- (was open) **Differentiate Without Color support:** Revert main menu iconography back to clear white outlines when active.
+- (was open) **Accessibility Show Numbers:** Fix vertical stacking behavior on card fans (should scale left-to-right).
+- (was open) Dynamic card sizing: Grow card frame constraints when system accessibility text scaling is active.
+
+##### UI & Aesthetics Polish
+- (was open) Replace feltBackgroundDark with the light one & a dark opacity overlay to save 1.4 MB of space
+- (was open) Look into better transitions between the card fronts. (Move out of CardView, into discard piles in game views? Cards in opponents hand should instantly transition if they are starting to reveal themselves anyway)
+- (was open) Rework themes menu to add a "Preview" button. (next to price?) (can push to later)
+- (was open) When swiping between main title cards, sometimes the title animates in from the wrong direction if the user is swiping fast
+- (was open) Adjust colors of default deck
+- (was open) When playing a +2 card on top of a wild card, the 2 cards being drawn animate before the current suit designation goes away. consider making the designation go away before the card draw animation
+- (was open) Have the main menu submenus revealed instead of pulled up
+- (was open) Add a Game Center rocket shortcut button directly to the main menu view.
+- (was open) Investigate why the arrow replace animation fails to mimic the native SF Symbols behavior.
+- (was open) Display an optional "Tap card to play" reminder layout text with repeating opacity animations if main menu idle time is high.
+- (was open) Dynamically update deck UI number count based on cards remaining. Shift visual style when deck drops below 5 cards.
+- (was open) Resolve menu frame physics issue: Tapping rapidly between games increases the fan's upwards animation speed unnaturally.
+- (was open) Randomize discard pile scattering layout slightly instead of keeping a perfectly straight vertical stack.
+- (was open) Set max-width layout restrictions for transcript views to prevent clipping/stretching on iPad layouts.
+- (was open) Add subtle white glow outline on active cards. Disable letter flipping; reveal user's hand directly when it becomes their turn to move.
+- (was open) Update theme titles to visually match their respective configured fonts.
+- (was open) Introduce a colored deck variant specifically for Crazy 8s.
+- (was open) Experiment with rotating an HStack/VStack configuration in the Crazy 8s submenu for dynamic transitions.
+- (was open) Allow invite hands of unequal character counts where cards on the front and end are ghosted. "\~LETS\~" \~PLAY\~" "SWITCH" -> "LETS" PLAY" "SWITCH"
+
+---
+
+#### ⚙️ Refactoring & Code Optimization
+
+##### Architecture & Modernization
+- (was open) Look into deprecating the `isSinglePlayer` flag globally across views and replacing it with direct `seats.count` checks.
+- (was open) Refactor and organize main menu submenu layouts (minimize current dependency on opacity toggles for compact/extended view logic).
+- (was open) Evaluate the exact utility of `isFromMe` in transcript views; evaluate if it can be stripped or if it is strictly required for legacy transcripts.
+- (was open) Modify or duplicate the metadata file to just modify the local game center file, then we push manually after reviewing it
+- (was open) Clean up `GameManager`: Audit and remove unnecessary occurrences of `self` for cleaner syntax.
+- (was open) Review `GameManager` state variables: Identify exactly which properties require `@Published` attributes to optimize object-will-change cycles.
+- (was open) Investigate background threading optimization for core game logic computation vs. keeping UI renders isolated to the Main Thread.
+- (was open) Research transcript deep-linking behavior: Determine if tapping "Join" inside a standard transcript window can invoke a message layer or join active matches automatically.
+
+##### Component Cleans
+- (was open) **Gin Rummy:** Look into removing explicit `cardHeight` parameter requirements passed directly to individual card subviews from the opponent hand layout.
+- (was open) **Golf:** Review backend and remove `handRotation` properties if confirmed redundant (Golf hands are never rotated).
+- (was open) Clean up player hand extensions by testing if default initialization structures can safely replace custom `init` methods.
+- (was open) Consolidate shadow modifiers: Golf player shadows reside in the main game view while opponent shadows reside in `OpponentHandView`. Unify for layout consistency.
+- (was open) Address differences in animation completion handlers for draw actions between Gin and Crazy 8s.
+- (was open) Optimize state bindings: Check out the `.constant` binding logic implementation inside `ginPlayerView`.
+- (was open) Implement groupchat configuration features to support user-entered usernames. (Custom or Game Center?)
+- (was open) Check if the fade between different deck fronts still happens if the theme is the same between them. currently there is no detectable visual difference. minor performance improvement
+
+##### Minor Fixes & Data Optimization
+- (was open) Shrink shipped Joker cards for storage optimization
+- (was open) Review sound manager warning. It's init should still probably be on a background thread to keep main clear.
+- (was open) Add an interface onboarding notice clarifying that Aces are not high cards in Gin Rummy.
+- (was open) Force invite views to pause/wait when a "GIN!" state is declared.
+- (was open) Add an immediate restart action path directly within the game win view overlay.
+- (was open) Design an animation block handling deck reshuffling sequences when counts strike 0.
+- (was open) Add a resume action item if a user exits out back to the main menu view mid-game.
+- (was open) Polish discard transition speed/animations (Low priority—current instant response is highly performant).
+- (was open) Investigate native behavior of `didCancelSending` to see if an Easter egg putting cards back on the deck is viable.
+- (was open) Audit view hierarchy lifecycle: Confirm if an explicit `ginRootView` wrapper layer is required, or if direct initialization of `gameView` is sufficient.
+- (was open) Check `presentView` logic to ensure active pop-up window dismissals are fully unlinking.
+- (was open) Build handling logic to clear a mid-turn cloud save instance if the backend detects the user resumed the game state on a secondary device.
+- (was open) Investigate local localization naming structures across card games (e.g., Switch vs. New Zealand's "Last Card").
+- (was open) Internationalization: Alphabetize the game selection view dynamically according to localized strings, pinning the most popular variant dead center.
+- (was open) Fix frame layout jitter bugs visible inside the invite transcript card layout.
+- (was open) Verify why yellow win shadows are not properly animating into view on Gin and Crazy 8s end states.
+- (was open) Clean up initialization code: Move custom `init` logic inside `PlayerHandView` out of the extension and into the main declaration body wrapper.
+- (was open) Debug audio layer warning: Trace and eliminate the "audio session failure" print statement occurring in console streams.
+- (was open) Does "isFaceUp" need to be a passed variable?
+
+
+
+

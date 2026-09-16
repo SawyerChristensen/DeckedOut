@@ -42,6 +42,8 @@
 		BECF99A92E04746F007B89C0 /* DeckedOut MessagesExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "DeckedOut MessagesExtension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		BECF99AE2E04746F007B89C0 /* Messages.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Messages.framework; path = System/Library/Frameworks/Messages.framework; sourceTree = SDKROOT; };
 		BEEDAA022FDDF6FE00286A0D /* TO DO.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "TO DO.md"; sourceTree = "<group>"; };
+		C94FA69790263AF2C4545A5C /* TO DO_human.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "TO DO_human.md"; sourceTree = "<group>"; };
+		F64BAF74077E97EB77384E40 /* TO DO_agent.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "TO DO_agent.md"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -85,9 +87,11 @@
 		BECF99992E04746E007B89C0 = {
 			isa = PBXGroup;
 			children = (
+				BEEDAA022FDDF6FE00286A0D /* TO DO.md */,
+				C94FA69790263AF2C4545A5C /* TO DO_human.md */,
+				F64BAF74077E97EB77384E40 /* TO DO_agent.md */,
 				BEB81DCE2FEDA53000820F62 /* GameCenterResources.gamekit */,
 				BE8110072FBE72870023EB2C /* StoreKit Config.storekit */,
-				BEEDAA022FDDF6FE00286A0D /* TO DO.md */,
 				BECF99A22E04746E007B89C0 /* DeckedOut */,
 				BECF99B02E04746F007B89C0 /* DeckedOut MessagesExtension */,
 				BECF99AD2E04746F007B89C0 /* Frameworks */,

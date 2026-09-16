@@ -1,0 +1,34 @@
+# DeckedOut — Human To Do
+
+Things only a person can do: artwork, App Store Connect, Apple accounts and devices, product decisions.
+Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done and auto-dev takes it from there.
+
+---
+
+## Cribbage
+- [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.
+
+## Verify shared IAP entitlements
+- [ ] Sandbox-purchase an IAP and confirm the shared entitlement unlocks correctly in both the app and the extension.
+
+## Verify App Store languages for CGFI
+- [ ] Check that multiple languages show up on the Card Games for iMessage App Store listing.
+
+## Game Center in iMessage (waiting on Apple)
+- [x] Achievements set up in App Store Connect
+- [x] Game Center enabled in App Store Connect
+- [x] Entitlements in both the extension and the parent stub
+- [x] Game Center capability enabled on the identifier
+- [ ] Get official Game Center support for iMessage-only apps from Apple (Feedback Assistant report filed)
+
+## Game Center win icons (sunset & ocean)
+- [ ] Change the Game Center 1-win and 2-win achievement icons to sunset and ocean.
+
+## More localized App Store listings
+- [ ] Roll out more localized listings once the max-conversion design is confirmed.
+
+## Voice Control can't send discards (Apple limitation)
+- [ ] Follow up on the Feedback Assistant report: `send()` seems to require a real touch, so Voice Control can't send a discard.
+
+## Test +2 stacking in Crazy 8s group chats
+- [ ] Play a real group chat Crazy 8s game and stack +2 cards; note anything wrong here.
