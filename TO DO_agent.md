@@ -69,6 +69,22 @@ Notes:
 - [ ] T5 verification: mid-game and game-over transcript bubbles render correctly (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.)
 - [ ] T8: Full simulator play-through, 1v1 + group join (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.)
 
+## Spades (4 players)
+Notes:
+- Spec: `docs/spades/SPEC.md` (v1, single-pass — not amendment-reviewed like Cribbage's). Human vs human only, no AI.
+- Fixed at exactly 4 players/2 partnerships. **No V1 (1v1) payload exists for this game** — it's V2-only by design (see SPEC §0); don't build a sender/receiver state type.
+- Reuses `docs/cribbage/maps/*.md` (general to any game) and `docs/cribbage/tools/l10n/*.py` (general-purpose) directly — no `docs/spades/maps/` or `docs/spades/tools/l10n/` needed.
+- Task sequence follows the project rules' new-game recipe (top of this file), adapted to Spades' V2-only scope:
+- [x] S1: Write `docs/spades/SPEC.md` (engine rules incl. bidding/trick/scoring math spelled out precisely, payloads, manager, integration sites, UI, transcripts, menu/rules/assets, l10n, verification)
+- [ ] S2: Pure engine `SpadesEngine.swift` (`Games/Spades/Logic/`) per SPEC §2, verified by a standalone harness under `docs/spades/tools/engine-harness/` (model: `docs/cribbage/tools/engine-harness/`) — named scenarios (made bid, set, nil made, nil broken, sandbag penalty, game-ending hand, spades-can't-lead edge case, all-spades forced lead), fuzz of 2000+ games, determinism, JSON round trip, replay equality
+- [ ] S3: V2 payload (`SpadesV2GameState`) and `SpadesManager: ObservableObject, GameEngine, GroupChatCapable` (`Games/Spades/Logic/SpadesGameManager.swift`) per SPEC §3, copying `Games/Golf/Logic/GolfGameManager.swift`'s structure and Cribbage's Amendment-A6 step-queue-identity pattern (`docs/cribbage/SPEC.md`)
+- [ ] S4: App integration — `GameType.spades` and every site in SPEC §4 / `docs/cribbage/maps/menu-integration.md` (some compiler-caught, some silent); compiling placeholder views with final init signatures so S5/S6 can proceed
+- [ ] S5: Game UI (`Games/Spades/UI/`) per SPEC §5 — root/game view, player hand, opponents (with partner visually distinguished), trick view, 2-lane scoreboard, bid sheet, step driver (reuse Cribbage's A6 driver mechanics), hand-results panel, win screen
+- [ ] S6: Transcripts + invite chant (`Games/Spades/TranscriptViews/`) per SPEC §6 — V2-only (no Legacy view)
+- [ ] S7: Menu card/submenu + rules pages per SPEC §7 — placeholder art/title-text/transcript-template assets (final art is a HUMAN task) so the build stays visually complete
+- [ ] S8: Localization across 21 languages per SPEC §8, using the existing `docs/cribbage/tools/l10n/` scripts
+- [ ] S9: Simulator play-through verification — invite, 4 joins, a full hand (bid → play → results → next deal), win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.
