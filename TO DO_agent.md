@@ -159,7 +159,10 @@ Notes:
     - `revealGameEndIfNeeded` records the `WinTracker` win but does NOT call `GameCenterManager.reportWin(firstWin: .firstWinHearts)` yet: the achievement case doesn't exist until H4a, which must add that call.
     - The `< 4000` payload-size check (SPEC §3.3) is not automated; do it when H9/verification runs.
 - [ ] H4: App integration per SPEC §4 — compiling placeholder views with final init signatures so H5/H6 can proceed
-  - [ ] H4a: Non-menu sites — `presentGameView`, `HeartsRootView`/`HeartsGameView` placeholders, `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinHearts` + sync + `reportWin`, `DeckInviteChantGame.hearts`, placeholder `HeartsDefault` transcript image
+  - [x] H4a: Non-menu sites — `presentGameView` branch, `HeartsRootView`/`HeartsGameView` placeholders (`Games/Hearts/UI/`), `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinHearts` + sync + `reportWin` from `HeartsManager.revealGameEndIfNeeded`, `DeckInviteChantGame.hearts`, placeholder `HeartsDefault` transcript image
+    - Notes:
+      - `HeartsDefault.png` is a generated placeholder (four white cards with hearts on felt, 1080×720, PIL). The chant default `["HEARTS"]` is 6 wide, fine only for 5-wide leads; English has `[" HEA", "RTS!"]`, and da/tr (4,4 leads) plus the non-Latin locales still use the default until H6/H8 size them.
+      - The `deckedout.first_win.hearts` achievement is not created in `GameCenterResources.gamekit` or App Store Connect (Spades' isn't either); `report` for it is a no-op until it exists (see HUMAN).
   - [ ] H4b: Menu sites in `MainMenuView` — `availableGames`, submenu case (reuse `cribbageSubmenuView`), send-reminder/`cardsAnimatedAway`/pulse gates
 - [ ] H5: Game UI (`Games/Hearts/UI/`) per SPEC §5:
   - [ ] H5a: Static table — `HeartsGameView` layout, opponents (points badges), trick view, player hand (play mode), 4-lane scoreboard, rules/skip buttons, waiting/update/win overlays, dwell-only step driver

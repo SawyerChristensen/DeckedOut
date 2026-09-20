@@ -222,6 +222,7 @@ class HeartsManager: ObservableObject, GameEngine, GroupChatCapable {
         SoundManager.instance.playGameEnd(didWin: didWin)
         if didWin, let sessionID {
             WinTracker.shared.recordWinOnce(for: "Hearts", sessionID: sessionID)
+            GameCenterManager.shared.reportWin(firstWin: .firstWinHearts)
         }
     }
 

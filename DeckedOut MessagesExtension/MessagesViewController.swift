@@ -472,6 +472,10 @@ class MessagesViewController: MSMessagesAppViewController {
             if self.children.first is UIHostingController<SpadesRootView> { return }
             gameViewController = UIHostingController(rootView: SpadesRootView(game: spadesManager))
 
+        } else if let heartsManager = engine as? HeartsManager {
+            if self.children.first is UIHostingController<HeartsRootView> { return }
+            gameViewController = UIHostingController(rootView: HeartsRootView(game: heartsManager))
+
         } else {
             return
         }
