@@ -118,7 +118,20 @@ struct HeartsGameView: View {
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            Spacer(minLength: 0) // the pass bar (H5b) takes this space during .passingPhase
+            if game.phase == .passingPhase {
+                HeartsPassBarView()
+                    .transition(.scale.combined(with: .opacity))
+            } else if isWaitingToPass {
+                Text("Waiting to pass…", comment: "Hearts status shown while the other players choose their 3 cards to pass")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity)
+            } else {
+                Spacer(minLength: 0)
+            }
             if game.phase == .animationPhase {
                 skipButton
                     .transition(.opacity)
@@ -140,8 +153,9 @@ struct HeartsGameView: View {
                     dimmedCardIDs: dimmedCardIDs,
                     hiddenCardIDs: [],
                     newCardIDs: game.receivedCardIDs,
+                    selectedCardIDs: selectedCardIDs,
                     onAnchor: { cardID, anchor in anchors[.playerCard(cardID)] = anchor },
-                    onTap: { game.play($0) }
+                    onTap: { game.phase == .passingPhase ? game.togglePassCard($0) : game.play($0) }
                 )
             } else { //a watcher sits "in" seat 0, whose cards stay face down
                 HeartsFaceDownFan(
@@ -164,6 +178,18 @@ struct HeartsGameView: View {
             withAnimation(.linear(duration: 0.33).speed(motionSpeed)) { handShadowRadius = hasWon ? 15 : 5 }
         }
         .zIndex(1)
+    }
+
+    /// The cards raised for the pass: the ones being picked, and the locked-in ones while the others still choose.
+    private var selectedCardIDs: Set<Int> {
+        guard game.displayTable.phase == .passing, game.pendingSteps.isEmpty else { return [] }
+        let locked = game.mySeat.flatMap { game.displayTable.passes[$0] } ?? []
+        return Set((game.pendingPass + locked).map(\.id))
+    }
+
+    /// Passing is open but it isn't the viewer's turn to choose (or the viewer already has).
+    private var isWaitingToPass: Bool {
+        game.phase == .idlePhase && game.mySeat != nil && game.lobbyIsFull && game.displayTable.phase == .passing
     }
 
     private var dimmedCardIDs: Set<Int> {
