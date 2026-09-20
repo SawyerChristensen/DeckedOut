@@ -30,6 +30,8 @@ struct EuchreGameView: View {
     @State private var hiddenTrickSeats: Set<Int> = []
     @State private var hidesUpCard: Bool = false
     @State private var winningSeat: Int? = nil
+    @State private var passingSeat: Int? = nil
+    @State private var showsThrownInBanner: Bool = false
 
     // Interaction
     @State private var showRules: Bool = false
@@ -43,7 +45,7 @@ struct EuchreGameView: View {
 
             ZStack {
                 VStack(spacing: 0) {
-                    EuchreOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, onAnchor: recordAnchor)
+                    EuchreOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, passingSeat: passingSeat, onAnchor: recordAnchor)
                         .allowsHitTesting(false)
                         .padding(.top, 8)
                         .zIndex(2)
@@ -54,6 +56,7 @@ struct EuchreGameView: View {
                     EuchreTrickView(cardHeight: 84 * scale, hiddenSeats: hiddenTrickSeats, winningSeat: winningSeat, onAnchor: recordAnchor)
                         .overlay { EuchreUpCardView(cardHeight: 84 * scale, hidesUpCard: hidesUpCard, onAnchor: recordAnchor) }
                         .overlay(alignment: .topLeading) { EuchreTrumpBadge().allowsHitTesting(false) }
+                        .overlay { thrownInBanner }
                         .zIndex(1)
                     Spacer(minLength: 4)
                     utilityButtonSection
@@ -195,6 +198,22 @@ struct EuchreGameView: View {
     private var dimmedCardIDs: Set<Int> {
         guard game.phase == .playPhase else { return [] }
         return Set(game.displayedPlayerHand.map(\.id)).subtracting(game.playableCardIDs)
+    }
+
+    /// "Everyone passed", over the middle of the table while a thrown-in hand is redealt.
+    @ViewBuilder
+    private var thrownInBanner: some View {
+        if showsThrownInBanner {
+            Text(verbatim: game.thrownInText)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(Color(white: 0.15).opacity(0.85)))
+                .transition(.scale(scale: 0.8).combined(with: .opacity))
+                .accessibilityAddTraits(.isStaticText)
+                .allowsHitTesting(false)
+        }
     }
 
     private var flyingCardLayer: some View {
@@ -379,6 +398,8 @@ struct EuchreGameView: View {
             hiddenTrickSeats = []
             hidesUpCard = false
             winningSeat = nil
+            passingSeat = nil
+            showsThrownInBanner = false
         }
     }
 
@@ -397,16 +418,17 @@ struct EuchreGameView: View {
     }
 
     /// Commit the moment the change becomes visible, then dwell (SPEC §5 durations). A finished trick dwells first, so all four cards are seen.
-    /// Card flights for plays, trick sweeps, the pickup and the discard; E5d-3 adds the badges, E5e the hand-results panel. Every wait is scaled by motionSpeed.
+    /// Card flights for plays, trick sweeps, the pickup and the discard; E5e adds the hand-results panel. Every wait is scaled by motionSpeed.
     /// The turn-down needs no flight: `EuchreUpCardView` flips the up-card itself when the committed phase becomes round 2.
     @MainActor
     private func animate(_ pending: EuchreManager.PendingStep) async throws {
         switch pending.step.event {
-        case .passed:
-            commit(pending)
+        case .passed(let seat):
+            commit(pending) { passingSeat = seat } //the seat's "Pass" pill pops in
             try await pause(0.4)
+            withAnimation(.easeOut(duration: 0.2).speed(motionSpeed)) { passingSeat = nil }
         case .called:
-            commit(pending) //the maker's trump badge pops in
+            commit(pending) //the maker's trump badge pops in, and a sitting-out partner's fan slides back
             try await pause(0.7)
         case .upCardTurnedDown:
             commit(pending)
@@ -416,8 +438,9 @@ struct EuchreGameView: View {
         case .discarded(let seat):
             try await flyDiscard(from: seat, pending: pending)
         case .thrownIn:
-            commit(pending)
+            commit(pending) { showsThrownInBanner = true }
             try await pause(0.8)
+            withAnimation(.easeOut(duration: 0.2).speed(motionSpeed)) { showsThrownInBanner = false }
         case .played(let seat, let card):
             try await flyToTrick(card, from: seat, pending: pending)
         case .trickWon(let seat, let cards):

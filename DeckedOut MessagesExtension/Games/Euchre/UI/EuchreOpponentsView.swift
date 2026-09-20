@@ -16,6 +16,7 @@ struct EuchreOpponentsView: View {
     let width: CGFloat
     let scale: CGFloat
     let hiddenFromEnd: [Int: Int]  // seat → cards at the end of its fan that are in flight
+    var passingSeat: Int? = nil    // the seat whose transient "Pass" pill is showing
     let onAnchor: (EuchreFrameSlot, CribbageCardAnchor) -> Void
 
     private var seats: [Int] { [game.leftOpponentSeat, game.partnerSeat, game.rightOpponentSeat] }
@@ -51,8 +52,9 @@ struct EuchreOpponentsView: View {
                 onAnchor: onAnchor
             )
             .frame(height: 150 * fanScale + 14)
-            .opacity(isSittingOut ? 0.3 : 1) //sits this hand out
-            .offset(y: drop)
+            .opacity(isSittingOut ? 0.3 : 1) //sits this hand out: the fan slides back and dims
+            .scaleEffect(isSittingOut ? 0.85 : 1, anchor: .top)
+            .offset(y: drop - (isSittingOut ? 14 * scale : 0))
 
             HStack(spacing: 4) {
                 Image(systemName: CribbageSeatStyle.glyph(forRelativeTeam: relativeTeam))
@@ -69,8 +71,12 @@ struct EuchreOpponentsView: View {
             .foregroundStyle(.white.opacity(0.9))
             .offset(y: drop)
 
-            ZStack { //the badge pops in when the seat names trump; the slot keeps its height while empty
+            ZStack { //the badge pops in when the seat names trump, the pill when it passes; the slot keeps its height while empty
                 Text(verbatim: " ")
+                if passingSeat == seat {
+                    passPill
+                        .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
                 if game.makerSeat == seat, let trump = game.trumpSuit {
                     makerBadge(trump: trump, alone: game.displayTable.alone)
                         .transition(.scale(scale: 0.4).combined(with: .opacity))
@@ -96,6 +102,14 @@ struct EuchreOpponentsView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: EuchreManager.cardsLabel(game.seatName(seat), cards.count)))
         .accessibilityValue(Text(verbatim: game.callText(forSeat: seat) ?? ""))
+    }
+
+    /// A brief "Pass" pill on the seat that just declined the up-card or the call.
+    private var passPill: some View {
+        Text(verbatim: game.passText)
+            .foregroundStyle(.black.opacity(0.8))
+            .padding(.horizontal, 6)
+            .background(Capsule().fill(.white.opacity(0.9)))
     }
 
     /// The trump the maker named, in a light capsule so red suits read on the felt; "Alone" follows when they play without a partner.

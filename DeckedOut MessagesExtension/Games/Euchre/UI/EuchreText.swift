@@ -47,6 +47,16 @@ extension EuchreManager {
         String(localized: "Alone", comment: "Euchre badge on the player who named trump and is playing without their partner")
     }
 
+    /// The transient pill on a seat that declined the up-card or the chance to name trump.
+    var passText: String {
+        String(localized: "Pass", comment: "Euchre pill on a seat that just passed instead of ordering up or naming trump (declining, not handing cards over)")
+    }
+
+    /// The banner shown when all four seats passed twice and the hand is thrown in.
+    var thrownInText: String {
+        String(localized: "Everyone passed", comment: "Euchre banner shown when every seat passed in both bidding rounds and the hand is redealt")
+    }
+
     /// VoiceOver text for what a seat has committed to: the trump they named, or nothing before that.
     func callText(forSeat seat: Int) -> String? {
         let table = displayTable
