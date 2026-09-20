@@ -12,6 +12,14 @@ Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done an
 - [ ] Replace the placeholder Spades menu art, title text, and transcript template (`spadesArt`, `spadesTitleText`, `SpadesDefault`) with final artwork; S7 landed English-only placeholders (`spadesArt` glyph, `spadesTitleText` plain serif). Also add zh/ko/ru title-text variants like Cribbage's.
 - [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for S9's full 4-player play-through.
 
+## Others?
+- [ ] Decide which additional Crazy 8s variants (if any) to add, and name them. Until then there is nothing for an agent to build.
+
+## Hearts
+- [ ] Replace the placeholder Hearts menu art, title text, and transcript template (`heartsArt`, `heartsTitleText`, `HeartsDefault`) with final artwork once they exist (H7 lands English-only placeholders).
+- [ ] Decide the game length: Hearts to 100 is ~5–10 hands and roughly 200–450 iMessage messages; 50 is the common short game and just changes one constant. Default stays 100 until you say otherwise.
+- [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for H9's full 4-player play-through.
+
 ## Verify shared IAP entitlements
 - [ ] Sandbox-purchase an IAP and confirm the shared entitlement unlocks correctly in both the app and the extension.
 

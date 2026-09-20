@@ -136,6 +136,30 @@ Notes:
     - The 4 Cribbage rules-page descriptions in `RulesView.swift` are still uncatalogued; tracked as Cribbage T7g.
 - [ ] S9: Simulator play-through verification — invite, 4 joins, a full hand (bid → play → results → next deal), win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
 
+
+## Hearts
+Notes:
+- Spec: `docs/hearts/SPEC.md` (v1). Human vs human only, no AI. Fixed at 4 players, everyone for themselves (no partners); **V2-only, no V1 payload** — same scope as Spades. It is "Spades with a different rules core": every H-task starts by copying the Spades sibling file (`Games/Spades/...`) and changing only what SPEC says differs.
+- Hearts-specific: a pass phase before play (3 cards left/right/across/hold by `handNumber % 4`, chosen one seat at a time in `passOrder`), 2♣ leads, first-trick no-points rule, hearts-broken (Q♠ doesn't break), moon = shooter 0 / others +26, lowest score wins at ≥100 (tie for lowest keeps dealing). 4-lane scoreboard, no partner tint.
+- Message volume is high (~200–450 per game); `HeartsTable.winningScore` is one constant if a shorter game is chosen (see HUMAN).
+- Placeholders needed: `heartsArt`, `heartsTitleText`, `HeartsDefault` (PIL, like Spades S4a/S7).
+- H-tasks follow the project rules' new-game recipe:
+- [x] H1: Write `docs/hearts/SPEC.md`
+- [ ] H2: Pure engine `HeartsEngine.swift` (`Games/Hearts/Logic/`) per SPEC §2, verified by a standalone harness under `docs/hearts/tools/engine-harness/` (model: `docs/spades/tools/engine-harness/`) — the named scenarios in SPEC §2.4, fuzz of 2000+ games, determinism, JSON round trip, replay equality; also build-check the file in the real project (PRNG name collision)
+- [ ] H3: V2 payload (`HeartsV2GameState`, `HeartsGameState.swift`) and `HeartsManager` (`HeartsGameManager.swift`) per SPEC §3, incl. `pendingPass`/`togglePassCard`/`confirmPass`, plus the `GameType.hearts` integration sites that compile without new views
+- [ ] H4: App integration per SPEC §4 — compiling placeholder views with final init signatures so H5/H6 can proceed
+  - [ ] H4a: Non-menu sites — `presentGameView`, `HeartsRootView`/`HeartsGameView` placeholders, `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinHearts` + sync + `reportWin`, `DeckInviteChantGame.hearts`, placeholder `HeartsDefault` transcript image
+  - [ ] H4b: Menu sites in `MainMenuView` — `availableGames`, submenu case (reuse `cribbageSubmenuView`), send-reminder/`cardsAnimatedAway`/pulse gates
+- [ ] H5: Game UI (`Games/Hearts/UI/`) per SPEC §5:
+  - [ ] H5a: Static table — `HeartsGameView` layout, opponents (points badges), trick view, player hand (play mode), 4-lane scoreboard, rules/skip buttons, waiting/update/win overlays, dwell-only step driver
+  - [ ] H5b: Passing — hand pass-selection mode, `HeartsPassBarView`, hold-hand handling
+  - [ ] H5c: Step animations — `.passed`/`.exchanged` flights, `.played`, `.trickWon` sweep + point badge bump, `.newDeal` deal-in
+  - [ ] H5d: Hand-results panel with moon headline; win screen score line
+- [ ] H6: Transcripts + invite chant (`Games/Hearts/TranscriptViews/`) per SPEC §6
+- [ ] H7: Menu card/submenu + rules pages per SPEC §7 — placeholder `heartsArt`/`heartsTitleText` imagesets
+- [ ] H8: Localization across 21 languages per SPEC §8 (`docs/hearts/l10n/`, `hNx_build.py` per batch, merge with `merge_strings.py`, rebuild); localize the invite chant per lead width
+- [ ] H9: Simulator play-through — invite, 4 joins, pass, a full hand, results, next deal, win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.

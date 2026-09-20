@@ -20,11 +20,11 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
   - [x] Mau Mau Variant
   - [x] Switch Variant
   - [x] Pesten Variant
-  - [ ] Others?
+  - [~] Others? — 👤 human
 - [x] Golf
 - [~] Cribbage *(in progress — Update 4.0.0)*
 - [~] Spades (4 players) *(in progress — Update 5.0.0)*
-- [ ] Hearts
+- [~] Hearts — 🤖 agent · 👤 human
 - [ ] Euchre (4 players)
 - [ ] Idiot
 - [ ] Vändtia
