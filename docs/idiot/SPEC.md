@@ -61,8 +61,8 @@ enum IdiotEvent: Equatable {
     case ready(seat: Int)
     case playBegan(startSeat: Int)                       // swap phase over; first seat named
     case played(seat: Int, cards: [Card], zone: IdiotZone)
-    case blindFlipped(seat: Int, index: Int, card: Card, legal: Bool)   // emitted before the play or the pickup
-    case drew(seat: Int, count: Int)                     // stock -> hand (count may be 0..3)
+    case blindFlipped(seat: Int, index: Int, card: Card, legal: Bool)   // replaces `played` for a blind card; `after` already has the card on the pile; a burn/reset/finish or the pickup follows
+    case drew(seat: Int, count: Int)                     // stock -> hand (count is 1...3; not emitted when nothing is drawn)
     case reset(seat: Int)                                // a 2 was played
     case burned(seat: Int, reason: IdiotBurnReason)      // pile removed
     case pickedUp(seat: Int, count: Int)                 // pile -> hand (count includes a flipped blind card)
@@ -121,7 +121,7 @@ Validate fully before mutating; on error the table is unchanged. Every step snap
 4. If the seat is now out: append to `finishOrder`, emit `.finished(place:)`. If exactly one seat is left with cards → `phase = .gameOver`, `idiotSeat` = that seat, emit `.gameOver`, return. (The Idiot is appended to `finishOrder` last, un-emitted.)
 5. Next actor: a burn keeps `currentSeat` unless the seat is out (then `nextSeat(after:)`); otherwise `currentSeat = nextSeat(after: seat)`.
 
-**PlayBlind** (`.playing`, `actor == seat`, `zoneInPlay == .faceDown`, slot `index` non-nil else `illegalPlay`): take the card out of the slot (set nil); emit `.blindFlipped(card:legal:)` with `legal = isPlayable(rank)`. Legal → append to `pile` and resolve as Play steps 3-5 (no draw; the stock is empty here). Illegal → append the card to `pile`, then move the whole `pile` into `hands[seat]` and emit `.pickedUp(count:)` (count includes the flipped card); `pile = []`; the seat isn't out (it now holds cards); next actor `nextSeat(after: seat)`.
+**PlayBlind** (`.playing`, `actor == seat`, `zoneInPlay == .faceDown`, slot `index` non-nil else `illegalPlay`): take the card out of the slot (set nil) and append it to `pile`; emit `.blindFlipped(card:legal:)` with `legal = isPlayable(rank)` (no separate `.played`). Legal → resolve as Play steps 3-5 (no draw; the stock is empty here). Illegal → move the whole `pile` into `hands[seat]` and emit `.pickedUp(count:)` (count includes the flipped card); `pile = []`; the seat isn't out (it now holds cards); next actor `nextSeat(after: seat)`.
 
 **PickUp** (`.playing`, `actor == seat`, `mustPickUp(forSeat:)` else `illegalPickUp`): `hands[seat] += pile`, `pile = []`, emit `.pickedUp`; next actor `nextSeat(after: seat)`.
 
@@ -135,7 +135,7 @@ Validate fully before mutating; on error the table is unchanged. Every step snap
 - `finishOrder` has no duplicates; `gameOver` has exactly one seat with cards and `idiotSeat` is it.
 - The pile after any step never has four equal-rank cards on top (burned) and never contains a 10 at rest.
 - Determinism, JSON round-trip equality, replay equality for every turn, and the last step's `after == self`.
-- Termination: random legal play (choose any legal decision) always ends. Pick-up-heavy random play can loop for a long time, so the fuzz uses a decision cap of 5000 per game and the check is "ends within the cap for ≥ 99.9% of games", plus a bias variant that prefers lowest legal cards (which ends fast). Report both.
+- Termination: random legal play (choose any legal decision) always ends, but pick-up-heavy random play has a long tail (a 4-player game took 12,508 decisions), so the fuzz uses a decision cap of 50,000 per game and the check is "ends within the cap for ≥ 99.9% of games", plus a bias variant that plays the lowest legal rank four times in five (pure lowest-first can cycle forever) and finishes fast. Both are reported.
 
 Named harness scenarios: swap exchanges the right cards and can't swap a card the seat doesn't hold; first-player selection incl. ties and the all-specials fallback; 3 on a 9 is illegal; 9 on a 3 legal; 2 on a K legal and leaves requirement empty; 10 burns and the seat plays again; four-of-a-kind across two plays burns; two cards of one rank played together; hand refill from stock and from a short stock; face-up locked until the stock and hand are empty; blind play legal; blind play illegal picks up flipped card plus pile; must-pick-up when nothing plays, including when the only plain card is too low; going out on a 10; going out mid-table skips that seat; last card of two players → game over with the right Idiot; 5-player deal leaves a 7-card stock.
 
