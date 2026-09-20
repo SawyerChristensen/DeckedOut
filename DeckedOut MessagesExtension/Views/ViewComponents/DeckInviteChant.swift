@@ -41,7 +41,7 @@
 import Foundation
 
 enum DeckInviteChantGame {
-    case golf, gin, crazy8s, cribbage
+    case golf, gin, crazy8s, cribbage, spades
 }
 
 enum DeckInviteChant {
@@ -56,6 +56,7 @@ enum DeckInviteChant {
         case .gin:     return form.lead + form.gin
         case .crazy8s: return form.lead + form.crazy8s
         case .cribbage: return form.lead + form.cribbage
+        case .spades:  return form.lead + form.spades
         }
     }
 
@@ -83,6 +84,7 @@ enum DeckInviteChant {
         var gin     = [" GIN!"]
         var crazy8s = ["CRAZY", "EIGHT"] // two equal spellings of "Crazy 8s"; localized names override
         var cribbage = [" CRIB", " BAGE"] // 8 letters won't fit one page, so "CRIBBAGE" splits 4,4; declared last so the calls below still compile
+        var spades  = ["SPADES"]        // placeholder; S6 sizes it against each lead (6 wide is only within one of a 5-wide lead) and localizes it
     }
 
     private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"])

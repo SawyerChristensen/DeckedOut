@@ -30,6 +30,7 @@ final class GameCenterManager {
         case firstWinGin     = "deckedout.first_win.gin"    /// 10 pts
         case firstWinCrazy8s = "deckedout.first_win.crazy8s"/// 10 pts
         case firstWinGolf    = "deckedout.first_win.golf"   /// 10 pts
+        case firstWinSpades  = "deckedout.first_win.spades" /// 10 pts
 
         // Cumulative win milestones (progress-based, 0–100%)
         case firstWinEver     = "deckedout.wins.total.1"    /// 10 pts
@@ -216,12 +217,14 @@ final class GameCenterManager {
             let ginWins     = WinTracker.shared.getWinCount(for: "Gin Rummy")
             let crazy8sWins = WinTracker.shared.getWinCount(for: "Crazy 8s")
             let golfWins    = WinTracker.shared.getWinCount(for: "Golf")
-            let total = Double(ginWins + crazy8sWins + golfWins)
+            let spadesWins  = WinTracker.shared.getWinCount(for: "Spades")
+            let total = Double(ginWins + crazy8sWins + golfWins + spadesWins)
 
             await MainActor.run {
                 if ginWins     > 0 { self.report(.firstWinGin) }
                 if crazy8sWins > 0 { self.report(.firstWinCrazy8s) }
                 if golfWins    > 0 { self.report(.firstWinGolf) }
+                if spadesWins  > 0 { self.report(.firstWinSpades) }
 
                 self.report(.firstWinEver,     percentComplete: min(total * 100, 100))
                 self.report(.twoWinsTotal,     percentComplete: min(total * 50,  100))

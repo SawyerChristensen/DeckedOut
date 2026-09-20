@@ -440,6 +440,10 @@ class MessagesViewController: MSMessagesAppViewController {
             if self.children.first is UIHostingController<CribbageRootView> { return }
             gameViewController = UIHostingController(rootView: CribbageRootView(game: cribbageManager))
 
+        } else if let spadesManager = engine as? SpadesManager {
+            if self.children.first is UIHostingController<SpadesRootView> { return }
+            gameViewController = UIHostingController(rootView: SpadesRootView(game: spadesManager))
+
         } else {
             return
         }
