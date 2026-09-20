@@ -9,7 +9,7 @@ Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done an
 - [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices. Right now sending an invite fails with "Unable to Send", so nothing past the invite can be tested. Once it works, note how here.
 
 ## Spades (4 players)
-- [ ] Replace the placeholder Spades menu art, title text, and transcript template (`spadesArt`, `spadesTitleText`, `SpadesDefault`) with final artwork once S7 lands a placeholder.
+- [ ] Replace the placeholder Spades menu art, title text, and transcript template (`spadesArt`, `spadesTitleText`, `SpadesDefault`) with final artwork; S7 landed English-only placeholders (`spadesArt` glyph, `spadesTitleText` plain serif). Also add zh/ko/ru title-text variants like Cribbage's.
 - [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for S9's full 4-player play-through.
 
 ## Verify shared IAP entitlements

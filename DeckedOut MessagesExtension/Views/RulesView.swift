@@ -122,7 +122,8 @@ struct RulesView: View {
             return "\(name) Rules"
         case .golf:     return "Golf Rules"
         case .cribbage: return "Cribbage Rules"
-        case .unknown, .spades: return "Rules" //Spades gets its own title and pages in S7
+        case .spades:   return "Spades Rules"
+        case .unknown:  return "Rules"
         }
     }
     
@@ -181,7 +182,15 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "Be the first to reach 121 points! With 4 players, partners sitting across from each other score together.")
             ]
 
-        case .unknown, .spades:
+        case .spades:
+            return [
+                (.custom("colored.square.stack.3d.up"), "The Deal", "Each of the 4 players is dealt 13 cards. You and the player across from you are partners."),
+                (.system("hand.raised.fill"), "Bidding", "Each player bids how many tricks they'll take, or bids Nil to try for zero. Your team's bid is the sum of you and your partner's numbered bids."),
+                (.system("suit.spade.fill"), "The Play", "Follow the suit that was led if you can. Highest card of that suit wins the trick, unless a spade was played, then the highest spade wins. Spades can't be led until one has been played."),
+                (.system("crown.fill"), "How to Win", "Make your bid for 10 points per trick bid, plus 1 for every extra trick. Miss your bid and lose 10 points per trick bid. Making Nil is worth 100 points; breaking it costs 100. First team to 500 wins!")
+            ]
+
+        case .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]

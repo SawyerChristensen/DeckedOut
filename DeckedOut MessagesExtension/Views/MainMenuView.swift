@@ -1386,7 +1386,7 @@ struct MainMenuView: View {
 
 
     // MARK: - Spades Submenu
-    // Placeholder: the same upright deck stack as Cribbage (fixed 4 players/13 cards, so no hand-size picker). S7 replaces it with the real design.
+    // The same upright deck stack as Cribbage: 4 players and 13 cards are fixed, so there's no hand-size picker.
     private var spadesSubmenuView: some View {
         cribbageSubmenuView
     }
