@@ -250,7 +250,10 @@ Notes:
   - [x] E5e: Hand-results panel (`EuchreHandResultsOverlay`) and win screen score line (build-checked only)
     - Notes:
       - Copied from Spades' overlay/driver: one headline block (`Euchred!`/`March!`/`Alone march!`/`Made it`, plus `<maker>: Trump <suit>[, alone]`) over two team rows (glyph, label, `+points`, `Tricks: n`, `Total: n`); tap/2.6s dwell/VoiceOver `Next`, and `.newDeal` clears it. `EuchreManager.handResultsContent(id:result:)` is in `EuchreText.swift`. The win-screen score line already existed from E5b. New unextracted strings for E8b: `Euchred!`, `March!`, `Alone march!`, `Made it`, `Tricks: %lld`, `Total: %lld` (existing Cribbage key), `Next` (existing); `Trump %@[, alone]` and `%@: %@` reuse E5a keys. Look and timing need the E9 visual pass.
-- [ ] E6: Transcripts + invite chant (`Games/Euchre/TranscriptViews/`; `decideTranscriptView` `.euchre` branch) per SPEC §6
+- [x] E6: Transcripts + invite chant (`Games/Euchre/TranscriptViews/`; `decideTranscriptView` `.euchre` branch wired; build-checked only)
+  - Notes:
+    - Copies of the Spades transcript files. `EuchreTranscriptPlayerHand.contents` sorts like `EuchreManager.displayedPlayerHand` (trump first, bowers high); a sitting-out viewer or watcher sees no fan. The score line reuses Spades' `Your Team %lld · Opponents %lld` / watcher `Team %lld %lld · Team %lld %lld` keys, with the named trump suit as a small white-disc glyph beside it. New unextracted strings for E8: `Euchre`, `Euchre game`, `Euchre card game`, `Euchre Invite`, `Euchre Game Invite`, plus the score-line keys with Euchre-specific comments.
+    - Chant: only English (`[" EUC", "HRE!"]`) has a sized form; da/tr (4,4 leads) and non-Latin locales still use the default `["EUCHRE"]` until E8c.
 - [ ] E7: Menu card/submenu + rules pages per SPEC §7 — placeholder `euchreArt`/`euchreTitleText` imagesets, `RulesView` `.euchre` title and 4 pages
 - [ ] E8: Localization across 21 languages per SPEC §8 (`docs/euchre/l10n/`, `eNx_build.py` per batch, merge with `merge_strings.py`, rebuild) — split into ordered subtasks:
   - [ ] E8a: caption keys (merged `manual`), Voice Control labels, bidding/discard keys
