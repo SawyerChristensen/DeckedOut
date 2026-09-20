@@ -66,12 +66,20 @@ struct SpadesOpponentsView: View {
             .foregroundStyle(.white.opacity(0.9))
             .offset(y: drop)
 
-            Text(verbatim: game.bidText(forSeat: seat) ?? " ")
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(.white.opacity(0.75))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .offset(y: drop)
+            ZStack { //the badge pops in when the seat's bid is committed; the slot keeps its height while empty
+                Text(verbatim: " ")
+                if let bid = game.bidText(forSeat: seat) {
+                    Text(verbatim: bid)
+                        .padding(.horizontal, 6)
+                        .background(Capsule().fill(.white.opacity(0.18)))
+                        .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
+            }
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(.white.opacity(0.85))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .offset(y: drop)
         }
         .padding(.horizontal, 6)
         .padding(.top, 4)

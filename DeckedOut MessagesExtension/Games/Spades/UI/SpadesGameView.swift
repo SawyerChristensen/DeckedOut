@@ -383,7 +383,7 @@ struct SpadesGameView: View {
     private func animate(_ pending: SpadesManager.PendingStep) async throws {
         switch pending.step.event {
         case .bid:
-            game.commitStep(id: pending.id)
+            commit(pending) //the seat's bid badge pops in
             try await pause(0.5)
         case .played(let seat, let card):
             try await flyToTrick(card, from: seat, pending: pending)
@@ -393,7 +393,7 @@ struct SpadesGameView: View {
             try await pause(2.6)
             game.commitStep(id: pending.id)
         case .newDeal:
-            game.commitStep(id: pending.id)
+            commit(pending) //the fresh hands deal in through each card's staggered entrance
             try await pause(0.7)
         case .gameWon:
             game.commitStep(id: pending.id)
