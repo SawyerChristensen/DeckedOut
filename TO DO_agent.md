@@ -200,6 +200,34 @@ Notes:
     - H8c: rules title is `<Hearts word> Rules` like S8c (pl `Zasady Kierek`, hi `पान के नियम`); `Passing` is each language's card-exchange noun (de `Das Weitergeben`, es `Pasar cartas`, fr `Les échanges` since `Passer` is Skip, pt `A Troca de Cartas`); the four descriptions reuse S8c's trick/follow-suit wording and H8b's shoot-the-moon phrasing. Chant: 6-wide-or-less single pages (de ` HERZ`, nl `HARTEN`, fi `HERTTA`, fr `COEURS`, it `CUORI`, pl `KIERKI`, pt `COPAS`, tr `KUPA`, ru `ЧЕРВЫ`, ja `ハート`, ko `하트`, zh ` 紅心`/` 红桃`); da/nb `HJER`/` TER`, sv `HJAR`/` TER`, es `CORA`/`ZONES` split; hi/vi use the English chant. Build-checked only, not seen on a simulator; no native-speaker review.
 - [ ] H9: Simulator play-through — invite, 4 joins, pass, a full hand, results, next deal, win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
 
+## Euchre (4 players)
+Notes:
+- Spec: `docs/euchre/SPEC.md` (v1). Human vs human only, no AI. Fixed at 4 players, 2 partnerships (seat % 2, partner across); **V2-only, no V1 payload**, same scope as Spades/Hearts. It is "Spades with a different rules core, plus Hearts' one-seat-at-a-time pre-play phases": every E-task starts by copying the Spades sibling file (`Games/Spades/...`) and changing only what SPEC says differs.
+- Euchre-specific: 24-card deck (9-A), 5-card hands, up-card + 3-card kitty, two bidding rounds (order up / name trump), dealer pickup + discard, going alone (partner sits out, 3-card tricks), right/left bowers (left bower counts as trump — every suit comparison uses `effectiveSuit`), first to 10 points, thrown-in hand when all pass twice (no stick-the-dealer).
+- Placeholders needed: `euchreArt`, `euchreTitleText`, `EuchreDefault` (PIL, like Hearts H7/H4a).
+- E-tasks follow the project rules' new-game recipe:
+- [x] E1: Write `docs/euchre/SPEC.md`
+- [ ] E2: Pure engine `EuchreEngine.swift` (`Games/Euchre/Logic/`) with a standalone harness under `docs/euchre/tools/engine-harness/` (model: `docs/spades/tools/engine-harness/`) — named scenarios and invariants per SPEC §2.4, 2000+ game fuzz, real-project build clean
+- [ ] E3: V2 payload (`EuchreV2GameState`, `EuchreGameState.swift`) and `EuchreManager` (`EuchreGameManager.swift`) per SPEC §3, incl. `pendingAlone`/`pendingDiscard` actions, plus the `GameType.euchre` sites that compile without new views
+- [ ] E4: App integration per SPEC §4 — compiling placeholder views with final init signatures
+  - [ ] E4a: Non-menu sites — `presentGameView` branch, `EuchreRootView`/`EuchreGameView` placeholders (`Games/Euchre/UI/`), `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinEuchre` + sync + `reportWin` from `EuchreManager.revealGameEndIfNeeded`, `DeckInviteChantGame.euchre`, placeholder `EuchreDefault` transcript image
+  - [ ] E4b: Menu sites in `MainMenuView` — `availableGames`, submenu case (`euchreSubmenuView` returns `cribbageSubmenuView`), pulse gate learned `.euchre`
+- [ ] E5: Game UI (`Games/Euchre/UI/`) per SPEC §5:
+  - [ ] E5a: Component views (`EuchreViewComponents`, `EuchreText`, `EuchreTrickView`, `EuchrePlayerHandView`, `EuchreOpponentsView` with maker/dealer badges, 2-lane `EuchreScoreBoardView`) — build-checked
+  - [ ] E5b: `EuchreGameView` layout wiring those views, rules/skip buttons, waiting/update/win overlays, dwell-only step driver (copy `SpadesGameView`)
+  - [ ] E5c: Bidding UI — `EuchreBidBarView` (round 1/round 2, Go alone toggle), `EuchreUpCardView` (kitty + up-card, trump badge), dealer discard mode + `EuchreDiscardBarView`
+  - [ ] E5d: Step animations — `.played`/`.trickWon` flights, pickup/turn-down/discard/called badges, throw-in banner, deal-in
+  - [ ] E5e: Hand-results panel (`EuchreHandResultsOverlay`) and win screen score line
+- [ ] E6: Transcripts + invite chant (`Games/Euchre/TranscriptViews/`; `decideTranscriptView` `.euchre` branch) per SPEC §6
+- [ ] E7: Menu card/submenu + rules pages per SPEC §7 — placeholder `euchreArt`/`euchreTitleText` imagesets, `RulesView` `.euchre` title and 4 pages
+- [ ] E8: Localization across 21 languages per SPEC §8 (`docs/euchre/l10n/`, `eNx_build.py` per batch, merge with `merge_strings.py`, rebuild) — split into ordered subtasks:
+  - [ ] E8a: caption keys (merged `manual`), Voice Control labels, bidding/discard keys
+  - [ ] E8b: hand-results and score-line keys
+  - [ ] E8c: rules keys, `DeckInviteChantGame.euchre` forms localized per lead width, rebuild, spot-check that no Euchre key is missing a language
+- [ ] E9: Simulator play-through — invite, 4 joins, bidding, discard, a full hand, results, next deal, alone hand, throw-in, win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
+- Notes:
+  - E1: SPEC decisions worth remembering: the dealer skips pickup/discard when their partner orders up alone (dead up-card); the up-card stays in `upCard` while turned down (round 2's `legalCalls` needs its suit); a discard is appended to `kitty`; team scores are indexed by `seat % 2`. Message volume is estimated ~100-200 per game.
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.

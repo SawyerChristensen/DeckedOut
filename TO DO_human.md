@@ -21,6 +21,12 @@ Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done an
 - [ ] Decide the game length: Hearts to 100 is ~5–10 hands and roughly 200–450 iMessage messages; 50 is the common short game and just changes one constant. Default stays 100 until you say otherwise.
 - [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for H9's full 4-player play-through.
 
+## Euchre (4 players)
+- [ ] Replace the placeholder Euchre menu art, title text, and transcript template (`euchreArt`, `euchreTitleText`, `EuchreDefault`) with final artwork once they exist (placeholders arrive in E7/E4a: English-only). Also add zh/ko/ru title-text variants like Cribbage's.
+- [ ] Create the `deckedout.first_win.euchre` (10 pts) achievement in App Store Connect and `GameCenterResources.gamekit` once the code side lands (E4a); it does nothing until the achievement exists (Game Center is unsupported in iMessage for now, so low priority).
+- [ ] Decide two house rules: "stick the dealer" (dealer must name trump if everyone passes in round 2; v1 throws the hand in instead) and whether games go to 10 (default) or a shorter 5.
+- [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for E9's full 4-player play-through.
+
 ## Verify shared IAP entitlements
 - [ ] Sandbox-purchase an IAP and confirm the shared entitlement unlocks correctly in both the app and the extension.
 

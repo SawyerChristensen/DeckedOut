@@ -25,7 +25,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [~] Cribbage *(in progress — Update 4.0.0)*
 - [~] Spades (4 players) *(in progress — Update 5.0.0)*
 - [~] Hearts — 🤖 agent · 👤 human
-- [ ] Euchre (4 players)
+- [~] Euchre (4 players) — 🤖 agent · 👤 human
 - [ ] Idiot
 - [ ] Vändtia
 - [ ] Scopa?
