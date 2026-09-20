@@ -254,7 +254,9 @@ Notes:
   - Notes:
     - Copies of the Spades transcript files. `EuchreTranscriptPlayerHand.contents` sorts like `EuchreManager.displayedPlayerHand` (trump first, bowers high); a sitting-out viewer or watcher sees no fan. The score line reuses Spades' `Your Team %lld · Opponents %lld` / watcher `Team %lld %lld · Team %lld %lld` keys, with the named trump suit as a small white-disc glyph beside it. New unextracted strings for E8: `Euchre`, `Euchre game`, `Euchre card game`, `Euchre Invite`, `Euchre Game Invite`, plus the score-line keys with Euchre-specific comments.
     - Chant: only English (`[" EUC", "HRE!"]`) has a sized form; da/tr (4,4 leads) and non-Latin locales still use the default `["EUCHRE"]` until E8c.
-- [ ] E7: Menu card/submenu + rules pages per SPEC §7 — placeholder `euchreArt`/`euchreTitleText` imagesets, `RulesView` `.euchre` title and 4 pages
+- [x] E7: Menu card/submenu + rules pages per SPEC §7 — placeholder `euchreArt`/`euchreTitleText` imagesets, `RulesView` `.euchre` title and 4 pages
+  - Notes:
+    - The submenu (deck stack), `availableGames` entry, gates and title/art names already existed from E3/E4b. E7 added the `RulesView` `.euchre` title and 4 pages (SPEC §7.2; page 2 uses SF `suit.spade.fill`, page 3 `suit.club.fill`) and the placeholder imagesets `euchreTitleText` (stacked Times Bold "Euchre" + 180° copy, English only) and `euchreArt` (one dark "J"), built with PIL; `EuchreDefault` was E4a. Build-checked only. New unextracted strings for E8c: `Euchre Rules`, `Choosing Trump`, and the four page descriptions (`The Deal`, `The Play`, `How to Win` titles already exist).
 - [ ] E8: Localization across 21 languages per SPEC §8 (`docs/euchre/l10n/`, `eNx_build.py` per batch, merge with `merge_strings.py`, rebuild) — split into ordered subtasks:
   - [ ] E8a: caption keys (merged `manual`), Voice Control labels, bidding/discard keys
   - [ ] E8b: hand-results and score-line keys

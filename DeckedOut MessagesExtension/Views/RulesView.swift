@@ -124,7 +124,8 @@ struct RulesView: View {
         case .cribbage: return "Cribbage Rules"
         case .spades:   return "Spades Rules"
         case .hearts:   return "Hearts Rules"
-        case .euchre, .unknown: return "Rules" //Euchre gets its own title and pages in E7
+        case .euchre:   return "Euchre Rules"
+        case .unknown:  return "Rules"
         }
     }
     
@@ -199,7 +200,15 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "Every heart is 1 point and the Queen of Spades is 13. Take all of them and you 'shoot the moon': you score 0 and everyone else gets 26. When someone reaches 100, the lowest score wins!")
             ]
 
-        case .euchre, .unknown:
+        case .euchre:
+            return [
+                (.custom("colored.square.stack.3d.up"), "The Deal", "Four players in two teams play with a 24-card deck (9 through Ace). Each player gets 5 cards and one card is turned face up."),
+                (.system("suit.spade.fill"), "Choosing Trump", "Each player may order up the turned card's suit as trump or pass. If all pass, they may name a different suit. You can go alone without your partner for extra points."),
+                (.system("suit.club.fill"), "The Play", "Follow suit if you can. Trump beats everything, and the Jack of trump (the right bower) and the other Jack of the same color (the left bower) are the two highest trump."),
+                (.system("crown.fill"), "How to Win", "The team that picks trump needs 3 of the 5 tricks: 1 point, or 2 for all 5. If they fall short they're 'euchred' and the other team gets 2. First to 10 points wins!")
+            ]
+
+        case .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]
