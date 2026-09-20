@@ -182,7 +182,10 @@ Notes:
     - [x] H5c-1: `.played` flights and `.trickWon` glow + sweep to the winner's `scoreLane` (flying-card layer, hidden-source state, copied from `SpadesGameView`; build-checked only)
     - [x] H5c-2: opponents' `.passed` flights (3 face-down cards slide toward the target's fan and fade), Q♠ heavier badge pulse (build-checked only)
   - [x] H5d: Hand-results panel with moon headline; win screen score line (`HeartsHandResultsOverlay.swift`; the win score line already existed from H5a-2; build-checked only)
-- [ ] H6: Transcripts + invite chant (`Games/Hearts/TranscriptViews/`) per SPEC §6
+- [x] H6: Transcripts + invite chant (`Games/Hearts/TranscriptViews/`; `decideTranscriptView` `.hearts` branch wired; build-checked only)
+  - Notes:
+    - Copies of the Spades transcript files. Score line is `You %lld · Low %lld` (a watcher without a seat sees `Low %lld`); win = `winningSeat == viewerSeat`. New unextracted strings for H8: `Low %lld`, `You %lld · Low %lld`, `Hearts`, `Hearts game`, `Hearts card game`, `Hearts Invite`, `Hearts Game Invite`, `Joined: %lld / %lld` (existing).
+    - The `DeckInviteChantGame.hearts` case and English form (`[" HEA", "RTS!"]`) already existed from H4a; other locales still fall back to the default `["HEARTS"]` until H8 sizes them per lead width.
 - [ ] H7: Menu card/submenu + rules pages per SPEC §7 — placeholder `heartsArt`/`heartsTitleText` imagesets
 - [ ] H8: Localization across 21 languages per SPEC §8 (`docs/hearts/l10n/`, `hNx_build.py` per batch, merge with `merge_strings.py`, rebuild); localize the invite chant per lead width
 - [ ] H9: Simulator play-through — invite, 4 joins, pass, a full hand, results, next deal, win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
