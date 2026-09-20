@@ -405,15 +405,14 @@ struct HeartsGameView: View {
         game.revealGameEndIfNeeded()
     }
 
-    /// Commit the moment the change becomes visible, then dwell. The pass flights arrive with H5c-2. Every wait is scaled by motionSpeed.
+    /// Commit the moment the change becomes visible, then dwell. Every wait is scaled by motionSpeed.
     @MainActor
     private func animate(_ pending: HeartsManager.PendingStep) async throws {
         switch pending.step.event {
-        case .passed:
-            commit(pending)
-            try await pause(0.5)
+        case .passed(let seat):
+            try await flyPass(from: seat, pending: pending)
         case .exchanged:
-            commit(pending)
+            commit(pending) { hiddenSeatCards = [:] } //the passed cards leave the fans for good; the received ones deal in
             try await pause(0.7)
         case .played(let seat, let card):
             try await flyToTrick(card, from: seat, pending: pending)
@@ -494,6 +493,56 @@ struct HeartsGameView: View {
                 hiddenSeatCards[seat] = max(0, (hiddenSeatCards[seat] ?? 0) - 1)
             }
         }
+    }
+
+    /// Where a pass is headed: the middle of the target's fan (the viewer's own hand, or an opponent's).
+    private func passDestination(to target: Int) -> CribbageCardAnchor? {
+        if target == game.mySeat {
+            let hand = game.displayedPlayerHand
+            return hand.isEmpty ? nil : anchors[.playerCard(hand[hand.count / 2].id)]
+        }
+        let count = game.displayTable.hands.indices.contains(target) ? game.displayTable.hands[target].count : 0
+        return anchors[.opponentSlot(seat: target, index: count / 2)]
+    }
+
+    /// Three face-down cards slide off the end of the passing opponent's fan toward the seat they're for and fade out.
+    /// The viewer's own pass needs no flight: those cards stay raised in the hand until the exchange. The passed cards stay hidden in the fan until then too.
+    private func flyPass(from seat: Int, pending: HeartsManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        let after = pending.step.after
+        let cards = after.passes.indices.contains(seat) ? (after.passes[seat] ?? []) : []
+        let count = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
+        guard seat != game.mySeat, let target = after.passTarget(fromSeat: seat), let destination = passDestination(to: target) else {
+            commit(pending)
+            try await pause(0.5)
+            return
+        }
+        let flights = cards.enumerated().compactMap { offset, card -> HeartsFlyingCard? in
+            guard let from = anchors[.opponentSlot(seat: seat, index: count - 1 - offset)] else { return nil }
+            return newFlyingCard(card, backName: game.cardBack(forSeat: seat), from: from, faceUp: false)
+        }
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { //hide the fan's cards in the same update that shows the flights
+            flyingCards += flights
+            hiddenSeatCards[seat, default: 0] += flights.count
+        }
+        try await pause(0.02)
+        for (index, flight) in flights.enumerated() {
+            withAnimation(.easeIn(duration: 0.35).delay(Double(index) * 0.06).speed(motionSpeed)) {
+                updateFlyingCard(flight.id) {
+                    $0.center = destination.center
+                    $0.angle = destination.angle
+                    $0.height = destination.height * 0.8
+                    $0.opacity = 0
+                }
+            }
+        }
+        try await pause(0.55)
+
+        let flightIDs = Set(flights.map(\.id))
+        commit(pending) { flyingCards.removeAll { flightIDs.contains($0.id) } }
     }
 
     /// The winning card glows, then all four cards shrink into the winner's scoreboard lane and the trick clears.

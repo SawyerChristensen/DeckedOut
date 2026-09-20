@@ -13,7 +13,6 @@ enum HeartsFrameSlot: Hashable {
     case playerCard(Int)                        // keyed by card.id, so sorting never retargets a flight
     case opponentSlot(seat: Int, index: Int)    // a face-down fan's slot
     case trickSlot(seat: Int)                   // where that seat's card lies in the trick
-    case passZone(seat: Int)                    // where a seat's 3 passed cards fly to and from
     case scoreLane(seat: Int)                   // the scoreboard marker a won trick sweeps to
 }
 

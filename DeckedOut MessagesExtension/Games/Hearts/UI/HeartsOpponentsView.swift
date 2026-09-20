@@ -81,12 +81,13 @@ struct HeartsOpponentsView: View {
     }
 }
 
-/// The hearts glyph and the points a seat has captured so far this hand. Dim at zero, and it bumps when the count rises.
+/// The hearts glyph and the points a seat has captured so far this hand. Dim at zero, bumps when the count rises, and pulses harder for the Queen of Spades.
 struct HeartsPointsBadge: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
 
     let points: Int
+    @State private var pulse: CGFloat = 1
 
     var body: some View {
         HStack(spacing: 3) {
@@ -99,8 +100,16 @@ struct HeartsPointsBadge: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 1)
         .background(Capsule().fill(.white.opacity(points > 0 ? 0.18 : 0.08)))
-        .scaleEffect(points > 0 ? 1 : 0.92)
+        .scaleEffect((points > 0 ? 1 : 0.92) * pulse)
         .animation(.spring(response: 0.35, dampingFraction: 0.5).speed(motionSpeed), value: points)
+        .onChange(of: points) { oldPoints, newPoints in
+            guard newPoints - oldPoints >= 13 else { return } //no trick without the Queen of Spades is worth that much
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.4).speed(motionSpeed)) { pulse = 1.5 }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64(350_000_000.0 / motionSpeed))
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.6).speed(motionSpeed)) { pulse = 1 }
+            }
+        }
         .accessibilityHidden(true)
     }
 }
