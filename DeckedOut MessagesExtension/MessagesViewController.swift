@@ -413,6 +413,9 @@ class MessagesViewController: MSMessagesAppViewController {
                 Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
                     .padding()
             }
+        case .idiot: //V2 only, even for two players. Transcript bubbles land with I6
+            Text("Error loading match data.")
+                .padding()
         case .euchre: //V2 only: there is no 1v1 Euchre, so no legacy fallback
             if let v2State = try? JSONDecoder().decode(EuchreV2GameState.self, from: stateData) {
                 if v2State.seats.contains(EuchreManager.unclaimedSeat) {
@@ -615,6 +618,10 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = EuchreManager.shared
             templateLayout.image = UIImage(named: "EuchreDefault")
             templateLayout.caption = NSLocalizedString("Let's Play Euchre!", comment: "Euchre invite caption/summary")
+        case .idiot: //always a 2-5 seat lobby, so no 1v1 gate
+            self.activeGameEngine = IdiotManager.shared
+            templateLayout.image = UIImage(named: "IdiotDefault")
+            templateLayout.caption = NSLocalizedString("Let's Play Idiot!", comment: "Idiot invite caption/summary")
         case .unknown:
             fatalError("Cannot create a game with an unknown type")
         }
@@ -728,6 +735,12 @@ class MessagesViewController: MSMessagesAppViewController {
                 } else {
                     templateLayout.caption = NSLocalizedString("You won in Euchre!", comment: "Euchre template win caption/summary")
                 }
+            case .idiot: //the seat that goes out second to last ends the game, so the sender is never the Idiot
+                if activeGameEngine?.playerHasWon == true {
+                    templateLayout.caption = NSLocalizedString("I won in Idiot!", comment: "Idiot template win caption/summary")
+                } else {
+                    templateLayout.caption = NSLocalizedString("You won in Idiot!", comment: "Idiot template win caption/summary")
+                }
             case .unknown:
                 templateLayout.caption = NSLocalizedString("I won!", comment: "Default template win caption/summary")
             }
@@ -759,6 +772,9 @@ class MessagesViewController: MSMessagesAppViewController {
             case .euchre:
                 templateLayout.image = UIImage(named: "EuchreDefault")
                 templateLayout.caption = NSLocalizedString("Your turn in Euchre!", comment: "Euchre template message caption")
+            case .idiot:
+                templateLayout.image = UIImage(named: "IdiotDefault")
+                templateLayout.caption = NSLocalizedString("Your turn in Idiot!", comment: "Idiot template message caption")
             case .unknown:
                 templateLayout.caption = NSLocalizedString("Your turn!", comment: "Default template message caption (never gets shown)")
             }
@@ -830,6 +846,9 @@ class MessagesViewController: MSMessagesAppViewController {
         case .euchre:
             templateLayout.image = UIImage(named: "EuchreDefault")
             templateLayout.caption = NSLocalizedString("Joined Euchre!", comment: "Euchre join caption/summary")
+        case .idiot:
+            templateLayout.image = UIImage(named: "IdiotDefault")
+            templateLayout.caption = NSLocalizedString("Joined Idiot!", comment: "Idiot join caption/summary")
         default:
             templateLayout.image = UIImage(named: "CardGamesDefault")
             templateLayout.caption = NSLocalizedString("Joined the game!", comment: "Default join caption/summary (Placeholder, should never show)")
@@ -921,6 +940,8 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = HeartsManager.shared
         case .euchre:
             self.activeGameEngine = EuchreManager.shared
+        case .idiot:
+            self.activeGameEngine = IdiotManager.shared
         case .unknown:
             print("Received unsupported or unknown game type")
             return
@@ -964,6 +985,7 @@ enum GameType: String, Codable {
     case spades //likewise
     case hearts
     case euchre
+    case idiot
     case unknown
 }
 

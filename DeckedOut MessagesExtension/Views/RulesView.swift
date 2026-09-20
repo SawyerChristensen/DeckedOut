@@ -125,7 +125,7 @@ struct RulesView: View {
         case .spades:   return "Spades Rules"
         case .hearts:   return "Hearts Rules"
         case .euchre:   return "Euchre Rules"
-        case .unknown:  return "Rules"
+        case .idiot, .unknown: return "Rules" //Idiot gets its own title and pages in I7
         }
     }
     
@@ -208,7 +208,7 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "The team that picks trump needs 3 of the 5 tricks: 1 point, or 2 for all 5. If they fall short they're 'euchred' and the other team gets 2. First to 10 points wins!")
             ]
 
-        case .unknown:
+        case .idiot, .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]
