@@ -86,7 +86,7 @@ enum DeckInviteChant {
         var crazy8s = ["CRAZY", "EIGHT"] // two equal spellings of "Crazy 8s"; localized names override
         var cribbage = [" CRIB", " BAGE"] // 8 letters won't fit one page, so "CRIBBAGE" splits 4,4; declared last so the calls below still compile
         var spades  = ["SPADES"]        // one 6-wide page is within one of a 5-wide lead; 4,4 leads and the non-Latin locales below override it
-        var hearts  = ["HEARTS"]        // placeholder; H6/H8 size it against each lead (4,4 leads and the non-Latin locales need their own)
+        var hearts  = ["HEARTS"]        // one 6-wide page is within one of a 5-wide lead; 4,4 leads and the non-Latin locales below override it
     }
 
     private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"], spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"])
@@ -102,21 +102,21 @@ enum DeckInviteChant {
     // 4-wide lead here, hence " MED" (one side only) — it centres in Danish's own fans.
     private static let forms: [String: ChantForm] = [
         "en": english,
-        "de": ChantForm(lead: ["SPIEL", " MIT "], spades: [" PIK "]),      // "Spiel mit" — join in (avoids FÜRS); Pik centred
-        "nl": ChantForm(lead: ["SPEEL", " MEE "], spades: ["SCHOP", " PEN "]), // "Speel mee" — join in; "Schoppen" split 5,3
+        "de": ChantForm(lead: ["SPIEL", " MIT "], spades: [" PIK "], hearts: [" HERZ"]), // "Spiel mit" — join in (avoids FÜRS); Pik centred
+        "nl": ChantForm(lead: ["SPEEL", " MEE "], spades: ["SCHOP", " PEN "], hearts: ["HARTEN"]), // "Speel mee" — join in; "Schoppen" split 5,3
         "da": ChantForm(lead: ["SPIL",  " MED"], golf: ["GOLF"], gin: ["GIN!"],
                         crazy8s: ["OLSEN"], cribbage: ["CRIB", "BAGE"],
-                        spades: ["SPAR"]),                                 // Danish plays Crazy 8s as "Olsen"; 4-wide lead
-        "nb": ChantForm(lead: ["SPILL", " MED "], spades: [" SPAR"]),      // "Spill med" — join in
-        "sv": ChantForm(lead: ["SPELA", " MED "], crazy8s: ["VAND", "ATTA"], spades: ["SPADER"]), // "Vändåtta" ("vänd" + "åtta"), unaccented, split 4,4
-        "fi": ChantForm(lead: ["PELAA", " NYT "], spades: [" PATA"]),      // "Pelaa nyt" — play now
-        "es": ChantForm(lead: ["TOCA",  "JUGAR"], crazy8s: ["OCHOS", "LOCOS"], spades: ["PICAS"]), // "Ochos Locos"
-        "pt": ChantForm(lead: ["VAMOS", "JOGAR"], spades: ["ESPA", "DAS"]), // "Vamos jogar"; "Oito Maluco" (4,6) won't split even, keep CRAZY/EIGHT; "Espadas" split 4,3
-        "fr": ChantForm(lead: ["ALLEZ", "JOUEZ"], spades: ["PIQUE"]),      // "Allez, jouez"; "8 américain" needs an accent, keep CRAZY/EIGHT
-        "it": ChantForm(lead: ["FORZA", "GIOCA"], crazy8s: ["OTTO"], spades: ["PICCHE"]), // "Otto Americano" → "OTTO" (4)
-        "pl": ChantForm(lead: ["GRAMY", "RAZEM"], spades: [" PIK "]),      // "Gramy razem" — we play together
+                        spades: ["SPAR"], hearts: ["HJER", " TER"]),       // Danish plays Crazy 8s as "Olsen"; 4-wide lead; "Hjerter" split 4,4
+        "nb": ChantForm(lead: ["SPILL", " MED "], spades: [" SPAR"], hearts: ["HJER", " TER"]), // "Spill med" — join in
+        "sv": ChantForm(lead: ["SPELA", " MED "], crazy8s: ["VAND", "ATTA"], spades: ["SPADER"], hearts: ["HJAR", " TER"]), // "Vändåtta" ("vänd" + "åtta"), unaccented, split 4,4
+        "fi": ChantForm(lead: ["PELAA", " NYT "], spades: [" PATA"], hearts: ["HERTTA"]), // "Pelaa nyt" — play now
+        "es": ChantForm(lead: ["TOCA",  "JUGAR"], crazy8s: ["OCHOS", "LOCOS"], spades: ["PICAS"], hearts: ["CORA", "ZONES"]), // "Ochos Locos"; "Corazones" split 4,5
+        "pt": ChantForm(lead: ["VAMOS", "JOGAR"], spades: ["ESPA", "DAS"], hearts: ["COPAS"]), // "Vamos jogar"; "Oito Maluco" (4,6) won't split even, keep CRAZY/EIGHT; "Espadas" split 4,3
+        "fr": ChantForm(lead: ["ALLEZ", "JOUEZ"], spades: ["PIQUE"], hearts: ["COEURS"]), // "Allez, jouez"; "8 américain" needs an accent, keep CRAZY/EIGHT
+        "it": ChantForm(lead: ["FORZA", "GIOCA"], crazy8s: ["OTTO"], spades: ["PICCHE"], hearts: ["CUORI"]), // "Otto Americano" → "OTTO" (4)
+        "pl": ChantForm(lead: ["GRAMY", "RAZEM"], spades: [" PIK "], hearts: ["KIERKI"]), // "Gramy razem" — we play together
         "tr": ChantForm(lead: ["HADI",  "OYNA"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"],
-                        spades: [" SPA", "DES!"]),                         // "Hadi oyna"; "Çılgın 8'li" won't split, keep CRAZY/EIGHT; 4,4 lead
+                        spades: [" SPA", "DES!"], hearts: ["KUPA"]),         // "Hadi oyna"; "Çılgın 8'li" won't split, keep CRAZY/EIGHT; 4,4 lead
 
         // Non-Latin scripts. No unaccented-ASCII constraint to satisfy, but they do
         // fall back to the system serif on the decks whose display font is Latin-only
@@ -124,17 +124,17 @@ enum DeckInviteChant {
         "ru": ChantForm(lead: ["ДАВАЙ", "ИГРАЙ"],
                         golf: ["ГОЛЬФ"], gin: ["ДЖИН"], crazy8s: ["ВОСЬ", "МЁРКИ"], // "Восьмёрки" split 4,5
                         cribbage: [" КРИБ", " БИДЖ"],                              // "Криббидж" split 4,4, centred in the 5-wide fan
-                        spades: [" ПИКИ"]),
+                        spades: [" ПИКИ"], hearts: ["ЧЕРВЫ"]),
         "ja": ChantForm(lead: ["みんなで", "あそぼう"],
                         golf: ["ゴルフ"], gin: ["ジンラミー"], crazy8s: ["クレイジー", " エイト"], // " エイト" centres in the 5-wide fan
-                        cribbage: ["クリベッジ"], spades: ["スペード"]),
+                        cribbage: ["クリベッジ"], spades: ["スペード"], hearts: ["ハート"]),
         "ko": ChantForm(lead: ["같이", "즐겨요"],
                         golf: ["골프"], gin: ["진러미"], crazy8s: ["크레", "이지8"],  // "크레이지 8" split to hold the fan at 3
                         cribbage: ["크리", "비지"],                                  // "크리비지" split 2,2
-                        spades: ["스페", "이드"]),                                  // "스페이드" split 2,2
+                        spades: ["스페", "이드"], hearts: ["하트"]),                  // "스페이드" split 2,2
         "zh-Hant": ChantForm(lead: ["讓我們", "一起玩"],
-                             golf: ["高爾夫"], gin: ["金拉米"], crazy8s: ["瘋狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"]),
+                             golf: ["高爾夫"], gin: ["金拉米"], crazy8s: ["瘋狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 紅心"]),
         "zh-Hans": ChantForm(lead: ["让我们", "一起玩"],
-                             golf: ["高尔夫"], gin: ["金拉米"], crazy8s: ["疯狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"]),
+                             golf: ["高尔夫"], gin: ["金拉米"], crazy8s: ["疯狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 红桃"]),
     ]
 }
