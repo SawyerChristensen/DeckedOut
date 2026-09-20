@@ -413,6 +413,9 @@ class MessagesViewController: MSMessagesAppViewController {
                 Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
                     .padding()
             }
+        case .euchre: //V2 only: there is no 1v1 Euchre. Transcript bubbles land with E6
+            Text("Error loading match data.")
+                .padding()
         case .spades: //V2 only: there is no 1v1 Spades, so no legacy fallback
             if let v2State = try? JSONDecoder().decode(SpadesV2GameState.self, from: stateData) {
                 if v2State.seats.contains(SpadesManager.unclaimedSeat) {
@@ -579,6 +582,10 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = HeartsManager.shared
             templateLayout.image = UIImage(named: "HeartsDefault")
             templateLayout.caption = NSLocalizedString("Let's Play Hearts!", comment: "Hearts invite caption/summary")
+        case .euchre: //likewise
+            self.activeGameEngine = EuchreManager.shared
+            templateLayout.image = UIImage(named: "EuchreDefault")
+            templateLayout.caption = NSLocalizedString("Let's Play Euchre!", comment: "Euchre invite caption/summary")
         case .unknown:
             fatalError("Cannot create a game with an unknown type")
         }
@@ -686,6 +693,12 @@ class MessagesViewController: MSMessagesAppViewController {
                 } else {
                     templateLayout.caption = NSLocalizedString("You won in Hearts!", comment: "Hearts template win caption/summary")
                 }
+            case .euchre:
+                if activeGameEngine?.playerHasWon == true {
+                    templateLayout.caption = NSLocalizedString("I won in Euchre!", comment: "Euchre template win caption/summary")
+                } else {
+                    templateLayout.caption = NSLocalizedString("You won in Euchre!", comment: "Euchre template win caption/summary")
+                }
             case .unknown:
                 templateLayout.caption = NSLocalizedString("I won!", comment: "Default template win caption/summary")
             }
@@ -714,6 +727,9 @@ class MessagesViewController: MSMessagesAppViewController {
             case .hearts:
                 templateLayout.image = UIImage(named: "HeartsDefault")
                 templateLayout.caption = NSLocalizedString("Your turn in Hearts!", comment: "Hearts template message caption")
+            case .euchre:
+                templateLayout.image = UIImage(named: "EuchreDefault")
+                templateLayout.caption = NSLocalizedString("Your turn in Euchre!", comment: "Euchre template message caption")
             case .unknown:
                 templateLayout.caption = NSLocalizedString("Your turn!", comment: "Default template message caption (never gets shown)")
             }
@@ -782,6 +798,9 @@ class MessagesViewController: MSMessagesAppViewController {
         case .hearts:
             templateLayout.image = UIImage(named: "HeartsDefault")
             templateLayout.caption = NSLocalizedString("Joined Hearts!", comment: "Hearts join caption/summary")
+        case .euchre:
+            templateLayout.image = UIImage(named: "EuchreDefault")
+            templateLayout.caption = NSLocalizedString("Joined Euchre!", comment: "Euchre join caption/summary")
         default:
             templateLayout.image = UIImage(named: "CardGamesDefault")
             templateLayout.caption = NSLocalizedString("Joined the game!", comment: "Default join caption/summary (Placeholder, should never show)")
@@ -871,6 +890,8 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = SpadesManager.shared
         case .hearts:
             self.activeGameEngine = HeartsManager.shared
+        case .euchre:
+            self.activeGameEngine = EuchreManager.shared
         case .unknown:
             print("Received unsupported or unknown game type")
             return
@@ -913,6 +934,7 @@ enum GameType: String, Codable {
     case cribbage //the raw value is sent in every message URL: never rename it
     case spades //likewise
     case hearts
+    case euchre
     case unknown
 }
 

@@ -124,7 +124,7 @@ struct RulesView: View {
         case .cribbage: return "Cribbage Rules"
         case .spades:   return "Spades Rules"
         case .hearts:   return "Hearts Rules"
-        case .unknown:  return "Rules"
+        case .euchre, .unknown: return "Rules" //Euchre gets its own title and pages in E7
         }
     }
     
@@ -199,7 +199,7 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "Every heart is 1 point and the Queen of Spades is 13. Take all of them and you 'shoot the moon': you score 0 and everyone else gets 26. When someone reaches 100, the lowest score wins!")
             ]
 
-        case .unknown:
+        case .euchre, .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]
