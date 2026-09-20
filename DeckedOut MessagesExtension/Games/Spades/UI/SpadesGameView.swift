@@ -109,7 +109,12 @@ struct SpadesGameView: View {
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            Spacer(minLength: 0)
+            if game.phase == .biddingPhase {
+                SpadesBidSheetView()
+                    .transition(.scale.combined(with: .opacity))
+            } else {
+                Spacer(minLength: 0)
+            }
             if game.phase == .animationPhase {
                 skipButton
                     .transition(.opacity)

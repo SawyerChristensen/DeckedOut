@@ -99,12 +99,13 @@ Notes:
     - The `DeckInviteChant` spades page is 6 wide, which only fits a 5-wide lead (en/da/tr are 4-wide leads); S6 must size it per locale.
 - [ ] S5: Game UI (`Games/Spades/UI/`) per SPEC §5 — split into ordered subtasks:
   - [x] S5a: Static table — `SpadesGameView` layout, `SpadesOpponentsView` (partner tinted, bid label, to-act ring), `SpadesTrickView`, `SpadesPlayerHandView` (tap plays, illegal cards dimmed), `SpadesScoreBoardView` (2 lanes, tricks/bid line, bag badge), `SpadesText.swift`, rules button, skip button, waiting/update/win overlays, and a minimal step driver that only commits each step after its SPEC §5.3 dwell (no flying cards)
-  - [ ] S5b: `SpadesBidSheetView` — 1–13 picker plus Nil, confirm gated on `pendingBid != nil`, shown in the utility row during `.biddingPhase` (SPEC §5.1/§5.2 item 4)
+  - [x] S5b: `SpadesBidSheetView` — 1–13 picker plus Nil, confirm gated on `pendingBid != nil`, shown in the utility row during `.biddingPhase` (SPEC §5.1/§5.2 item 4)
   - [ ] S5c: Step animations — frame registry (`SpadesFrameSlot`), flying cards for `.played`, trick sweep to the winning team for `.trickWon`, opponent bid badge pop for `.bid`, deal-in for `.newDeal`; replaces the minimal dwell-only driver in `SpadesGameView.animate`
   - [ ] S5d: Hand-results panel for `.handScored` (SPEC §5.4; tap to advance, VoiceOver waits for Next) and the polished win screen
   - Notes:
     - S5a reuses Cribbage's `CribbageSeatStyle` (team colour/glyph), `CribbageDealEntrance` and `RotatedHandLayout` rather than copying them. Team 0 (viewer's) is red/circle, opponents blue/square.
     - S5a's `SpadesRootView` is unchanged: `WaitingOverlayView` inside the game view carries the "waiting for players" count (`game.waitingForPlayers`), which is enough for the SPEC's lobby sub-state; only `needsToJoin` uses `JoinGameView`.
+    - S5b is an inline horizontal chip strip (Nil, 1–13) plus a "Bid" confirm button beside the rules button, not a modal sheet. Build-checked only, like S5a. New unextracted strings for S8: `Bid`, `Confirms your bid.`, `Confirm`, `Confirm bid` (`Nil` and `Bid %lld` reuse S5a keys).
     - The S5a strings (`Bid %lld`, `Nil`, `%lld/%lld`, `Current trick`, `%lld to %lld`, …) all carry `comment:`s but aren't in `Localizable.xcstrings` yet — S8 extracts them.
     - Not verified on a simulator: no in-game state is reachable without an iMessage account (see the human blocker), so S5a was only build-checked. S9 covers the visual pass, including whether 13 face-down cards per opponent fit their third of the width.
 - [ ] S6: Transcripts + invite chant (`Games/Spades/TranscriptViews/`) per SPEC §6 — V2-only (no Legacy view)
