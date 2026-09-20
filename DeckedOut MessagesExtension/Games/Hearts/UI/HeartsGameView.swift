@@ -21,8 +21,13 @@ struct HeartsGameView: View {
     @State private var stepTask: Task<Void, Never>? = nil
     @State private var driverToken: Int = 0
 
-    // Card flights arrive in H5c; the anchors are already recorded in `CribbageSpace`
+    // Card flights (SPEC §5.3): anchors are measured in `CribbageSpace`, the overlay layer draws in the same space
     @State private var anchors: [HeartsFrameSlot: CribbageCardAnchor] = [:]
+    @State private var flyingCards: [HeartsFlyingCard] = []
+    @State private var transientID: Int = 0
+    @State private var hiddenPlayerCardIDs: Set<Int> = []
+    @State private var hiddenSeatCards: [Int: Int] = [:]
+    @State private var hiddenTrickSeats: Set<Int> = []
     @State private var winningSeat: Int? = nil
 
     // Interaction
@@ -37,7 +42,7 @@ struct HeartsGameView: View {
 
             ZStack {
                 VStack(spacing: 0) {
-                    HeartsOpponentsView(width: width, scale: scale, hiddenFromEnd: [:], onAnchor: recordAnchor)
+                    HeartsOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, onAnchor: recordAnchor)
                         .allowsHitTesting(false)
                         .padding(.top, 8)
                         .zIndex(2)
@@ -45,7 +50,7 @@ struct HeartsGameView: View {
                     scoreBoard
                         .padding(.horizontal, 12)
                     Spacer(minLength: 6)
-                    HeartsTrickView(cardHeight: 84 * scale, winningSeat: winningSeat, onAnchor: recordAnchor)
+                    HeartsTrickView(cardHeight: 84 * scale, hiddenSeats: hiddenTrickSeats, winningSeat: winningSeat, onAnchor: recordAnchor)
                         .zIndex(1)
                     Spacer(minLength: 4)
                     utilityButtonSection
@@ -55,6 +60,8 @@ struct HeartsGameView: View {
                 }
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                flyingCardLayer
             }
             .coordinateSpace(.named(CribbageSpace.name))
             .onAppear { viewSize = proxy.size }
@@ -151,7 +158,7 @@ struct HeartsGameView: View {
                     cardHeight: cardHeight,
                     availableWidth: width - 32,
                     dimmedCardIDs: dimmedCardIDs,
-                    hiddenCardIDs: [],
+                    hiddenCardIDs: hiddenPlayerCardIDs,
                     newCardIDs: game.receivedCardIDs,
                     selectedCardIDs: selectedCardIDs,
                     onAnchor: { cardID, anchor in anchors[.playerCard(cardID)] = anchor },
@@ -195,6 +202,24 @@ struct HeartsGameView: View {
     private var dimmedCardIDs: Set<Int> {
         guard game.phase == .playPhase else { return [] }
         return Set(game.displayedPlayerHand.map(\.id)).subtracting(game.playableCardIDs)
+    }
+
+    private var flyingCardLayer: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(flyingCards) { flying in
+                CardView(frontImage: flying.card.imageName, backImageName: flying.backName, cardHeight: flying.height, rotation: flying.flip)
+                    .frame(width: flying.height * 0.7, height: flying.height)
+                    .rotationEffect(flying.angle)
+                    .shadow(color: .black.opacity(0.3), radius: 8)
+                    .opacity(flying.opacity)
+                    .position(flying.center)
+                    .transition(.identity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .zIndex(4)
     }
 
     // MARK: - Overlays
@@ -358,6 +383,10 @@ struct HeartsGameView: View {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
+            flyingCards = []
+            hiddenPlayerCardIDs = []
+            hiddenSeatCards = [:]
+            hiddenTrickSeats = []
             winningSeat = nil
         }
     }
@@ -376,7 +405,7 @@ struct HeartsGameView: View {
         game.revealGameEndIfNeeded()
     }
 
-    /// Dwell-only for now (H5c adds the flights): commit the moment the change becomes visible, then dwell. A finished trick dwells first, so all four cards are seen. Every wait is scaled by motionSpeed.
+    /// Commit the moment the change becomes visible, then dwell. The pass flights arrive with H5c-2. Every wait is scaled by motionSpeed.
     @MainActor
     private func animate(_ pending: HeartsManager.PendingStep) async throws {
         switch pending.step.event {
@@ -386,14 +415,10 @@ struct HeartsGameView: View {
         case .exchanged:
             commit(pending)
             try await pause(0.7)
-        case .played:
-            commit(pending)
-            try await pause(0.5)
-        case .trickWon(let seat, _, _):
-            withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) { winningSeat = seat }
-            try await pause(0.5)
-            commit(pending) { winningSeat = nil }
-            try await pause(0.2)
+        case .played(let seat, let card):
+            try await flyToTrick(card, from: seat, pending: pending)
+        case .trickWon(let seat, let cards, _):
+            try await sweepTrick(cards, wonBy: seat, pending: pending) //the winner's points badge bumps as the commit lands
         case .handScored:
             commit(pending) //the scoreboard tallies the points; the results panel arrives in H5d
             try await pause(2.6)
@@ -411,6 +436,107 @@ struct HeartsGameView: View {
             game.commitStep(id: pending.id)
             changes()
         }
+    }
+
+    private func newFlyingCard(_ card: Card, backName: String?, from anchor: CribbageCardAnchor, faceUp: Bool) -> HeartsFlyingCard {
+        transientID += 1
+        return HeartsFlyingCard(id: transientID, card: card, backName: backName, center: anchor.center, angle: anchor.angle, height: anchor.height, flip: faceUp ? 0 : 180)
+    }
+
+    private func updateFlyingCard(_ id: Int, _ change: (inout HeartsFlyingCard) -> Void) {
+        guard let index = flyingCards.firstIndex(where: { $0.id == id }) else { return }
+        change(&flyingCards[index])
+    }
+
+    /// Where a seat's card takes off: the player's own card, or the slot at the end of a face-down fan.
+    private func launchAnchor(for card: Card, seat: Int) -> CribbageCardAnchor? {
+        if seat == game.mySeat { return anchors[.playerCard(card.id)] }
+        let count = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
+        return anchors[.opponentSlot(seat: seat, index: max(count - 1, 0))]
+    }
+
+    /// The card leaves its hand for the trick's slot for that seat (an opponent's turns face up on the way), then lands as the committed step.
+    private func flyToTrick(_ card: Card, from seat: Int, pending: HeartsManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        guard let target = anchors[.trickSlot(seat: seat)] else {
+            commit(pending)
+            try await pause(0.5)
+            return
+        }
+        let isMine = seat == game.mySeat
+        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: launchAnchor(for: card, seat: seat) ?? target, faceUp: isMine)
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { //hide the source in the same update that shows the flight
+            flyingCards.append(flight)
+            if isMine {
+                hiddenPlayerCardIDs.insert(card.id)
+            } else {
+                hiddenSeatCards[seat, default: 0] += 1
+            }
+        }
+        try await pause(0.02)
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85).speed(motionSpeed)) {
+            updateFlyingCard(flight.id) {
+                $0.center = target.center
+                $0.angle = .zero
+                $0.height = target.height
+                $0.flip = 0
+            }
+        }
+        try await pause(0.48)
+        commit(pending) {
+            flyingCards.removeAll { $0.id == flight.id }
+            if isMine {
+                hiddenPlayerCardIDs.remove(card.id)
+            } else {
+                hiddenSeatCards[seat] = max(0, (hiddenSeatCards[seat] ?? 0) - 1)
+            }
+        }
+    }
+
+    /// The winning card glows, then all four cards shrink into the winner's scoreboard lane and the trick clears.
+    private func sweepTrick(_ cards: [Card?], wonBy seat: Int, pending: HeartsManager.PendingStep) async throws {
+        withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) { winningSeat = seat }
+        try await pause(0.3)
+
+        guard let pile = anchors[.scoreLane(seat: seat)] else {
+            commit(pending) { winningSeat = nil }
+            try await pause(0.2)
+            return
+        }
+        let flights = cards.enumerated().compactMap { cardSeat, card -> HeartsFlyingCard? in
+            guard let card, let from = anchors[.trickSlot(seat: cardSeat)] else { return nil }
+            return newFlyingCard(card, backName: nil, from: from, faceUp: true)
+        }
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards += flights
+            hiddenTrickSeats = Set(0..<4)
+            winningSeat = nil
+        }
+        try await pause(0.02)
+        withAnimation(.easeIn(duration: 0.3).speed(motionSpeed)) {
+            for flight in flights {
+                updateFlyingCard(flight.id) {
+                    $0.center = pile.center
+                    $0.angle = .zero
+                    $0.height = pile.height
+                    $0.opacity = 0.2
+                }
+            }
+        }
+        try await pause(0.3)
+
+        let flightIDs = Set(flights.map(\.id))
+        commit(pending) {
+            flyingCards.removeAll { flightIDs.contains($0.id) }
+            hiddenTrickSeats = []
+        }
+        try await pause(0.2)
     }
 
     private func recordAnchor(_ slot: HeartsFrameSlot, _ anchor: CribbageCardAnchor) {
