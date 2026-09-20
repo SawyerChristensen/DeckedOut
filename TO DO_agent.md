@@ -217,12 +217,12 @@ Notes:
     - `GameType.euchre` and its MVC sites (create/win/turn/join captions, `loadGameStateToMemory`) plus `MainMenuView` `titleTextName`/`artName` (assets don't exist until E7) landed here; `RulesView` treats Euchre as `.unknown` until E7. MVC `decideTranscriptView`'s `.euchre` is the generic error until E6; `presentGameView` has no Euchre branch until E4a (needs `EuchreRootView`).
     - `revealGameEndIfNeeded` records the `WinTracker` win but does NOT call `GameCenterManager.reportWin` yet: `firstWinEuchre` doesn't exist until E4a, which must add that call (there's a comment marking the spot).
     - The `< 4000` payload-size check (SPEC §3.3) is not automated; do it when E9/verification runs. `pendingAlone`'s toggle and the bid/discard bars are E5c.
-- [ ] E4: App integration per SPEC §4 — compiling placeholder views with final init signatures
+- [x] E4: App integration per SPEC §4 — compiling placeholder views with final init signatures
   - [x] E4a: Non-menu sites — `presentGameView` branch, `EuchreRootView`/`EuchreGameView` placeholders (`Games/Euchre/UI/`), `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinEuchre` + sync + `reportWin` from `EuchreManager.revealGameEndIfNeeded`, `DeckInviteChantGame.euchre`, placeholder `EuchreDefault` transcript image
     - Notes:
       - `EuchreDefault.png` is a generated placeholder (four white cards showing a J of each suit on felt, 1080×720, PIL). The chant default is `["EUCHRE"]` (6 wide, fine only for 5-wide leads); English has `[" EUC", "HRE!"]`, and da/tr (4,4 leads) plus the non-Latin locales still use the default until E6/E8c size them.
       - The `deckedout.first_win.euchre` achievement is not created in `GameCenterResources.gamekit` or App Store Connect; `report` for it is a no-op until it exists (see HUMAN). `MainMenuView` still has no `.euchre` menu sites until E4b.
-  - [ ] E4b: Menu sites in `MainMenuView` — `availableGames`, submenu case (`euchreSubmenuView` returns `cribbageSubmenuView`), pulse gate learned `.euchre`
+  - [x] E4b: Menu sites in `MainMenuView` — `availableGames`, submenu case (`euchreSubmenuView` returns `cribbageSubmenuView`), pulse gate learned `.euchre` (build-checked only; the menu card shows no art until E7's `euchreArt`/`euchreTitleText` exist)
 - [ ] E5: Game UI (`Games/Euchre/UI/`) per SPEC §5:
   - [ ] E5a: Component views (`EuchreViewComponents`, `EuchreText`, `EuchreTrickView`, `EuchrePlayerHandView`, `EuchreOpponentsView` with maker/dealer badges, 2-lane `EuchreScoreBoardView`) — build-checked
   - [ ] E5b: `EuchreGameView` layout wiring those views, rules/skip buttons, waiting/update/win overlays, dwell-only step driver (copy `SpadesGameView`)
