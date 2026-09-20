@@ -123,7 +123,7 @@ struct RulesView: View {
         case .golf:     return "Golf Rules"
         case .cribbage: return "Cribbage Rules"
         case .spades:   return "Spades Rules"
-        case .unknown:  return "Rules"
+        case .unknown, .hearts: return "Rules" //Hearts gets its own title and pages in H7
         }
     }
     
@@ -190,7 +190,7 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "Make your bid for 10 points per trick bid, plus 1 for every extra trick. Miss your bid and lose 10 points per trick bid. Making Nil is worth 100 points; breaking it costs 100. First team to 500 wins!")
             ]
 
-        case .unknown:
+        case .unknown, .hearts:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]

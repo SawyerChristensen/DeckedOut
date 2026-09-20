@@ -152,7 +152,12 @@ Notes:
     - Message volume measured: ~600 per game (~52 per hand, ~11.5 hands avg), higher than SPEC §0's 200-450 guess; the length decision in HUMAN still stands.
     - Hold hands (`handNumber % 4 == 3`) deal straight into `.playing` with the 2♣ holder leading; verified by a scenario that plays to hand 3.
     - `HeartsSplitMix64` is `private` and distinctly named; the full extension build had no redeclaration clash.
-- [ ] H3: V2 payload (`HeartsV2GameState`, `HeartsGameState.swift`) and `HeartsManager` (`HeartsGameManager.swift`) per SPEC §3, incl. `pendingPass`/`togglePassCard`/`confirmPass`, plus the `GameType.hearts` integration sites that compile without new views
+- [x] H3: V2 payload (`HeartsV2GameState`, `HeartsGameState.swift`) and `HeartsManager` (`HeartsGameManager.swift`) per SPEC §3, incl. `pendingPass`/`togglePassCard`/`confirmPass`, plus the `GameType.hearts` integration sites that compile without new views
+  - Notes:
+    - Copied from the Spades files and changed per SPEC §3: `passingPhase`, `pendingPass`, `passDirection`/`passTargetSeat`, `scores`/`myScore`, `receivedCardIDs` (the viewer's exchange cards until trick 0 ends), win = `winningSeat == mySeat`. `partnerSeat`/`myTeam` are gone; `acrossOpponentSeat` added. Ace is 14 in `displayedPlayerHand`'s sort.
+    - `GameType.hearts` and its MVC sites (create/win/turn/join captions, `loadGameStateToMemory`) plus `MainMenuView` `titleTextName`/`artName` (assets don't exist until H7) landed here; `RulesView` treats Hearts as `.unknown` until H7. MVC `decideTranscriptView`'s `.hearts` is the generic error until H6; `presentGameView` has no Hearts branch until H4a (needs `HeartsRootView`).
+    - `revealGameEndIfNeeded` records the `WinTracker` win but does NOT call `GameCenterManager.reportWin(firstWin: .firstWinHearts)` yet: the achievement case doesn't exist until H4a, which must add that call.
+    - The `< 4000` payload-size check (SPEC §3.3) is not automated; do it when H9/verification runs.
 - [ ] H4: App integration per SPEC §4 — compiling placeholder views with final init signatures so H5/H6 can proceed
   - [ ] H4a: Non-menu sites — `presentGameView`, `HeartsRootView`/`HeartsGameView` placeholders, `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinHearts` + sync + `reportWin`, `DeckInviteChantGame.hearts`, placeholder `HeartsDefault` transcript image
   - [ ] H4b: Menu sites in `MainMenuView` — `availableGames`, submenu case (reuse `cribbageSubmenuView`), send-reminder/`cardsAnimatedAway`/pulse gates

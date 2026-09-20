@@ -1954,6 +1954,7 @@ struct MenuGame: Identifiable {
         case .golf:     return "golfTitleText"
         case .cribbage: return "cribbageTitleText"
         case .spades:   return "spadesTitleText"
+        case .hearts:   return "heartsTitleText"
         case .crazy8s:
             switch Crazy8sVariant.forCurrentRegion() {
             case .crazy8s:     return "crazy8sTitleText"
@@ -1974,6 +1975,7 @@ struct MenuGame: Identifiable {
         case .golf:     return "golfArt"
         case .cribbage: return "cribbageArt"
         case .spades:   return "spadesArt"
+        case .hearts:   return "heartsArt"
         case .crazy8s:  return Crazy8sVariant.forCurrentRegion() == .crazy8s ? "crazy8sSpiderArt" : "crazy8sKnightArt"
         case .unknown:  return ""
         }
