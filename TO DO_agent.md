@@ -258,8 +258,12 @@ Notes:
   - Notes:
     - The submenu (deck stack), `availableGames` entry, gates and title/art names already existed from E3/E4b. E7 added the `RulesView` `.euchre` title and 4 pages (SPEC §7.2; page 2 uses SF `suit.spade.fill`, page 3 `suit.club.fill`) and the placeholder imagesets `euchreTitleText` (stacked Times Bold "Euchre" + 180° copy, English only) and `euchreArt` (one dark "J"), built with PIL; `EuchreDefault` was E4a. Build-checked only. New unextracted strings for E8c: `Euchre Rules`, `Choosing Trump`, and the four page descriptions (`The Deal`, `The Play`, `How to Win` titles already exist).
 - [ ] E8: Localization across 21 languages per SPEC §8 (`docs/euchre/l10n/`, `eNx_build.py` per batch, merge with `merge_strings.py`, rebuild) — split into ordered subtasks:
-  - [ ] E8a: caption keys (merged `manual`), Voice Control labels, bidding/discard keys
-  - [ ] E8b: hand-results and score-line keys
+  - [x] E8a: caption keys (merged `manual`), Voice Control labels, bidding/discard keys (29 keys; `docs/euchre/l10n/e8a_build.py`)
+    - Notes:
+      - Euchre's decline `Pass` got its own key `euchre.pass` (`LocalizedStringResource` `EuchreManager.passLabel` in `EuchreText.swift`, used by the bid bar and the pill) because Hearts' `Pass` key is translated as "hand cards over"; its values are the existing `Go` (skip-turn pass) words, plus a hand-added `en` value "Pass" in the catalog (`merge_strings.py` only writes the 21 target languages, so an id key needs that extra step).
+      - The game name "Euchre" stays untranslated everywhere (grammar-adapted only where needed: fi `Euchressa/Euchreen`, tr `Euchre'de`). Trump words: da/nb/sv trumf, de Trumpf, es triunfo, fi valtti, fr atout, it briscola, ja 切り札, ko 으뜸패, nl troef, pl atut, pt trunfo, ru козырь, tr koz, vi chủ bài, zh 将牌/將牌. `Order up` = "have the dealer pick it up" in each language (no established term). Dealer words follow Cribbage's keys. No native-speaker review.
+      - `Trump %@`, `Trump %@, alone`, `%lld of %lld`, `Tricks: %lld` moved to E8b as score-line/plate keys; the extractor (`extract_new_keys.py build/agent-dd ... --only-path-substring Euchre`) now lists exactly those 4 plus the 4 headlines.
+  - [ ] E8b: hand-results and score-line keys (`Euchred!`, `March!`, `Alone march!`, `Made it`, `Tricks: %lld`, `%lld of %lld`, `Trump %@`, `Trump %@, alone`)
   - [ ] E8c: rules keys, `DeckInviteChantGame.euchre` forms localized per lead width, rebuild, spot-check that no Euchre key is missing a language
 - [ ] E9: Simulator play-through — invite, 4 joins, bidding, discard, a full hand, results, next deal, alone hand, throw-in, win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
 - Notes:

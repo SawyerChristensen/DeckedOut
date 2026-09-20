@@ -21,15 +21,15 @@ struct EuchreBidBarView: View {
     var body: some View {
         HStack(spacing: 6) {
             barButton(action: game.pass) {
-                Text("Pass", comment: "Euchre button to decline to name trump")
+                Text(EuchreManager.passLabel)
                     .font(.headline)
                     .fontWeight(.semibold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            .accessibilityLabel(Text("Pass", comment: "Euchre button to decline to name trump"))
+            .accessibilityLabel(Text(EuchreManager.passLabel))
             .accessibilityInputLabels([
-                Text("Pass", comment: "Euchre Voice Control input label"),
+                Text(EuchreManager.passLabel),
                 Text("No", comment: "Euchre Voice Control input label")
             ])
 

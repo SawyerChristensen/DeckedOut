@@ -48,9 +48,10 @@ extension EuchreManager {
     }
 
     /// The transient pill on a seat that declined the up-card or the chance to name trump.
-    var passText: String {
-        String(localized: "Pass", comment: "Euchre pill on a seat that just passed instead of ordering up or naming trump (declining, not handing cards over)")
-    }
+    var passText: String { String(localized: Self.passLabel) }
+
+    /// "Pass" as declining, under its own key so it isn't translated as Hearts' "Pass" (handing cards over).
+    static let passLabel = LocalizedStringResource("euchre.pass", defaultValue: "Pass", comment: "Euchre: decline the up-card or the chance to name trump (button, pill, Voice Control label). English is \"Pass\"; kept apart from Hearts' \"Pass\", which hands cards over")
 
     /// The banner shown when all four seats passed twice and the hand is thrown in.
     var thrownInText: String {
