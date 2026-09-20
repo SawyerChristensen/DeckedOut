@@ -49,7 +49,8 @@ struct MainMenuView: View {
         MenuGame(type: .crazy8s, title: "Crazy 8s"),
         MenuGame(type: .golf, title: "Golf"),
         MenuGame(type: .cribbage, title: "Cribbage"),
-        MenuGame(type: .spades, title: "Spades")
+        MenuGame(type: .spades, title: "Spades"),
+        MenuGame(type: .hearts, title: "Hearts")
     ]
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
@@ -171,6 +172,8 @@ struct MainMenuView: View {
                 cribbageSubmenuView
             case .spades:
                 spadesSubmenuView
+            case .hearts:
+                heartsSubmenuView
             default:
                 EmptyView()
             }
@@ -1392,6 +1395,13 @@ struct MainMenuView: View {
     }
 
 
+    // MARK: - Hearts Submenu
+    // Same upright deck stack as Cribbage and Spades: 4 players and 13 cards are fixed, so there's no hand-size picker.
+    private var heartsSubmenuView: some View {
+        cribbageSubmenuView
+    }
+
+
     // MARK: - Golf Submenu
     private var golfSubmenuView: some View {
         ZStack {
@@ -1594,7 +1604,7 @@ struct MainMenuView: View {
             .scaleEffect(isBubblePulsating ? 1.05 : 1.0)
             .onChange(of: cardsAnimatedAway) { _, newValue in
                 if newValue == 7 {
-                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades) {
+                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades || activeSubmenu == .hearts) {
                         withAnimation(.easeInOut(duration: 0.8).speed(motionSpeed).repeatForever(autoreverses: true)) {
                             isBubblePulsating = true
                         }
