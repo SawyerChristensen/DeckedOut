@@ -385,6 +385,9 @@ class MessagesViewController: MSMessagesAppViewController {
                 Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
                     .padding()
             }
+        case .spades: //V2 only: there is no 1v1 Spades. Transcript bubbles land with S6
+            Text("Error loading match data.")
+                .padding()
         case .unknown:
             Text("New game! \nUpdate your app to play!")
                 .font(.system(.headline, design: .serif, weight: .semibold))
@@ -507,6 +510,10 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = CribbageManager.shared
             templateLayout.image = UIImage(named: "CribbageDefault")
             templateLayout.caption = NSLocalizedString("Let's Play Cribbage!", comment: "Cribbage invite caption/summary")
+        case .spades: //always a four-seat lobby, so no 1v1 gate
+            self.activeGameEngine = SpadesManager.shared
+            templateLayout.image = UIImage(named: "SpadesDefault")
+            templateLayout.caption = NSLocalizedString("Let's Play Spades!", comment: "Spades invite caption/summary")
         case .unknown:
             fatalError("Cannot create a game with an unknown type")
         }
@@ -602,6 +609,12 @@ class MessagesViewController: MSMessagesAppViewController {
                 } else {
                     templateLayout.caption = NSLocalizedString("You won in Cribbage!", comment: "Cribbage template win caption/summary")
                 }
+            case .spades:
+                if activeGameEngine?.playerHasWon == true {
+                    templateLayout.caption = NSLocalizedString("I won in Spades!", comment: "Spades template win caption/summary")
+                } else {
+                    templateLayout.caption = NSLocalizedString("You won in Spades!", comment: "Spades template win caption/summary")
+                }
             case .unknown:
                 templateLayout.caption = NSLocalizedString("I won!", comment: "Default template win caption/summary")
             }
@@ -624,6 +637,9 @@ class MessagesViewController: MSMessagesAppViewController {
             case .cribbage:
                 templateLayout.image = UIImage(named: "CribbageDefault")
                 templateLayout.caption = NSLocalizedString("Your turn in Cribbage!", comment: "Cribbage template message caption")
+            case .spades:
+                templateLayout.image = UIImage(named: "SpadesDefault")
+                templateLayout.caption = NSLocalizedString("Your turn in Spades!", comment: "Spades template message caption")
             case .unknown:
                 templateLayout.caption = NSLocalizedString("Your turn!", comment: "Default template message caption (never gets shown)")
             }
@@ -686,6 +702,9 @@ class MessagesViewController: MSMessagesAppViewController {
         case .cribbage:
             templateLayout.image = UIImage(named: "CribbageDefault")
             templateLayout.caption = NSLocalizedString("Joined Cribbage!", comment: "Cribbage join caption/summary")
+        case .spades:
+            templateLayout.image = UIImage(named: "SpadesDefault")
+            templateLayout.caption = NSLocalizedString("Joined Spades!", comment: "Spades join caption/summary")
         default:
             templateLayout.image = UIImage(named: "CardGamesDefault")
             templateLayout.caption = NSLocalizedString("Joined the game!", comment: "Default join caption/summary (Placeholder, should never show)")
@@ -771,6 +790,8 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = GolfManager.shared
         case .cribbage:
             self.activeGameEngine = CribbageManager.shared
+        case .spades:
+            self.activeGameEngine = SpadesManager.shared
         case .unknown:
             print("Received unsupported or unknown game type")
             return
@@ -811,6 +832,7 @@ enum GameType: String, Codable {
     case crazy8s
     case golf
     case cribbage //the raw value is sent in every message URL: never rename it
+    case spades //likewise
     case unknown
 }
 

@@ -122,7 +122,7 @@ struct RulesView: View {
             return "\(name) Rules"
         case .golf:     return "Golf Rules"
         case .cribbage: return "Cribbage Rules"
-        case .unknown:  return "Rules"
+        case .unknown, .spades: return "Rules" //Spades gets its own title and pages in S7
         }
     }
     
@@ -181,7 +181,7 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "Be the first to reach 121 points! With 4 players, partners sitting across from each other score together.")
             ]
 
-        case .unknown:
+        case .unknown, .spades:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]

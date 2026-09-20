@@ -204,6 +204,8 @@ Compute both teams' results **before** mutating `scores`/`bags` so team 1's sand
 ```swift
 // V2: seat-based groupchat snapshot. Spades has no 1v1 mode, so there is no V1 struct.
 struct SpadesV2GameState: Codable, V2GameState {
+    static let currentSchemaVersion = 1
+    let schemaVersion: Int                 // tolerant decode defaults to 1; a newer payload sets the manager's requiresUpdate
     let sessionID: UUID
     let turnNumber: Int
     let seats: [UUID]                      // always 4 slots; unfilled ones are SpadesManager.unclaimedSeat
