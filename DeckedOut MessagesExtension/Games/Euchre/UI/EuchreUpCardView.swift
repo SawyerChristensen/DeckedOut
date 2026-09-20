@@ -9,13 +9,14 @@ import SwiftUI
 
 /// Centre-table dressing while trump is being decided (SPEC §5): the kitty as a small face-down stack with the up-card face up
 /// on top. When round 1 ends the up-card flips face down and slides aside. Once the dealer has picked it up (or trump is named)
-/// it disappears; E5d adds the pickup and discard flights. Laid over `EuchreTrickView`, so it shares that view's centre.
+/// it disappears; the game view flies the pickup and discard cards itself and sets `hidesUpCard` while the up-card is in flight. Laid over `EuchreTrickView`, so it shares that view's centre.
 struct EuchreUpCardView: View {
     @EnvironmentObject var game: EuchreManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
 
     let cardHeight: CGFloat
+    let hidesUpCard: Bool
     let onAnchor: (EuchreFrameSlot, CribbageCardAnchor) -> Void
 
     private var cardWidth: CGFloat { cardHeight * 0.7 }
@@ -31,6 +32,7 @@ struct EuchreUpCardView: View {
 
     /// The up-card is only on the table during bidding; it stays in the model after a turn-down or a round 2 call.
     private var upCard: Card? {
+        if hidesUpCard { return nil }
         switch table.phase {
         case .biddingRound1, .biddingRound2: return table.upCard
         case .dealerDiscard, .playing, .gameOver: return nil

@@ -241,7 +241,9 @@ Notes:
     - [x] E5d-1: `.played` flights (hand/fan → trick slot) and `.trickWon` glow + sweep to the winning team's lane (build-checked only)
       - Notes:
         - Copied from `SpadesGameView`: `flyingCards`, `hiddenPlayerCardIDs`/`hiddenSeatCards`/`hiddenTrickSeats`, `flyingCardLayer`, `flyToTrick`, `sweepTrick`, all wired into the opponents/trick/hand views' existing hide parameters. A sitting-out seat's `nil` slot in `.trickWon` is skipped by the `compactMap`, so lone hands sweep three cards. Flight positions/timing need the E9 visual pass.
-    - [ ] E5d-2: `.pickedUp` (up-card flies to the dealer's fan), `.upCardTurnedDown` (flip face down and shift aside), `.discarded` (one face-down card from the dealer's fan to the kitty) flights; `EuchreUpCardView` reads the `kittySlot`/`upCard` anchors
+    - [x] E5d-2: `.pickedUp` (up-card flies to the dealer's fan) and `.discarded` (one face-down card from the dealer's fan/hand to the kitty) flights; `.upCardTurnedDown` already flips/shifts inside `EuchreUpCardView` (build-checked only)
+      - Notes:
+        - `flyPickup`/`flyDiscard` in `EuchreGameView` copy `flyToTrick`'s shape. `EuchreUpCardView` gained `hidesUpCard` so the static up-card vanishes while the flight is up. The pickup lands on the dealer's last existing fan slot (or the viewer's last hand card), and the sixth card then appears at the commit with its normal deal entrance; the viewer's sorted hand may make that landing spot only approximate. The discard flies `step.after.kitty.last` face down to the `kittySlot` anchor; the kitty stack then fades because it isn't drawn in `.playing`. Positions/timing need the E9 visual pass.
     - [ ] E5d-3: Badges and banners — transient "Pass" pill on `.passed` (needs event-driven state in the game view), `.called` trump-badge pop + sit-out partner's fan slides away, "Everyone passed" banner on `.thrownIn`
   - [ ] E5e: Hand-results panel (`EuchreHandResultsOverlay`) and win screen score line
 - [ ] E6: Transcripts + invite chant (`Games/Euchre/TranscriptViews/`; `decideTranscriptView` `.euchre` branch) per SPEC §6

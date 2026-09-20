@@ -28,6 +28,7 @@ struct EuchreGameView: View {
     @State private var hiddenPlayerCardIDs: Set<Int> = []
     @State private var hiddenSeatCards: [Int: Int] = [:]
     @State private var hiddenTrickSeats: Set<Int> = []
+    @State private var hidesUpCard: Bool = false
     @State private var winningSeat: Int? = nil
 
     // Interaction
@@ -51,7 +52,7 @@ struct EuchreGameView: View {
                         .padding(.horizontal, 12)
                     Spacer(minLength: 6)
                     EuchreTrickView(cardHeight: 84 * scale, hiddenSeats: hiddenTrickSeats, winningSeat: winningSeat, onAnchor: recordAnchor)
-                        .overlay { EuchreUpCardView(cardHeight: 84 * scale, onAnchor: recordAnchor) }
+                        .overlay { EuchreUpCardView(cardHeight: 84 * scale, hidesUpCard: hidesUpCard, onAnchor: recordAnchor) }
                         .overlay(alignment: .topLeading) { EuchreTrumpBadge().allowsHitTesting(false) }
                         .zIndex(1)
                     Spacer(minLength: 4)
@@ -376,6 +377,7 @@ struct EuchreGameView: View {
             hiddenPlayerCardIDs = []
             hiddenSeatCards = [:]
             hiddenTrickSeats = []
+            hidesUpCard = false
             winningSeat = nil
         }
     }
@@ -395,7 +397,8 @@ struct EuchreGameView: View {
     }
 
     /// Commit the moment the change becomes visible, then dwell (SPEC §5 durations). A finished trick dwells first, so all four cards are seen.
-    /// Card flights for plays and trick sweeps; E5d-2/3 add the pickup/discard flights and badges, E5e the hand-results panel. Every wait is scaled by motionSpeed.
+    /// Card flights for plays, trick sweeps, the pickup and the discard; E5d-3 adds the badges, E5e the hand-results panel. Every wait is scaled by motionSpeed.
+    /// The turn-down needs no flight: `EuchreUpCardView` flips the up-card itself when the committed phase becomes round 2.
     @MainActor
     private func animate(_ pending: EuchreManager.PendingStep) async throws {
         switch pending.step.event {
@@ -408,12 +411,10 @@ struct EuchreGameView: View {
         case .upCardTurnedDown:
             commit(pending)
             try await pause(0.5)
-        case .pickedUp:
-            commit(pending)
-            try await pause(0.6)
-        case .discarded:
-            commit(pending)
-            try await pause(0.4)
+        case .pickedUp(let seat, let card):
+            try await flyPickup(card, to: seat, pending: pending)
+        case .discarded(let seat):
+            try await flyDiscard(from: seat, pending: pending)
         case .thrownIn:
             commit(pending)
             try await pause(0.8)
@@ -492,6 +493,90 @@ struct EuchreGameView: View {
             }
         }
         try await pause(0.48)
+        commit(pending) {
+            flyingCards.removeAll { $0.id == flight.id }
+            if isMine {
+                hiddenPlayerCardIDs.remove(card.id)
+            } else {
+                hiddenSeatCards[seat] = max(0, (hiddenSeatCards[seat] ?? 0) - 1)
+            }
+        }
+    }
+
+    /// Where the picked-up card lands: the slot at the end of the dealer's fan, or the viewer's last card.
+    private func pickupTarget(seat: Int) -> CribbageCardAnchor? {
+        if seat == game.mySeat {
+            guard let last = game.displayedPlayerHand.last else { return nil }
+            return anchors[.playerCard(last.id)]
+        }
+        let count = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
+        return anchors[.opponentSlot(seat: seat, index: max(count - 1, 0))]
+    }
+
+    /// The up-card leaves the middle for the dealer's fan (turning face down on its way to an opponent), then the sixth card lands as the committed step.
+    private func flyPickup(_ card: Card, to seat: Int, pending: EuchreManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        guard let from = anchors[.upCard], let target = pickupTarget(seat: seat) else {
+            commit(pending)
+            try await pause(0.6)
+            return
+        }
+        let isMine = seat == game.mySeat
+        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: from, faceUp: true)
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { //hide the up-card in the same update that shows the flight
+            flyingCards.append(flight)
+            hidesUpCard = true
+        }
+        try await pause(0.02)
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.85).speed(motionSpeed)) {
+            updateFlyingCard(flight.id) {
+                $0.center = target.center
+                $0.angle = target.angle
+                $0.height = target.height
+                $0.flip = isMine ? 0 : 180
+            }
+        }
+        try await pause(0.55)
+        commit(pending) {
+            flyingCards.removeAll { $0.id == flight.id }
+            hidesUpCard = false
+        }
+    }
+
+    /// One face-down card leaves the dealer's fan (the viewer's own card turns over on the way) for the kitty, then the step commits.
+    private func flyDiscard(from seat: Int, pending: EuchreManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        guard let card = pending.step.after.kitty.last, let target = anchors[.kittySlot], let from = launchAnchor(for: card, seat: seat) else {
+            commit(pending)
+            try await pause(0.4)
+            return
+        }
+        let isMine = seat == game.mySeat
+        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: from, faceUp: isMine)
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { //hide the source in the same update that shows the flight
+            flyingCards.append(flight)
+            if isMine {
+                hiddenPlayerCardIDs.insert(card.id)
+            } else {
+                hiddenSeatCards[seat, default: 0] += 1
+            }
+        }
+        try await pause(0.02)
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85).speed(motionSpeed)) {
+            updateFlyingCard(flight.id) {
+                $0.center = target.center
+                $0.angle = .zero
+                $0.height = target.height
+                $0.flip = 180
+            }
+        }
+        try await pause(0.4)
         commit(pending) {
             flyingCards.removeAll { $0.id == flight.id }
             if isMine {
