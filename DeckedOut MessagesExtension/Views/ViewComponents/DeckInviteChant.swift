@@ -41,7 +41,7 @@
 import Foundation
 
 enum DeckInviteChantGame {
-    case golf, gin, crazy8s, cribbage, spades, hearts
+    case golf, gin, crazy8s, cribbage, spades, hearts, euchre
 }
 
 enum DeckInviteChant {
@@ -58,6 +58,7 @@ enum DeckInviteChant {
         case .cribbage: return form.lead + form.cribbage
         case .spades:  return form.lead + form.spades
         case .hearts:  return form.lead + form.hearts
+        case .euchre:  return form.lead + form.euchre
         }
     }
 
@@ -87,9 +88,10 @@ enum DeckInviteChant {
         var cribbage = [" CRIB", " BAGE"] // 8 letters won't fit one page, so "CRIBBAGE" splits 4,4; declared last so the calls below still compile
         var spades  = ["SPADES"]        // one 6-wide page is within one of a 5-wide lead; 4,4 leads and the non-Latin locales below override it
         var hearts  = ["HEARTS"]        // one 6-wide page is within one of a 5-wide lead; 4,4 leads and the non-Latin locales below override it
+        var euchre  = ["EUCHRE"]        // placeholder; E8c sizes it against each lead (4,4 leads and the non-Latin locales need their own)
     }
 
-    private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"], spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"])
+    private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"], spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"], euchre: [" EUC", "HRE!"])
 
     // Latin-script leads are two pages of 4–5 unaccented characters. Several read as
     // the local idiom for "join in / play along" rather than a literal "let's play",

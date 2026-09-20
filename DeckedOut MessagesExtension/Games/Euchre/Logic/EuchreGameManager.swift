@@ -252,7 +252,7 @@ class EuchreManager: ObservableObject, GameEngine, GroupChatCapable {
         SoundManager.instance.playGameEnd(didWin: didWin)
         if didWin, let sessionID {
             WinTracker.shared.recordWinOnce(for: "Euchre", sessionID: sessionID)
-            //E4a adds GameCenterManager.Achievement.firstWinEuchre and reports it here
+            GameCenterManager.shared.reportWin(firstWin: .firstWinEuchre)
         }
     }
 
