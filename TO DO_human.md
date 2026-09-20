@@ -27,6 +27,12 @@ Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done an
 - [ ] Decide two house rules: "stick the dealer" (dealer must name trump if everyone passes in round 2; v1 throws the hand in instead) and whether games go to 10 (default) or a shorter 5.
 - [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for E9's full 4-player play-through.
 
+## Idiot
+- [ ] Replace the placeholder Idiot menu art, title text, and transcript template (`idiotArt`, `idiotTitleText`, `IdiotDefault`) with final artwork once they exist (placeholders arrive in I4a/I7: English-only). Also add zh/ko/ru title-text variants like Cribbage's.
+- [ ] Create the `deckedout.first_win.idiot` (10 pts) achievement in App Store Connect and `GameCenterResources.gamekit` once the code side lands (I4a); it does nothing until the achievement exists (Game Center is unsupported in iMessage for now, so low priority).
+- [ ] Decide the loss framing: v1 counts everyone except the last player ("the Idiot") as a winner for win tracking and shows "You're the Idiot!" to the loser. Say if you'd rather the win screen and captions be softer or only credit first place.
+- [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for I9's play-through.
+
 ## Verify shared IAP entitlements
 - [ ] Sandbox-purchase an IAP and confirm the shared entitlement unlocks correctly in both the app and the extension.
 

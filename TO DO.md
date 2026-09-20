@@ -26,7 +26,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [~] Spades (4 players) *(in progress — Update 5.0.0)*
 - [~] Hearts — 🤖 agent · 👤 human
 - [~] Euchre (4 players) — 🤖 agent · 👤 human
-- [ ] Idiot
+- [~] Idiot — 🤖 agent · 👤 human
 - [ ] Vändtia
 - [ ] Scopa?
 - [ ] Whot?

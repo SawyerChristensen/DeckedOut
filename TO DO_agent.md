@@ -273,6 +273,30 @@ Notes:
 - Notes:
   - E1: SPEC decisions worth remembering: the dealer skips pickup/discard when their partner orders up alone (dead up-card); the up-card stays in `upCard` while turned down (round 2's `legalCalls` needs its suit); a discard is appended to `kitty`; team scores are indexed by `seat % 2`. Message volume is estimated ~100-200 per game.
 
+## Idiot
+Notes:
+- Spec: `docs/idiot/SPEC.md` (v1). Human vs human only, no AI. **2-5 players**, everyone for themselves, shedding game (3 face-down + 3 face-up + 3 hand; 2 resets, 10 burns, four of a kind burns; last player with cards is the Idiot). **V2-only, no V1 payload**, even for a 1v1 chat (2-seat lobby). Same app shape as Hearts/Euchre (copy `Games/Hearts/...`) but the seat count varies, so nothing may hard-code 4 and the UI lays out 1-4 opponents.
+- Placeholders needed: `idiotArt`, `idiotTitleText`, `IdiotDefault` (PIL, like Hearts H7/H4a).
+- Watch the payload size: the table holds every card twice (`table` + `turnStartTable`) including the stock and 3 blind cards per seat, so a 5-seat start is the worst case in the app. Measure it in I3 (SPEC §3.3).
+- I-tasks follow the project rules' new-game recipe:
+- [x] I1: Write `docs/idiot/SPEC.md`
+- [ ] I2: Pure engine `IdiotEngine.swift` (`Games/Idiot/Logic/`) per SPEC §2 with a standalone harness under `docs/idiot/tools/engine-harness/` (model: `docs/hearts/tools/engine-harness/`): the named scenarios and invariants in SPEC §2.4, fuzz ≥ 2000 games over 2-5 players, determinism, JSON round trip, replay equality
+- [ ] I3: V2 payload (`IdiotV2GameState`, `IdiotGameState.swift`) and `IdiotManager` (`IdiotGameManager.swift`) per SPEC §3, incl. `selectedCards`/`pendingSwapHand` and the payload-size measurement, plus the `GameType.idiot` sites that compile without new views
+- [ ] I4: App integration per SPEC §4 — compiling placeholder views with final init signatures
+  - [ ] I4a: Non-menu sites — `presentGameView` branch, `IdiotRootView`/`IdiotGameView` placeholders, `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinIdiot` + sync + `reportWin`, `DeckInviteChantGame.idiot`, placeholder `IdiotDefault` transcript image; decide the Idiot's game-over caption (SPEC §4.5)
+  - [ ] I4b: Menu sites in `MainMenuView` (`availableGames`, submenu case, pulse/send-reminder gates)
+- [ ] I5: Game UI (`Games/Idiot/UI/`) per SPEC §5 — split into ordered subtasks:
+  - [ ] I5a: Component views (`IdiotViewComponents`, `IdiotText`, `IdiotStacksView`, `IdiotTableView` stock+pile, `IdiotOpponentsView` for 1-4 opponents, `IdiotPlayerHandView` play mode)
+  - [ ] I5b: `IdiotGameView` layout wiring those views, rules/skip buttons, waiting/update/win overlays, dwell-only step driver
+  - [ ] I5c: Swap phase (`IdiotModeBarView` swap hint + Ready, tap hand then face-up) and play-mode multi-card selection, Play button, Pick up button, blind-slot taps
+  - [ ] I5d: Step animations: `.played`/`.drew` flights, `.reset`/`.burned` effects, `.blindFlipped`, `.pickedUp` sweep, `.finished` place badge
+  - [ ] I5e: Win screen with the Idiot/placing variants (`finishOrder`)
+- [ ] I6: Transcripts + invite chant (`Games/Idiot/TranscriptViews/`; `decideTranscriptView` `.idiot` branch)
+- [ ] I7: Menu card/submenu + rules pages per SPEC §7 — placeholder `idiotArt`/`idiotTitleText` imagesets, `RulesView` `.idiot` title and 4 pages
+- [ ] I8: Localization across 21 languages per SPEC §8 (`docs/idiot/l10n/`, `iNx_build.py` per batch, merge with `merge_strings.py`, rebuild) — split into caption/Voice Control keys, game-term keys, rules keys + chant forms
+- [ ] I9: Simulator play-through — invite, joins at 2 and 4+ seats, swaps, a reset, a burn, a pick-up, the blind phase, game over (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
+- I1 notes: rules decisions worth remembering: 2 = reset, 10 = burn (same player replays), four of a kind burns, no 7/8/3 variants; multi-card same-rank plays; a failed blind card is picked up with the pile; swaps are one turn per seat (n messages before play); the "win" for `WinTracker` is "not the Idiot"; first player is the holder of the lowest plain card.
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.
