@@ -189,7 +189,13 @@ Notes:
 - [x] H7: Menu card/submenu + rules pages per SPEC §7 — placeholder `heartsArt`/`heartsTitleText` imagesets
   - Notes:
     - The submenu (deck stack), `availableGames` entry, gates and title/art names already existed from H3/H4b. H7 added the `RulesView` `.hearts` title and 4 pages (SPEC §7.2) and the placeholder assets `heartsTitleText.imageset` (stacked Times Bold "Hearts" + 180° copy, English only) and `heartsArt.imageset` (one red heart), built with PIL; `HeartsDefault` was H4a. Build-checked only. New unextracted strings for H8: `Hearts Rules`, `Passing`, and the four page descriptions (`The Deal`, `The Play`, `How to Win` titles already exist).
-- [ ] H8: Localization across 21 languages per SPEC §8 (`docs/hearts/l10n/`, `hNx_build.py` per batch, merge with `merge_strings.py`, rebuild); localize the invite chant per lead width
+- [ ] H8: Localization across 21 languages per SPEC §8 (`docs/hearts/l10n/`, `hNx_build.py` per batch, merge with `merge_strings.py`, rebuild) — split into ordered subtasks:
+  - [x] H8a: 5 caption keys (merged `manual`), 4 Voice Control labels, and the 10 passing keys (`Pass`, `Pass 3 cards left/right/across`, `Confirm pass`, `Passes the selected cards.`, `%lld of 3 selected`, `Selected to pass`, `Received in the pass`, `Waiting to pass…`); `docs/hearts/l10n/h8a_build.py`
+  - [ ] H8b: hand-results and score-line keys: `%@ shot the moon!`, `%lld points`, `Everyone else +26`, `Low %lld`, `You %lld · Low %lld`, `Points this hand: %lld`
+  - [ ] H8c: rules keys (`Hearts Rules`, `Passing`, the 4 page descriptions), then localize the `DeckInviteChantGame.hearts` forms per lead width (like Spades S8c), rebuild, and spot-check no Hearts key is missing a language
+  - Notes:
+    - H8a used the suit word (`Hearts` key) as the game name, inflected where needed (ru `Червы/Червах/Червам`, fi `Hertta/Hertassa/Herttaan`, tr `Kupa'da`), following Spades S8a; exceptions: pl uses the real game name `Kierki` (`Kier` alone isn't grammatical there), vi mirrors Spades' `Bài Bích` as `Bài Cơ`, fr uses the plural `Cœurs`. "Pass" (hand cards over) is each language's give/hand-over verb, not the `Go` skip-turn word (fr `Donner`, since `Passer` is already `Skip`). No native-speaker review, same caveat as Spades S8.
+    - Re-list what's still missing with `extract_new_keys.py build/agent-dd "DeckedOut MessagesExtension/Localizable.xcstrings"` after an `xcodebuild` into `build/agent-dd`; after H8a it reports 12 keys, all in H8b/H8c.
 - [ ] H9: Simulator play-through — invite, 4 joins, pass, a full hand, results, next deal, win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
 
 ## Verify shared IAP entitlements
