@@ -35,6 +35,15 @@ final class StoreManager: ObservableObject {
             || sisterCanonicalIDs.contains(SharedEntitlements.masterUnlockCanonical)
     }
 
+    /// Consumables sold beside the themes — PocketPoker's chip packs. Set both before `start()`.
+    var consumableProductIDs: [String] = []
+    /// Handed every verified consumable transaction before it's finished: one just bought, one
+    /// that went through while the app was away (Ask to Buy, an interrupted purchase), or one
+    /// since refunded (`revocationDate` set). A consumable is gone from the App Store's ledger
+    /// once finished, so this is the only chance to pay it out. It can be handed the same
+    /// transaction more than once, and has to pay out once.
+    var consumableHandler: ((Transaction) -> Void)?
+
     private var updatesTask: Task<Void, Never>?
     private var cloudObserver: NSObjectProtocol?
     private var hasStarted = false
@@ -83,7 +92,7 @@ final class StoreManager: ObservableObject {
     }
 
     func loadProducts() async {
-        let ids = DeckTheme.all.compactMap(\.productID)
+        let ids = DeckTheme.all.compactMap(\.productID) + consumableProductIDs
         guard !ids.isEmpty else { return }
         do {
             let fetched = try await Product.products(for: ids)
@@ -135,6 +144,23 @@ final class StoreManager: ObservableObject {
         }
     }
 
+    /// Buys a consumable and hands it to `consumableHandler`. True once it's been paid out.
+    /// False on cancel/pending/failure — a pending one arrives through `Transaction.updates` if
+    /// it's approved later.
+    @discardableResult
+    func purchaseConsumable(_ productID: String) async -> Bool {
+        guard let product = products[productID], let consumableHandler else { return false }
+
+        purchaseInFlight = productID
+        defer { purchaseInFlight = nil }
+
+        guard let result = try? await product.purchase(),
+              case .success(.verified(let transaction)) = result else { return false }
+        consumableHandler(transaction)
+        await transaction.finish()
+        return true
+    }
+
     /// Required for non-consumable IAPs. Wire up to a "Restore Purchases" button.
     ///
     /// Note this only restores *this* app's ledger — `AppStore.sync()` cannot see PocketPoker's
@@ -179,6 +205,14 @@ final class StoreManager: ObservableObject {
         return Task { [weak self] in
             for await result in Transaction.updates {
                 guard case .verified(let transaction) = result else { continue }
+                if transaction.productType == .consumable {
+                    // Left unfinished where nothing can pay it out — the Messages extension sees
+                    // the app's transactions too — so it's still there for the process that can.
+                    guard let handler = self?.consumableHandler else { continue }
+                    handler(transaction)
+                    await transaction.finish()
+                    continue
+                }
                 await transaction.finish()
                 // Full recompute, not an insert: a revocation has to be able to *shrink* the
                 // snapshot published to the sister app, not just grow it.

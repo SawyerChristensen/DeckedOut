@@ -30,6 +30,11 @@ struct SpadesGameView: View {
     @State private var hiddenTrickSeats: Set<Int> = []
     @State private var winningSeat: Int? = nil
 
+    // The hand-results panel (SPEC §5.4)
+    @State private var shownResults: SpadesHandResultsContent? = nil
+    @State private var resultsAdvanceRequested: Bool = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
     // Interaction
     @State private var showRules: Bool = false
     @State private var handShadowRadius: CGFloat = 5
@@ -61,6 +66,7 @@ struct SpadesGameView: View {
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
+                resultsPanelLayer(scale: scale)
                 flyingCardLayer
             }
             .coordinateSpace(.named(CribbageSpace.name))
@@ -178,6 +184,21 @@ struct SpadesGameView: View {
     private var dimmedCardIDs: Set<Int> {
         guard game.phase == .playPhase else { return [] }
         return Set(game.displayedPlayerHand.map(\.id)).subtracting(game.playableCardIDs)
+    }
+
+    @ViewBuilder
+    private func resultsPanelLayer(scale: CGFloat) -> some View {
+        if let content = shownResults {
+            VStack {
+                Spacer()
+                SpadesHandResultsOverlay(content: content, waitsForNext: voiceOverEnabled, onAdvance: { resultsAdvanceRequested = true })
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 30 * scale)
+            }
+            .id(content.id)
+            .transition(.scale(scale: 0.9).combined(with: .opacity))
+            .zIndex(3)
+        }
     }
 
     private var flyingCardLayer: some View {
@@ -361,6 +382,7 @@ struct SpadesGameView: View {
             hiddenSeatCards = [:]
             hiddenTrickSeats = []
             winningSeat = nil
+            shownResults = nil
         }
     }
 
@@ -389,16 +411,35 @@ struct SpadesGameView: View {
             try await flyToTrick(card, from: seat, pending: pending)
         case .trickWon(let seat, let cards):
             try await sweepTrick(cards, wonBy: seat, pending: pending)
-        case .handScored:
-            try await pause(2.6)
-            game.commitStep(id: pending.id)
+        case .handScored(let results):
+            let content = game.handResultsContent(id: pending.id, results: results, after: pending.step.after)
+            commit(pending) //the scoreboard tallies the points while the panel explains them
+            try await presentResults(content)
         case .newDeal:
-            commit(pending) //the fresh hands deal in through each card's staggered entrance
+            commit(pending) { shownResults = nil } //the fresh hands deal in through each card's staggered entrance
             try await pause(0.7)
         case .gameWon:
             game.commitStep(id: pending.id)
             try await pause(0.2)
         }
+    }
+
+    /// Shows the scored hand until it's tapped or its dwell ends; under VoiceOver it waits for "Next". A new deal takes the panel down itself.
+    private func presentResults(_ content: SpadesHandResultsContent) async throws {
+        resultsAdvanceRequested = false
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed)) {
+            shownResults = content
+        }
+        let dwell = voiceOverEnabled ? Double.greatestFiniteMagnitude : 2.6 / motionSpeed
+        var waited = 0.0
+        while !resultsAdvanceRequested && waited < dwell {
+            try await Task.sleep(nanoseconds: 50_000_000)
+            waited += 0.05
+        }
+        resultsAdvanceRequested = false
+
+        if case .newDeal? = game.pendingSteps.first?.step.event { return }
+        withAnimation(.easeInOut(duration: 0.25).speed(motionSpeed)) { shownResults = nil }
     }
 
     private func commit(_ pending: SpadesManager.PendingStep, alongside changes: () -> Void = {}) {

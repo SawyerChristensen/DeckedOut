@@ -72,18 +72,23 @@ enum SharedEntitlements {
 
     /// Overwrite this app's bucket in both stores with StoreKit's authoritative set.
     /// Safe to call on every entitlement refresh; it's a couple of small plist writes.
-    static func publish(localProductIDs: Set<String>) {
+    ///
+    /// `bucket` is for ownership that doesn't come from this app's StoreKit ledger and so can't
+    /// share its snapshot: PocketPoker publishes the themes bought with chips under one of their
+    /// own. `fromSisterApps()` reads every bucket but `appKey`, so those come back to both apps —
+    /// the one that published them included — as though a sister app owned them.
+    static func publish(localProductIDs: Set<String>, as bucket: String = appKey) {
         let mine = Set(localProductIDs.map(canonical))
 
         var local = buckets(groupDefaults?.dictionary(forKey: storeKey))
-        if local[appKey] != mine {
-            local[appKey] = mine
+        if local[bucket] != mine {
+            local[bucket] = mine
             groupDefaults?.set(encode(local), forKey: storeKey)
         }
 
         var remote = buckets(cloud.dictionary(forKey: storeKey))
-        if remote[appKey] != mine {
-            remote[appKey] = mine
+        if remote[bucket] != mine {
+            remote[bucket] = mine
             cloud.set(encode(remote), forKey: storeKey)
             cloud.synchronize()
         }
