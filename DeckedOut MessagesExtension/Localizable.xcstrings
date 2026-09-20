@@ -6701,6 +6701,137 @@
         }
       }
     },
+    "Bidding" : {
+      "comment" : "Spades rules page title: the phase where each player says how many tricks they will take",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgivning"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bieten"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bieten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La puja"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarjoaminen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les annonces"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोली लगाना"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dichiarazioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビッド"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입찰"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgivning"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bieden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licytacja"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os Lances"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os Lances"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заказ взяток"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budgivning"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teklif Verme"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt Cược"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "叫牌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "叫牌"
+          }
+        }
+      }
+    },
     "Brazilian Flag" : {
       "comment" : "Card back theme name displayed on the main menu",
       "extractionState" : "manual",
@@ -15679,6 +15810,268 @@
         }
       }
     },
+    "Each of the 4 players is dealt 13 cards. You and the player across from you are partners." : {
+      "comment" : "Spades rules page: the deal and partnerships",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver af de 4 spillere får 13 kort. Du og spilleren overfor dig er makkere."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder der 4 Spieler erhält 13 Karten. Du und der Spieler dir gegenüber seid Partner."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder der 4 Spieler erhält 13 Karten. Du und der Spieler dir gegenüber seid Partner."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cada uno de los 4 jugadores se le reparten 13 cartas. Tú y el jugador de enfrente sois compañeros."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jokaiselle neljästä pelaajasta jaetaan 13 korttia. Sinä ja vastapäätä istuva pelaaja olette pari."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chacun des 4 joueurs reçoit 13 cartes. Vous et le joueur en face de vous êtes partenaires."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 खिलाड़ियों में से हर एक को 13 पत्ते बाँटे जाते हैं। आप और आपके सामने बैठा खिलाड़ी साथी हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ciascuno dei 4 giocatori vengono distribuite 13 carte. Tu e il giocatore di fronte a te siete compagni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4人のプレイヤー全員に13枚ずつカードが配られます。あなたと向かいのプレイヤーがパートナーです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4명의 플레이어 각자에게 카드 13장이 나눠집니다. 당신과 맞은편 플레이어가 파트너입니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver av de 4 spillerne får 13 kort. Du og spilleren rett overfor deg er partnere."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elk van de 4 spelers krijgt 13 kaarten. Jij en de speler tegenover je zijn partners."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każdy z 4 graczy dostaje 13 kart. Ty i siedzący naprzeciw ciebie gracz jesteście partnerami."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada um dos 4 jogadores recebe 13 cartas. Você e o jogador à sua frente são parceiros."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada um dos 4 jogadores recebe 13 cartas. Tu e o jogador à tua frente são parceiros."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждому из 4 игроков раздают по 13 карт. Вы и игрок напротив — партнёры."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Var och en av de 4 spelarna får 13 kort. Du och spelaren mitt emot dig är partners."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 oyuncunun her birine 13 kart dağıtılır. Sen ve karşındaki oyuncu ortaksınız."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỗi người trong 4 người chơi được chia 13 lá bài. Bạn và người ngồi đối diện là đồng đội."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 位玩家每人发 13 张牌。你和坐在你对面的玩家是搭档。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 位玩家每人發 13 張牌。你和坐在你對面的玩家是搭檔。"
+          }
+        }
+      }
+    },
+    "Each player bids how many tricks they'll take, or bids Nil to try for zero. Your team's bid is the sum of you and your partner's numbered bids." : {
+      "comment" : "Spades rules page: bidding, including Nil and the team bid",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver spiller byder på, hvor mange stik vedkommende tager, eller byder Nul for at prøve at tage ingen. Dit holds bud er summen af dit og din makkers bud med tal."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Spieler sagt an, wie viele Stiche er macht, oder bietet Null, um keinen einzigen zu machen. Das Gebot deines Teams ist die Summe der Zahlengebote von dir und deinem Partner."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Spieler sagt an, wie viele Stiche er macht, oder bietet Null, um keinen einzigen zu machen. Das Gebot deines Teams ist die Summe der Zahlengebote von dir und deinem Partner."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada jugador puja cuántas bazas hará, o puja Nulo para intentar no llevarse ninguna. La puja de tu equipo es la suma de las pujas numéricas tuya y de tu compañero."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jokainen pelaaja tarjoaa, montako lyöntiä hän ottaa, tai tarjoaa Nollan yrittääkseen olla ottamatta yhtään. Joukkueesi tarjous on sinun ja parisi numerotarjousten summa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque joueur annonce combien de plis il fera, ou annonce Nul pour tenter de n'en faire aucun. L'annonce de votre équipe est la somme des annonces chiffrées de votre partenaire et de la vôtre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर खिलाड़ी बोली लगाता है कि वह कितनी चालें जीतेगा, या शून्य की बोली लगाता है ताकि एक भी चाल न जीते। आपकी टीम की बोली आपकी और आपके साथी की संख्या वाली बोलियों का योग होती है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni giocatore dichiara quante prese farà, oppure dichiara Zero per provare a non farne nessuna. La dichiarazione della tua squadra è la somma delle dichiarazioni numeriche tua e del tuo compagno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各プレイヤーは獲得するトリック数をビッドするか、1つも取らないことを狙ってニルをビッドします。チームのビッドは、あなたとパートナーの数字ビッドの合計です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 플레이어는 자신이 가져갈 트릭 수를 입찰하거나, 트릭을 하나도 가져가지 않는 것을 노리며 닐을 입찰합니다. 팀의 입찰은 당신과 파트너의 숫자 입찰을 합한 값입니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver spiller byr på hvor mange stikk de tar, eller byr Nul for å prøve å ta ingen. Lagets bud er summen av budene med tall fra deg og partneren din."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke speler biedt hoeveel slagen hij gaat halen, of biedt Nul om geen enkele slag te halen. Het bod van je team is de som van jouw bod en dat van je partner."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każdy gracz licytuje, ile lew weźmie, albo licytuje Zero, by nie wziąć żadnej. Odzywka drużyny to suma liczbowych odzywek twojej i twojego partnera."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada jogador dá um lance dizendo quantas vazas vai fazer, ou dá lance Nulo para tentar não fazer nenhuma. O lance do seu time é a soma do seu lance com o do seu parceiro."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada jogador faz um lance com o número de vazas que vai ganhar, ou faz lance Nulo para tentar não ganhar nenhuma. O lance da tua equipa é a soma do teu lance e do lance do teu parceiro."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый игрок заказывает, сколько взяток он возьмёт, или заказывает Ноль, чтобы не взять ни одной. Заказ вашей команды — это сумма числовых заказов ваших и вашего партнёра."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varje spelare bjuder hur många stick den tar, eller bjuder Noll för att försöka ta inget. Lagets bud är summan av dina och din partners talbud."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her oyuncu kaç el alacağına dair teklif verir ya da hiç el almamayı hedefleyerek Sıfır teklif eder. Takımının teklifi, senin ve ortağının sayılı tekliflerinin toplamıdır."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỗi người đặt cược số lượt mình sẽ ăn, hoặc đặt cược Không để cố gắng không ăn lượt nào. Cược của đội bạn là tổng các cược bằng số của bạn và đồng đội."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每位玩家叫出自己要拿几墩，或叫零墩，尝试一墩都不拿。你们队的叫牌是你和搭档所叫数字之和。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每位玩家叫出自己要拿幾墩，或叫零墩，嘗試一墩都不拿。你們隊的叫牌是你和搭檔所叫數字之和。"
+          }
+        }
+      }
+    },
     "Each player gets 6 cards arranged in a grid. Most start face down, with 2 cards randomly revealed." : {
       "localizations" : {
         "da" : {
@@ -17659,6 +18052,137 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同花: %lld"
+          }
+        }
+      }
+    },
+    "Follow the suit that was led if you can. Highest card of that suit wins the trick, unless a spade was played, then the highest spade wins. Spades can't be led until one has been played." : {
+      "comment" : "Spades rules page: following suit, trumping with spades, and the rule that spades can't be led first",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Følg den udspillede farve, hvis du kan. Det højeste kort i den farve tager stikket, medmindre der er spillet en spar – så vinder den højeste spar. Spar kan ikke spilles ud, før en spar er blevet spillet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bediene die ausgespielte Farbe, wenn du kannst. Die höchste Karte dieser Farbe gewinnt den Stich, außer es wurde Pik gespielt – dann gewinnt das höchste Pik. Pik darf erst ausgespielt werden, wenn schon einmal Pik gespielt wurde."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bediene die ausgespielte Farbe, wenn du kannst. Die höchste Karte dieser Farbe gewinnt den Stich, ausser es wurde Pik gespielt – dann gewinnt das höchste Pik. Pik darf erst ausgespielt werden, wenn schon einmal Pik gespielt wurde."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue el palo de la carta que salió si puedes. La carta más alta de ese palo gana la baza, salvo que se haya jugado una pica; entonces gana la pica más alta. No se puede salir con picas hasta que se haya jugado alguna."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tunnusta pelattu maa, jos voit. Kyseisen maan korkein kortti vie lyönnin, paitsi jos on pelattu pata – silloin korkein pata vie. Pataa ei saa pelata aloituskortiksi, ennen kuin pata on pelattu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fournissez la couleur demandée si vous le pouvez. La plus haute carte de cette couleur remporte le pli, sauf si un pique a été joué : dans ce cas, le plus haut pique l'emporte. On ne peut pas entamer à pique tant qu'un pique n'a pas été joué."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगर हो सके तो चले गए रंग का पत्ता डालें। उस रंग का सबसे ऊँचा पत्ता चाल जीतता है, सिवाय इसके कि हुकुम का पत्ता चला गया हो, तब सबसे ऊँचा हुकुम जीतता है। जब तक हुकुम न चला जाए, हुकुम से शुरुआत नहीं की जा सकती।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rispondi al seme uscito, se puoi. La carta più alta di quel seme vince la presa, a meno che sia stata giocata una carta di picche: allora vince la picche più alta. Non si può uscire con picche finché non ne è stata giocata una."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出されたスートにフォローできるなら従います。そのスートで最も強いカードがトリックを取りますが、スペードが出された場合は最も強いスペードが勝ちます。スペードが1度出るまで、スペードでリードすることはできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가능하면 리드된 무늬를 따라 내세요. 그 무늬에서 가장 높은 카드가 트릭을 가져가며, 스페이드가 나왔다면 가장 높은 스페이드가 이깁니다. 스페이드가 한 번 나오기 전에는 스페이드로 리드할 수 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Følg den utspilte fargen hvis du kan. Det høyeste kortet i den fargen tar stikket, med mindre det er spilt en spar – da vinner den høyeste sparen. Spar kan ikke spilles ut før en spar er spilt."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekennen als je kunt. De hoogste kaart van de uitgekomen kleur wint de slag, tenzij er schoppen is gespeeld; dan wint de hoogste schoppen. Je mag pas met schoppen uitkomen als er schoppen is gespeeld."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokładaj do koloru wyjścia, jeśli możesz. Najwyższa karta tego koloru bierze lewę, chyba że zagrano pika – wtedy wygrywa najwyższy pik. Nie można wychodzić w piki, dopóki żaden pik nie został zagrany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siga o naipe jogado, se puder. A carta mais alta desse naipe vence a vaza, a menos que uma carta de espadas tenha sido jogada; então vence a espada mais alta. Não é possível abrir com espadas até que uma tenha sido jogada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assiste ao naipe jogado, se puderes. A carta mais alta desse naipe ganha a vaza, a menos que tenha sido jogada uma espada; nesse caso ganha a espada mais alta. Não se pode abrir com espadas até ser jogada uma."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ходите в масть, если можете. Старшая карта этой масти берёт взятку, если только не была сыграна пика — тогда её берёт старшая пика. Заходить с пик можно только после того, как пика уже была сыграна."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekänn färg om du kan. Det högsta kortet i den utspelade färgen tar sticket, såvida inte en spader spelats – då vinner den högsta spadern. Spader får inte spelas ut förrän en spader har spelats."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapabiliyorsan açılan renge uy. O renkteki en yüksek kart eli alır; ancak maça oynandıysa en yüksek maça kazanır. Bir maça oynanmadan maçayla açılış yapılamaz."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy đánh theo chất của lá được đánh ra nếu có thể. Lá cao nhất của chất đó thắng lượt, trừ khi có lá bích được đánh — khi đó lá bích cao nhất thắng. Không thể đánh bích đầu lượt cho đến khi đã có một lá bích được đánh."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能跟就跟出首家所出的花色。该花色中最大的牌赢得这一墩，但如果有人出了黑桃，则最大的黑桃赢。在有人出过黑桃之前，不能用黑桃领出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能跟就跟出首家所出的花色。該花色中最大的牌贏得這一墩，但如果有人出了黑桃，則最大的黑桃贏。在有人出過黑桃之前，不能用黑桃領出。"
           }
         }
       }
@@ -26511,6 +27035,137 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "叫牌 %1$lld 達成，%2$@"
+          }
+        }
+      }
+    },
+    "Make your bid for 10 points per trick bid, plus 1 for every extra trick. Miss your bid and lose 10 points per trick bid. Making Nil is worth 100 points; breaking it costs 100. First team to 500 wins!" : {
+      "comment" : "Spades rules page: scoring and the winning score",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klar dit bud for 10 point pr. budt stik, plus 1 for hvert ekstra stik. Klarer du ikke dit bud, mister du 10 point pr. budt stik. At klare Nul er 100 point værd; at bryde det koster 100. Første hold til 500 vinder!"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfülle dein Gebot für 10 Punkte pro angesagtem Stich, plus 1 für jeden Überstich. Verfehlst du dein Gebot, verlierst du 10 Punkte pro angesagtem Stich. Ein erfülltes Null bringt 100 Punkte; ein gebrochenes kostet 100. Das erste Team mit 500 Punkten gewinnt!"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfülle dein Gebot für 10 Punkte pro angesagtem Stich, plus 1 für jeden Überstich. Verfehlst du dein Gebot, verlierst du 10 Punkte pro angesagtem Stich. Ein erfülltes Null bringt 100 Punkte; ein gebrochenes kostet 100. Das erste Team mit 500 Punkten gewinnt!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cumple tu puja para ganar 10 puntos por baza pujada, más 1 por cada baza extra. Si no la cumples, pierdes 10 puntos por baza pujada. Cumplir un Nulo vale 100 puntos; fallarlo cuesta 100. ¡El primer equipo en llegar a 500 gana!"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Täytä tarjouksesi saadaksesi 10 pistettä tarjottua lyöntiä kohden ja 1 pisteen jokaisesta ylimääräisestä lyönnistä. Jos et täytä tarjoustasi, menetät 10 pistettä tarjottua lyöntiä kohden. Onnistunut Nolla on 100 pisteen arvoinen; epäonnistunut maksaa 100. Ensimmäinen 500 pisteeseen yltävä joukkue voittaa!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réalisez votre annonce pour 10 points par pli annoncé, plus 1 par pli en trop. Si vous échouez, vous perdez 10 points par pli annoncé. Réussir un Nul vaut 100 points ; le rater en coûte 100. La première équipe à 500 gagne !"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपनी बोली पूरी करने पर हर बोली गई चाल के 10 अंक मिलते हैं, और हर अतिरिक्त चाल का 1 अंक। बोली पूरी न होने पर हर बोली गई चाल के 10 अंक कटते हैं। शून्य पूरा करने पर 100 अंक मिलते हैं; टूटने पर 100 कटते हैं। 500 अंक तक पहुँचने वाली पहली टीम जीतती है!"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rispetta la tua dichiarazione per ottenere 10 punti per ogni presa dichiarata, più 1 per ogni presa in più. Se non la rispetti, perdi 10 punti per ogni presa dichiarata. Riuscire uno Zero vale 100 punti; fallirlo ne costa 100. La prima squadra a 500 vince!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビッドを達成すると、ビッドしたトリック1つにつき10点、追加のトリック1つにつき1点を獲得します。達成できないと、ビッドしたトリック1つにつき10点を失います。ニル成功は100点、失敗は100点の減点です。先に500点に到達したチームの勝ちです！"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입찰을 달성하면 입찰한 트릭당 10점, 추가 트릭당 1점을 얻습니다. 달성하지 못하면 입찰한 트릭당 10점을 잃습니다. 닐 성공은 100점이고, 실패하면 100점이 깎입니다. 먼저 500점에 도달하는 팀이 승리합니다!"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klar budet ditt for 10 poeng per budte stikk, pluss 1 for hvert ekstra stikk. Klarer du det ikke, mister du 10 poeng per budte stikk. Å klare Nul er verdt 100 poeng; å bryte det koster 100. Første lag til 500 vinner!"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haal je bod voor 10 punten per geboden slag, plus 1 voor elke overslag. Haal je het niet, dan verlies je 10 punten per geboden slag. Een gehaalde Nul is 100 punten waard; een mislukte kost 100. Het eerste team met 500 punten wint!"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrealizuj swoją odzywkę, by zdobyć 10 punktów za każdą zadeklarowaną lewę i 1 za każdą dodatkową. Jeśli ci się nie uda, tracisz 10 punktów za każdą zadeklarowaną lewę. Zrealizowane Zero to 100 punktów; nieudane kosztuje 100. Wygrywa pierwsza drużyna, która osiągnie 500!"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cumpra seu lance para ganhar 10 pontos por vaza pedida, mais 1 por vaza extra. Se não cumprir, perde 10 pontos por vaza pedida. Cumprir Nulo vale 100 pontos; quebrá-lo custa 100. O primeiro time a chegar a 500 vence!"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cumpre o teu lance para ganhares 10 pontos por vaza pedida, mais 1 por cada vaza extra. Se falhares, perdes 10 pontos por vaza pedida. Cumprir um Nulo vale 100 pontos; falhá-lo custa 100. A primeira equipa a chegar aos 500 ganha!"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выполните заказ и получите 10 очков за каждую заказанную взятку плюс 1 за каждую лишнюю. Не выполните — потеряете 10 очков за каждую заказанную взятку. Выполненный Ноль стоит 100 очков; проваленный обходится в 100. Побеждает первая команда, набравшая 500!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klara ditt bud för 10 poäng per budat stick, plus 1 för varje överstick. Klarar du det inte förlorar du 10 poäng per budat stick. Ett klarat Noll ger 100 poäng; ett brutet kostar 100. Första laget till 500 vinner!"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teklifini tutturursan teklif edilen her el için 10 puan, fazladan her el için 1 puan kazanırsın. Tutturamazsan teklif edilen her el için 10 puan kaybedersin. Sıfır'ı tutturmak 100 puan değerindedir; bozmak 100 puana mal olur. 500 puana ilk ulaşan takım kazanır!"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đạt cược để được 10 điểm cho mỗi lượt đã cược, cộng 1 điểm cho mỗi lượt dư. Không đạt cược, bạn mất 10 điểm cho mỗi lượt đã cược. Đạt Không được 100 điểm; phá vỡ thì mất 100. Đội đầu tiên đạt 500 điểm sẽ thắng!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "达成叫牌可得每叫一墩 10 分，每多拿一墩再加 1 分。未达成则每叫一墩扣 10 分。零墩达成得 100 分，失败扣 100 分。最先到达 500 分的队伍获胜！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "達成叫牌可得每叫一墩 10 分，每多拿一墩再加 1 分。未達成則每叫一墩扣 10 分。零墩達成得 100 分，失敗扣 100 分。最先到達 500 分的隊伍獲勝！"
           }
         }
       }
@@ -37727,6 +38382,137 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "黑桃牌邀請"
+          }
+        }
+      }
+    },
+    "Spades Rules" : {
+      "comment" : "Rules screen title for Spades",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spar regler"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pik-Regeln"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pik-Regeln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reglas de Picas"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Padan säännöt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règles du Pique"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हुकुम के नियम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regole di Picche"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペードのルール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스페이드 규칙"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spar-regler"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelregels Schoppen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zasady Pik"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras de Espadas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras de Espadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правила Пик"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regler för Spader"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maça Kuralları"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luật Chơi Bài Bích"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黑桃牌规则"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黑桃牌規則"
           }
         }
       }

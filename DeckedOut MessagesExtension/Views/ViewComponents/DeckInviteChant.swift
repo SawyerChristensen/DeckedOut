@@ -100,19 +100,19 @@ enum DeckInviteChant {
     // 4-wide lead here, hence " MED" (one side only) — it centres in Danish's own fans.
     private static let forms: [String: ChantForm] = [
         "en": english,
-        "de": ChantForm(lead: ["SPIEL", " MIT "]),                         // "Spiel mit" — join in (avoids FÜRS)
-        "nl": ChantForm(lead: ["SPEEL", " MEE "]),                         // "Speel mee" — join in
+        "de": ChantForm(lead: ["SPIEL", " MIT "], spades: [" PIK "]),      // "Spiel mit" — join in (avoids FÜRS); Pik centred
+        "nl": ChantForm(lead: ["SPEEL", " MEE "], spades: ["SCHOP", " PEN "]), // "Speel mee" — join in; "Schoppen" split 5,3
         "da": ChantForm(lead: ["SPIL",  " MED"], golf: ["GOLF"], gin: ["GIN!"],
                         crazy8s: ["OLSEN"], cribbage: ["CRIB", "BAGE"],
-                        spades: [" SPA", "DES!"]),                         // Danish plays Crazy 8s as "Olsen"; 4,4 lead
-        "nb": ChantForm(lead: ["SPILL", " MED "]),                         // "Spill med" — join in
-        "sv": ChantForm(lead: ["SPELA", " MED "], crazy8s: ["VAND", "ATTA"]), // "Vändåtta" ("vänd" + "åtta"), unaccented, split 4,4
-        "fi": ChantForm(lead: ["PELAA", " NYT "]),                         // "Pelaa nyt" — play now
-        "es": ChantForm(lead: ["TOCA",  "JUGAR"], crazy8s: ["OCHOS", "LOCOS"]), // "Ochos Locos"
-        "pt": ChantForm(lead: ["VAMOS", "JOGAR"]),                         // "Vamos jogar"; "Oito Maluco" (4,6) won't split even, keep CRAZY/EIGHT
-        "fr": ChantForm(lead: ["ALLEZ", "JOUEZ"]),                         // "Allez, jouez"; "8 américain" needs an accent, keep CRAZY/EIGHT
-        "it": ChantForm(lead: ["FORZA", "GIOCA"], crazy8s: ["OTTO"]),      // "Otto Americano" → "OTTO" (4)
-        "pl": ChantForm(lead: ["GRAMY", "RAZEM"]),                         // "Gramy razem" — we play together
+                        spades: ["SPAR"]),                                 // Danish plays Crazy 8s as "Olsen"; 4-wide lead
+        "nb": ChantForm(lead: ["SPILL", " MED "], spades: [" SPAR"]),      // "Spill med" — join in
+        "sv": ChantForm(lead: ["SPELA", " MED "], crazy8s: ["VAND", "ATTA"], spades: ["SPADER"]), // "Vändåtta" ("vänd" + "åtta"), unaccented, split 4,4
+        "fi": ChantForm(lead: ["PELAA", " NYT "], spades: [" PATA"]),      // "Pelaa nyt" — play now
+        "es": ChantForm(lead: ["TOCA",  "JUGAR"], crazy8s: ["OCHOS", "LOCOS"], spades: ["PICAS"]), // "Ochos Locos"
+        "pt": ChantForm(lead: ["VAMOS", "JOGAR"], spades: ["ESPA", "DAS"]), // "Vamos jogar"; "Oito Maluco" (4,6) won't split even, keep CRAZY/EIGHT; "Espadas" split 4,3
+        "fr": ChantForm(lead: ["ALLEZ", "JOUEZ"], spades: ["PIQUE"]),      // "Allez, jouez"; "8 américain" needs an accent, keep CRAZY/EIGHT
+        "it": ChantForm(lead: ["FORZA", "GIOCA"], crazy8s: ["OTTO"], spades: ["PICCHE"]), // "Otto Americano" → "OTTO" (4)
+        "pl": ChantForm(lead: ["GRAMY", "RAZEM"], spades: [" PIK "]),      // "Gramy razem" — we play together
         "tr": ChantForm(lead: ["HADI",  "OYNA"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"],
                         spades: [" SPA", "DES!"]),                         // "Hadi oyna"; "Çılgın 8'li" won't split, keep CRAZY/EIGHT; 4,4 lead
 
@@ -121,7 +121,8 @@ enum DeckInviteChant {
         // — the same tradeoff these locales already shipped with.
         "ru": ChantForm(lead: ["ДАВАЙ", "ИГРАЙ"],
                         golf: ["ГОЛЬФ"], gin: ["ДЖИН"], crazy8s: ["ВОСЬ", "МЁРКИ"], // "Восьмёрки" split 4,5
-                        cribbage: [" КРИБ", " БИДЖ"]),                              // "Криббидж" split 4,4, centred in the 5-wide fan
+                        cribbage: [" КРИБ", " БИДЖ"],                              // "Криббидж" split 4,4, centred in the 5-wide fan
+                        spades: [" ПИКИ"]),
         "ja": ChantForm(lead: ["みんなで", "あそぼう"],
                         golf: ["ゴルフ"], gin: ["ジンラミー"], crazy8s: ["クレイジー", " エイト"], // " エイト" centres in the 5-wide fan
                         cribbage: ["クリベッジ"], spades: ["スペード"]),
