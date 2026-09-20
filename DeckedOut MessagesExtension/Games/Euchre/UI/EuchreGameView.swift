@@ -46,6 +46,8 @@ struct EuchreGameView: View {
                         .padding(.horizontal, 12)
                     Spacer(minLength: 6)
                     EuchreTrickView(cardHeight: 84 * scale, winningSeat: winningSeat, onAnchor: recordAnchor)
+                        .overlay { EuchreUpCardView(cardHeight: 84 * scale, onAnchor: recordAnchor) }
+                        .overlay(alignment: .topLeading) { EuchreTrumpBadge().allowsHitTesting(false) }
                         .zIndex(1)
                     Spacer(minLength: 4)
                     utilityButtonSection
