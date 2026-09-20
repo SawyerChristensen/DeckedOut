@@ -33,6 +33,11 @@ struct EuchreGameView: View {
     @State private var passingSeat: Int? = nil
     @State private var showsThrownInBanner: Bool = false
 
+    // The hand-results panel (SPEC §5.4)
+    @State private var shownResults: EuchreHandResultsContent? = nil
+    @State private var resultsAdvanceRequested: Bool = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
     // Interaction
     @State private var showRules: Bool = false
     @State private var handShadowRadius: CGFloat = 5
@@ -68,6 +73,7 @@ struct EuchreGameView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 flyingCardLayer
+                resultsPanelLayer(scale: scale)
             }
             .coordinateSpace(.named(CribbageSpace.name))
             .onAppear { viewSize = proxy.size }
@@ -213,6 +219,21 @@ struct EuchreGameView: View {
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
                 .accessibilityAddTraits(.isStaticText)
                 .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private func resultsPanelLayer(scale: CGFloat) -> some View {
+        if let content = shownResults {
+            VStack {
+                Spacer()
+                EuchreHandResultsOverlay(content: content, waitsForNext: voiceOverEnabled, onAdvance: { resultsAdvanceRequested = true })
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 30 * scale)
+            }
+            .id(content.id)
+            .transition(.scale(scale: 0.9).combined(with: .opacity))
+            .zIndex(3)
         }
     }
 
@@ -400,6 +421,7 @@ struct EuchreGameView: View {
             winningSeat = nil
             passingSeat = nil
             showsThrownInBanner = false
+            shownResults = nil
         }
     }
 
@@ -418,7 +440,7 @@ struct EuchreGameView: View {
     }
 
     /// Commit the moment the change becomes visible, then dwell (SPEC §5 durations). A finished trick dwells first, so all four cards are seen.
-    /// Card flights for plays, trick sweeps, the pickup and the discard; E5e adds the hand-results panel. Every wait is scaled by motionSpeed.
+    /// Card flights for plays, trick sweeps, the pickup and the discard, and the hand-results panel. Every wait is scaled by motionSpeed.
     /// The turn-down needs no flight: `EuchreUpCardView` flips the up-card itself when the committed phase becomes round 2.
     @MainActor
     private func animate(_ pending: EuchreManager.PendingStep) async throws {
@@ -445,16 +467,35 @@ struct EuchreGameView: View {
             try await flyToTrick(card, from: seat, pending: pending)
         case .trickWon(let seat, let cards):
             try await sweepTrick(cards, wonBy: seat, pending: pending)
-        case .handScored:
-            commit(pending) //the scoreboard tallies the points
-            try await pause(2.6)
+        case .handScored(let result):
+            let content = game.handResultsContent(id: pending.id, result: result)
+            commit(pending) //the scoreboard tallies the points while the panel explains them
+            try await presentResults(content)
         case .newDeal:
-            commit(pending) //the fresh hands deal in through each card's staggered entrance
+            commit(pending) { shownResults = nil } //the fresh hands deal in through each card's staggered entrance
             try await pause(0.7)
         case .gameWon:
             game.commitStep(id: pending.id)
             try await pause(0.2)
         }
+    }
+
+    /// Shows the scored hand until it's tapped or its dwell ends; under VoiceOver it waits for "Next". A new deal takes the panel down itself.
+    private func presentResults(_ content: EuchreHandResultsContent) async throws {
+        resultsAdvanceRequested = false
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed)) {
+            shownResults = content
+        }
+        let dwell = voiceOverEnabled ? Double.greatestFiniteMagnitude : 2.6 / motionSpeed
+        var waited = 0.0
+        while !resultsAdvanceRequested && waited < dwell {
+            try await Task.sleep(nanoseconds: 50_000_000)
+            waited += 0.05
+        }
+        resultsAdvanceRequested = false
+
+        if case .newDeal? = game.pendingSteps.first?.step.event { return }
+        withAnimation(.easeInOut(duration: 0.25).speed(motionSpeed)) { shownResults = nil }
     }
 
     private func commit(_ pending: EuchreManager.PendingStep, alongside changes: () -> Void = {}) {

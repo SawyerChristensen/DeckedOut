@@ -66,6 +66,37 @@ extension EuchreManager {
             : String(localized: "Trump \(trump.localizedName)", comment: "Euchre VoiceOver: the suit a seat named as trump. %@ is the suit")
     }
 
+    /// The hand-results panel's content. The scoring team gets the points; the other team's row reads +0.
+    func handResultsContent(id: Int, result: EuchreHandResult) -> EuchreHandResultsContent {
+        let headline: String
+        if result.euchred {
+            headline = String(localized: "Euchred!", comment: "Euchre hand results headline: the team that named trump took fewer than three tricks, so the defenders score")
+        } else if result.makerTricks == 5 {
+            headline = result.alone
+                ? String(localized: "Alone march!", comment: "Euchre hand results headline: a player who went alone took all five tricks, worth four points")
+                : String(localized: "March!", comment: "Euchre hand results headline: the team that named trump took all five tricks, worth two points")
+        } else {
+            headline = String(localized: "Made it", comment: "Euchre hand results headline: the team that named trump took at least three tricks")
+        }
+
+        let makerTeam = result.maker % 2
+        let trumpText = result.alone
+            ? String(localized: "Trump \(result.trump.localizedName), alone", comment: "Euchre VoiceOver: the suit a seat named as trump while going alone. %@ is the suit")
+            : String(localized: "Trump \(result.trump.localizedName)", comment: "Euchre VoiceOver: the suit a seat named as trump. %@ is the suit")
+
+        let teams = (0..<2).map { relative -> EuchreHandResultsContent.Team in
+            let team = (myTeam + relative) % 2
+            let tricks = team == makerTeam ? result.makerTricks : result.defenderTricks
+            return EuchreHandResultsContent.Team(
+                id: relative,
+                label: laneLabel(forRelativeTeam: relative),
+                tricksText: String(localized: "Tricks: \(tricks)", comment: "Euchre: how many tricks a team has won this hand. %lld is the number"),
+                points: team == result.scoringTeam ? result.points : 0,
+                totalText: String(localized: "Total: \(result.scoresAfter[team])", comment: "Euchre hand results: a team's running score after this hand. %lld is the score"))
+        }
+        return EuchreHandResultsContent(id: id, headline: headline, detail: Self.labeled(seatName(result.maker), trumpText), teams: teams)
+    }
+
     static func cardName(_ card: Card) -> String {
         String(format: String(localized: "%@ of %@", comment: "Voice Control card name, e.g. Queen of Hearts"), card.rank.localizedName, card.suit.localizedName)
     }
