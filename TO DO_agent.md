@@ -145,7 +145,13 @@ Notes:
 - Placeholders needed: `heartsArt`, `heartsTitleText`, `HeartsDefault` (PIL, like Spades S4a/S7).
 - H-tasks follow the project rules' new-game recipe:
 - [x] H1: Write `docs/hearts/SPEC.md`
-- [ ] H2: Pure engine `HeartsEngine.swift` (`Games/Hearts/Logic/`) per SPEC §2, verified by a standalone harness under `docs/hearts/tools/engine-harness/` (model: `docs/spades/tools/engine-harness/`) — the named scenarios in SPEC §2.4, fuzz of 2000+ games, determinism, JSON round trip, replay equality; also build-check the file in the real project (PRNG name collision)
+- [x] H2: Pure engine `HeartsEngine.swift` (`Games/Hearts/Logic/`) with a standalone harness under `docs/hearts/tools/engine-harness/` (2000-game fuzz passes, 24.6M checks, 0 failures; real-project build clean)
+  - Notes:
+    - Harness mirrors Spades': `run.sh [--games N]`, `tests/{Support,Scenarios,Fuzz,main}.swift`; only compiles `CardDef.swift` + `HeartsEngine.swift`. Fuzz makes one game in four use a greedy seat so moon shots occur (~12% of games' hands see none; 60 moons in 500 games) and reports tie-for-lowest continuations (~14 in 500 games).
+    - `passes[seat]` is a copy of the chosen cards; they stay in `hands` until the exchange (SPEC §2.4 amended). `trickNumber` hits 13 transiently, only inside the last `trickWon` step before scoring.
+    - Message volume measured: ~600 per game (~52 per hand, ~11.5 hands avg), higher than SPEC §0's 200-450 guess; the length decision in HUMAN still stands.
+    - Hold hands (`handNumber % 4 == 3`) deal straight into `.playing` with the 2♣ holder leading; verified by a scenario that plays to hand 3.
+    - `HeartsSplitMix64` is `private` and distinctly named; the full extension build had no redeclaration clash.
 - [ ] H3: V2 payload (`HeartsV2GameState`, `HeartsGameState.swift`) and `HeartsManager` (`HeartsGameManager.swift`) per SPEC §3, incl. `pendingPass`/`togglePassCard`/`confirmPass`, plus the `GameType.hearts` integration sites that compile without new views
 - [ ] H4: App integration per SPEC §4 — compiling placeholder views with final init signatures so H5/H6 can proceed
   - [ ] H4a: Non-menu sites — `presentGameView`, `HeartsRootView`/`HeartsGameView` placeholders, `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinHearts` + sync + `reportWin`, `DeckInviteChantGame.hearts`, placeholder `HeartsDefault` transcript image

@@ -146,7 +146,7 @@ dealer = (dealer + 1) % 4; handNumber += 1; deal(); emit .newDeal(dealer:)
 **Replay helper.** `static func replay(from:decisions:by:expecting:) -> [HeartsStep]?` — copy Spades' shape (`SpadesTable.replay`).
 
 ### 2.4 Invariants (enforced by the harness)
-- **Card conservation:** every hand's 52 cards appear exactly once across `hands`, `passes`, `currentTrick`, and already-emitted `.trickWon` events; during `.passing` `hands` plus non-nil `passes` total 52.
+- **Card conservation:** every hand's 52 cards appear exactly once across `hands`, `passes`, `currentTrick`, and already-emitted `.trickWon` events; during `.passing` `hands` alone holds all 52 (`passes` is a copy of the chosen cards, still in `hands` until the exchange).
 - `handPoints` sum equals the point value of all tricks resolved so far, and is exactly 26 after trick 13.
 - Exchange is a permutation: after `.exchanged`, hand sizes are still 13 each and the multiset of all cards is unchanged; each seat received exactly the cards its source passed.
 - `heartsBroken` only goes `false → true` within a hand and resets on deal.
