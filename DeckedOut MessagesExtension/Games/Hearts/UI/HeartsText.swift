@@ -25,6 +25,27 @@ extension HeartsManager {
         }
     }
 
+    /// The hand-results panel for a scored hand (SPEC §5.4): every seat's captured points, what they added, and the new total.
+    func handResultsContent(id: Int, result: HeartsHandResult) -> HeartsHandResultsContent {
+        let rows = (0..<4).map { relative -> HeartsHandResultsContent.Row in
+            let seat = (viewerSeat + relative) % 4
+            return HeartsHandResultsContent.Row(
+                id: relative,
+                label: seatName(seat),
+                taken: String(localized: "\(result.points[seat]) points", comment: "Hearts hand results: the penalty points a seat captured in the hand, before any moon adjustment. %lld is how many"),
+                delta: result.scoreDelta[seat],
+                total: result.totalsAfter[seat])
+        }
+        guard let shooter = result.moonShooter else {
+            return HeartsHandResultsContent(id: id, headline: nil, subheadline: nil, rows: rows)
+        }
+        return HeartsHandResultsContent(
+            id: id,
+            headline: String(localized: "\(seatName(shooter)) shot the moon!", comment: "Hearts hand results headline: one seat captured every penalty point. %@ is the seat name, e.g. You or Left Opponent"),
+            subheadline: String(localized: "Everyone else +26", comment: "Hearts hand results: the penalty every seat except the moon shooter receives"),
+            rows: rows)
+    }
+
     static func cardName(_ card: Card) -> String {
         String(format: String(localized: "%@ of %@", comment: "Voice Control card name, e.g. Queen of Hearts"), card.rank.localizedName, card.suit.localizedName)
     }
