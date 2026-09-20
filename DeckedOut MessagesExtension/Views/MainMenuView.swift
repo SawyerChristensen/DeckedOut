@@ -48,7 +48,8 @@ struct MainMenuView: View {
         MenuGame(type: .ginRummy, title: "Gin Rummy"),
         MenuGame(type: .crazy8s, title: "Crazy 8s"),
         MenuGame(type: .golf, title: "Golf"),
-        MenuGame(type: .cribbage, title: "Cribbage")
+        MenuGame(type: .cribbage, title: "Cribbage"),
+        MenuGame(type: .spades, title: "Spades")
     ]
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
@@ -168,6 +169,8 @@ struct MainMenuView: View {
                 golfSubmenuView
             case .cribbage:
                 cribbageSubmenuView
+            case .spades:
+                spadesSubmenuView
             default:
                 EmptyView()
             }
@@ -1382,6 +1385,13 @@ struct MainMenuView: View {
     }
 
 
+    // MARK: - Spades Submenu
+    // Placeholder: the same upright deck stack as Cribbage (fixed 4 players/13 cards, so no hand-size picker). S7 replaces it with the real design.
+    private var spadesSubmenuView: some View {
+        cribbageSubmenuView
+    }
+
+
     // MARK: - Golf Submenu
     private var golfSubmenuView: some View {
         ZStack {
@@ -1584,7 +1594,7 @@ struct MainMenuView: View {
             .scaleEffect(isBubblePulsating ? 1.05 : 1.0)
             .onChange(of: cardsAnimatedAway) { _, newValue in
                 if newValue == 7 {
-                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage) {
+                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades) {
                         withAnimation(.easeInOut(duration: 0.8).speed(motionSpeed).repeatForever(autoreverses: true)) {
                             isBubblePulsating = true
                         }
