@@ -230,7 +230,11 @@ Notes:
   - [x] E5b: `EuchreGameView` layout wiring those views, rules/skip buttons, waiting/update/win overlays, dwell-only step driver (build-checked only)
     - Notes:
       - Copied from `SpadesGameView`. The driver commits each step then dwells per SPEC §5's table (`.trickWon` glows `winningSeat` 0.5s before committing); no flights, badges or results panel yet. The utility row has rules + skip and a spacer where E5c's bid/discard bars go. Hand taps route to `selectDiscard` in `.discardPhase`, else `play`; `pendingDiscard` feeds `selectedCardIDs`. `anchors` is recorded but unused until E5d; the opponents view gets `hiddenFromEnd: [:]` and the hand `hiddenCardIDs: []`, both for E5d to drive. The win line reuses Spades' `"%lld to %lld"` key. Until E5c a viewer can't bid or discard (no bars), so the placeholder is not playable end to end.
-  - [ ] E5c: Bidding UI — `EuchreBidBarView` (round 1/round 2, Go alone toggle), `EuchreUpCardView` (kitty + up-card, trump badge), dealer discard mode + `EuchreDiscardBarView`
+  - [ ] E5c: Bidding UI — split into two subtasks:
+    - [x] E5c-1: `EuchreBidBarView` (Pass, Order up / three suit buttons, Go alone toggle), `EuchreDiscardBarView`, both wired into the utility row (build-checked only)
+      - Notes:
+        - The dealer's discard mode itself already existed (E5b routes hand taps to `selectDiscard`). Non-dealers get a "Dealer is discarding…" label in the utility row. New unextracted strings for E8a: `Pass`, `Order up`, `Order up %@`, `Name %@`, `Makes this suit trump.`, `Go alone`, `Applies to your next call.`, `Alone`, `No`, `Order it up`, `Choose a card to discard`, `Discard`, `Discards the selected card.`, `Confirm`/`Confirm discard`, `Dealer is discarding…`. `Pass` collides with Hearts' key of the same text (a different meaning there: hand cards over), so E8a must check the existing translation suits Euchre's "decline" sense.
+    - [ ] E5c-2: `EuchreUpCardView` — kitty stack + face-up up-card in the trick area during bidding (`kittySlot`/`upCard` anchors), persistent trump badge (suit glyph + maker seat) once trump is set
   - [ ] E5d: Step animations — `.played`/`.trickWon` flights, pickup/turn-down/discard/called badges, throw-in banner, deal-in
   - [ ] E5e: Hand-results panel (`EuchreHandResultsOverlay`) and win screen score line
 - [ ] E6: Transcripts + invite chant (`Games/Euchre/TranscriptViews/`; `decideTranscriptView` `.euchre` branch) per SPEC §6

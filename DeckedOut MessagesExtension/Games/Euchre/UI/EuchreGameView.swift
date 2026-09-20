@@ -115,7 +115,25 @@ struct EuchreGameView: View {
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            Spacer(minLength: 0) //E5c puts the bid and discard bars here
+            switch game.phase {
+            case .biddingPhase:
+                EuchreBidBarView()
+                    .transition(.scale.combined(with: .opacity))
+            case .discardPhase:
+                EuchreDiscardBarView()
+                    .transition(.scale.combined(with: .opacity))
+            case .idlePhase where game.mySeat != nil && game.lobbyIsFull && game.displayTable.phase == .dealerDiscard:
+                Text("Dealer is discarding…", comment: "Euchre note shown to everyone but the dealer while the dealer picks a card to discard")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity)
+            default:
+                Spacer(minLength: 0)
+            }
             if game.phase == .animationPhase {
                 skipButton
                     .transition(.opacity)
