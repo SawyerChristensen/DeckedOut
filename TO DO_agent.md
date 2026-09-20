@@ -168,11 +168,12 @@ Notes:
   - H5a-1 files are copies of the Spades siblings. `HeartsSeatStyle` (in `HeartsViewComponents.swift`) gives all four seats their own colour/glyph (red circle, blue square, gold triangle, green diamond), since `CribbageSeatStyle` only has three. The across seat is named `Opponent` (existing key), so no partner naming.
   - The Q♠ mark on the opponent badge is NOT built: `HeartsTable` only tracks `handPoints`, and 13 hearts vs. Q♠ can't be told apart from it. H5c can track who took Q♠ from the `.trickWon` events in the view if wanted.
   - New unextracted strings for H8: `Opponent` (across; existing Cribbage key), `Points this hand: %lld`, `Received in the pass`; the rest reuse Spades/Cribbage keys (`Current trick`, `No cards played`, `Can't play this card`, `Score`, `%@ of %@`, `%@: %@`, `%@. Cards: %lld`, `You`, `Left/Right Opponent`, `Player %lld`).
+  - H5a-2: `HeartsGameView` is the Spades view minus the results panel, flying-card layer and bid bar (the utility row is a bare spacer until H5b's pass bar). Taps in the pass phase go to `game.play`, which refuses them; H5b replaces that. `hiddenFromEnd` is passed `[:]`, and `anchors` is recorded but unread until H5c. Win screen line: the winner's total alone if the viewer won (`%lld points`), else `%lld to %lld` (winner, viewer); both new-comment strings are unextracted for H8, as is the `Update the app to keep playing` reuse. Build-checked only.
   - `HeartsPlayerHandView` has play mode only; H5b adds pass selection (a `selectedCardIDs` set and a toggle callback).
 - [ ] H5: Game UI (`Games/Hearts/UI/`) per SPEC §5:
-  - [ ] H5a: Static table — split into two subtasks:
+  - [x] H5a: Static table — split into two subtasks:
     - [x] H5a-1: Component views (`HeartsViewComponents`, `HeartsText`, `HeartsTrickView`, `HeartsPlayerHandView` play mode + received-card marker, `HeartsOpponentsView` with `HeartsPointsBadge`, 4-lane `HeartsScoreBoardView`); build-checked, not yet on screen
-    - [ ] H5a-2: `HeartsGameView` layout wiring those views, rules/skip buttons, waiting/update/win overlays, dwell-only step driver (copy `SpadesGameView`; `.passed`/`.exchanged` just dwell, `.handScored` dwells 2.6s without a panel until H5d)
+    - [x] H5a-2: `HeartsGameView` layout wiring those views, rules/skip buttons, waiting/update/win overlays, dwell-only step driver (copy `SpadesGameView`; `.passed`/`.exchanged` just dwell, `.handScored` dwells 2.6s without a panel until H5d)
   - [ ] H5b: Passing — hand pass-selection mode, `HeartsPassBarView`, hold-hand handling
   - [ ] H5c: Step animations — `.passed`/`.exchanged` flights, `.played`, `.trickWon` sweep + point badge bump, `.newDeal` deal-in
   - [ ] H5d: Hand-results panel with moon headline; win screen score line
