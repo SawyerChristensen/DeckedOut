@@ -237,7 +237,12 @@ Notes:
     - [x] E5c-2: `EuchreUpCardView` — kitty stack + face-up up-card in the trick area during bidding (`kittySlot`/`upCard` anchors), persistent trump badge (suit glyph + maker seat) once trump is set (build-checked only)
       - Notes:
         - `EuchreUpCardView.swift` holds `EuchreUpCardView` and `EuchreTrumpBadge`, both overlaid on `EuchreTrickView` in `EuchreGameView` (badge at the trick area's top-leading corner, which the four card slots leave free). The kitty shows in `.biddingRound1/2` and `.dealerDiscard`; the up-card only in the two bidding rounds (face up in round 1, flipped face down and shifted aside in round 2), so nothing is drawn once trump is named. The pickup/discard flights are E5d: the kitty/up-card anchors are recorded (`.kittySlot`, `.upCard`) but unread until then. The dealer's card back is used for the kitty. New unextracted strings for E8a: `Up-card`, `Turned down`; the badge's VoiceOver reuses `Trump %@`/`%@: %@`.
-  - [ ] E5d: Step animations — `.played`/`.trickWon` flights, pickup/turn-down/discard/called badges, throw-in banner, deal-in
+  - [ ] E5d: Step animations — split into ordered subtasks:
+    - [x] E5d-1: `.played` flights (hand/fan → trick slot) and `.trickWon` glow + sweep to the winning team's lane (build-checked only)
+      - Notes:
+        - Copied from `SpadesGameView`: `flyingCards`, `hiddenPlayerCardIDs`/`hiddenSeatCards`/`hiddenTrickSeats`, `flyingCardLayer`, `flyToTrick`, `sweepTrick`, all wired into the opponents/trick/hand views' existing hide parameters. A sitting-out seat's `nil` slot in `.trickWon` is skipped by the `compactMap`, so lone hands sweep three cards. Flight positions/timing need the E9 visual pass.
+    - [ ] E5d-2: `.pickedUp` (up-card flies to the dealer's fan), `.upCardTurnedDown` (flip face down and shift aside), `.discarded` (one face-down card from the dealer's fan to the kitty) flights; `EuchreUpCardView` reads the `kittySlot`/`upCard` anchors
+    - [ ] E5d-3: Badges and banners — transient "Pass" pill on `.passed` (needs event-driven state in the game view), `.called` trump-badge pop + sit-out partner's fan slides away, "Everyone passed" banner on `.thrownIn`
   - [ ] E5e: Hand-results panel (`EuchreHandResultsOverlay`) and win screen score line
 - [ ] E6: Transcripts + invite chant (`Games/Euchre/TranscriptViews/`; `decideTranscriptView` `.euchre` branch) per SPEC §6
 - [ ] E7: Menu card/submenu + rules pages per SPEC §7 — placeholder `euchreArt`/`euchreTitleText` imagesets, `RulesView` `.euchre` title and 4 pages
