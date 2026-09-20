@@ -14,6 +14,8 @@ struct SpadesOpponentsView: View {
 
     let width: CGFloat
     let scale: CGFloat
+    let hiddenFromEnd: [Int: Int]  // seat → cards at the end of its fan that are in flight
+    let onAnchor: (SpadesFrameSlot, CribbageCardAnchor) -> Void
 
     private var seats: [Int] { [game.leftOpponentSeat, game.partnerSeat, game.rightOpponentSeat] }
     private var fanScale: CGFloat { 0.34 * scale }
@@ -41,7 +43,10 @@ struct SpadesOpponentsView: View {
                 sizeScale: fanScale,
                 availableWidth: width / 3 - 16,
                 rotation: tilt,
-                revealed: game.displayIsGameOver
+                revealed: game.displayIsGameOver,
+                seat: seat,
+                hiddenFromEnd: hiddenFromEnd[seat] ?? 0,
+                onAnchor: onAnchor
             )
             .frame(height: 150 * fanScale + 14)
             .offset(y: drop)
@@ -96,6 +101,9 @@ struct SpadesFaceDownFan: View {
     let availableWidth: CGFloat
     var rotation: Double = 0
     var revealed: Bool = false
+    var seat: Int? = nil           // set where a flight can launch from this fan
+    var hiddenFromEnd: Int = 0     // cards at the end of the fan that are in flight
+    var onAnchor: ((SpadesFrameSlot, CribbageCardAnchor) -> Void)? = nil
 
     private var cardWidth: CGFloat { 105 * sizeScale } // 150 * 0.7
     private var cardHeight: CGFloat { 150 * sizeScale }
@@ -121,7 +129,11 @@ struct SpadesFaceDownFan: View {
                     .frame(width: cardWidth, height: cardHeight)
                     .rotationEffect(angle)
                     .shadow(color: .black.opacity(0.25), radius: 6)
+                    .opacity(index >= cards.count - hiddenFromEnd ? 0 : 1)
                     .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.05).speed(motionSpeed), value: revealed)
+                    .reportsCribbageAnchor(angle: angle, height: cardHeight) { anchor in
+                        if let seat { onAnchor?(.opponentSlot(seat: seat, index: index), anchor) }
+                    }
                     .modifier(CribbageDealEntrance(index: index))
             }
         }

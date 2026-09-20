@@ -21,6 +21,15 @@ struct SpadesGameView: View {
     @State private var stepTask: Task<Void, Never>? = nil
     @State private var driverToken: Int = 0
 
+    // Card flights (SPEC §5.3): anchors are measured in `CribbageSpace`, the overlay layer draws in the same space
+    @State private var anchors: [SpadesFrameSlot: CribbageCardAnchor] = [:]
+    @State private var flyingCards: [SpadesFlyingCard] = []
+    @State private var transientID: Int = 0
+    @State private var hiddenPlayerCardIDs: Set<Int> = []
+    @State private var hiddenSeatCards: [Int: Int] = [:]
+    @State private var hiddenTrickSeats: Set<Int> = []
+    @State private var winningSeat: Int? = nil
+
     // Interaction
     @State private var showRules: Bool = false
     @State private var handShadowRadius: CGFloat = 5
@@ -31,25 +40,30 @@ struct SpadesGameView: View {
             let scale = layoutScale(for: proxy.size.height)
             let width = min(proxy.size.width, 520)
 
-            VStack(spacing: 0) {
-                SpadesOpponentsView(width: width, scale: scale)
-                    .allowsHitTesting(false)
-                    .padding(.top, 8)
-                    .zIndex(2)
-                Spacer(minLength: 4)
-                scoreBoard
-                    .padding(.horizontal, 12)
-                Spacer(minLength: 6)
-                SpadesTrickView(cardHeight: 84 * scale)
-                    .zIndex(1)
-                Spacer(minLength: 4)
-                utilityButtonSection
-                    .padding(.horizontal, showButtonShapes ? 8 : 24)
-                playersHand(scale: scale, width: width)
-                    .padding(.bottom, 12)
+            ZStack {
+                VStack(spacing: 0) {
+                    SpadesOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, onAnchor: recordAnchor)
+                        .allowsHitTesting(false)
+                        .padding(.top, 8)
+                        .zIndex(2)
+                    Spacer(minLength: 4)
+                    scoreBoard
+                        .padding(.horizontal, 12)
+                    Spacer(minLength: 6)
+                    SpadesTrickView(cardHeight: 84 * scale, hiddenSeats: hiddenTrickSeats, winningSeat: winningSeat, onAnchor: recordAnchor)
+                        .zIndex(1)
+                    Spacer(minLength: 4)
+                    utilityButtonSection
+                        .padding(.horizontal, showButtonShapes ? 8 : 24)
+                    playersHand(scale: scale, width: width)
+                        .padding(.bottom, 12)
+                }
+                .frame(width: width)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                flyingCardLayer
             }
-            .frame(width: width)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .coordinateSpace(.named(CribbageSpace.name))
             .onAppear { viewSize = proxy.size }
             .onChange(of: proxy.size) { _, newSize in viewSize = newSize }
         }
@@ -103,7 +117,7 @@ struct SpadesGameView: View {
                 score: table.scores[team],
                 bags: table.bags[team],
                 tricksLine: game.tricksLine(forTeam: team))
-        })
+        }, onAnchor: recordAnchor)
     }
 
     private var utilityButtonSection: some View {
@@ -134,6 +148,8 @@ struct SpadesGameView: View {
                     cardHeight: cardHeight,
                     availableWidth: width - 32,
                     dimmedCardIDs: dimmedCardIDs,
+                    hiddenCardIDs: hiddenPlayerCardIDs,
+                    onAnchor: { cardID, anchor in anchors[.playerCard(cardID)] = anchor },
                     onTap: { game.play($0) }
                 )
             } else { //a watcher sits "in" seat 0, whose cards stay face down
@@ -162,6 +178,24 @@ struct SpadesGameView: View {
     private var dimmedCardIDs: Set<Int> {
         guard game.phase == .playPhase else { return [] }
         return Set(game.displayedPlayerHand.map(\.id)).subtracting(game.playableCardIDs)
+    }
+
+    private var flyingCardLayer: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(flyingCards) { flying in
+                CardView(frontImage: flying.card.imageName, backImageName: flying.backName, cardHeight: flying.height, rotation: flying.flip)
+                    .frame(width: flying.height * 0.7, height: flying.height)
+                    .rotationEffect(flying.angle)
+                    .shadow(color: .black.opacity(0.3), radius: 8)
+                    .opacity(flying.opacity)
+                    .position(flying.center)
+                    .transition(.identity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .zIndex(4)
     }
 
     // MARK: - Overlays
@@ -314,7 +348,20 @@ struct SpadesGameView: View {
     private func restartStepDriver() {
         stepTask?.cancel()
         stepTask = nil
+        clearTransientState()
         launchStepDriver()
+    }
+
+    private func clearTransientState() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards = []
+            hiddenPlayerCardIDs = []
+            hiddenSeatCards = [:]
+            hiddenTrickSeats = []
+            winningSeat = nil
+        }
     }
 
     @MainActor
@@ -338,12 +385,10 @@ struct SpadesGameView: View {
         case .bid:
             game.commitStep(id: pending.id)
             try await pause(0.5)
-        case .played:
-            game.commitStep(id: pending.id)
-            try await pause(0.5)
-        case .trickWon:
-            try await pause(0.7)
-            game.commitStep(id: pending.id)
+        case .played(let seat, let card):
+            try await flyToTrick(card, from: seat, pending: pending)
+        case .trickWon(let seat, let cards):
+            try await sweepTrick(cards, wonBy: seat, pending: pending)
         case .handScored:
             try await pause(2.6)
             game.commitStep(id: pending.id)
@@ -353,6 +398,116 @@ struct SpadesGameView: View {
         case .gameWon:
             game.commitStep(id: pending.id)
             try await pause(0.2)
+        }
+    }
+
+    private func commit(_ pending: SpadesManager.PendingStep, alongside changes: () -> Void = {}) {
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed)) {
+            game.commitStep(id: pending.id)
+            changes()
+        }
+    }
+
+    private func recordAnchor(_ slot: SpadesFrameSlot, _ anchor: CribbageCardAnchor) {
+        anchors[slot] = anchor
+    }
+
+    private func newFlyingCard(_ card: Card, backName: String?, from anchor: CribbageCardAnchor, faceUp: Bool) -> SpadesFlyingCard {
+        transientID += 1
+        return SpadesFlyingCard(id: transientID, card: card, backName: backName, center: anchor.center, angle: anchor.angle, height: anchor.height, flip: faceUp ? 0 : 180)
+    }
+
+    private func updateFlyingCard(_ id: Int, _ change: (inout SpadesFlyingCard) -> Void) {
+        guard let index = flyingCards.firstIndex(where: { $0.id == id }) else { return }
+        change(&flyingCards[index])
+    }
+
+    /// Where a seat's card takes off: the player's own card, or the slot at the end of a face-down fan.
+    private func launchAnchor(for card: Card, seat: Int) -> CribbageCardAnchor? {
+        if seat == game.mySeat { return anchors[.playerCard(card.id)] }
+        let count = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
+        return anchors[.opponentSlot(seat: seat, index: max(count - 1, 0))]
+    }
+
+    /// The card leaves its hand for the trick's slot for that seat (an opponent's turns face up on the way), then lands as the committed step.
+    private func flyToTrick(_ card: Card, from seat: Int, pending: SpadesManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        guard let target = anchors[.trickSlot(seat: seat)] else {
+            commit(pending)
+            try await pause(0.5)
+            return
+        }
+        let isMine = seat == game.mySeat
+        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: launchAnchor(for: card, seat: seat) ?? target, faceUp: isMine)
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { //hide the source in the same update that shows the flight
+            flyingCards.append(flight)
+            if isMine {
+                hiddenPlayerCardIDs.insert(card.id)
+            } else {
+                hiddenSeatCards[seat, default: 0] += 1
+            }
+        }
+        try await pause(0.02)
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85).speed(motionSpeed)) {
+            updateFlyingCard(flight.id) {
+                $0.center = target.center
+                $0.angle = .zero
+                $0.height = target.height
+                $0.flip = 0
+            }
+        }
+        try await pause(0.48)
+        commit(pending) {
+            flyingCards.removeAll { $0.id == flight.id }
+            if isMine {
+                hiddenPlayerCardIDs.remove(card.id)
+            } else {
+                hiddenSeatCards[seat] = max(0, (hiddenSeatCards[seat] ?? 0) - 1)
+            }
+        }
+    }
+
+    /// The winning card glows, then all four cards shrink into the winning team's scoreboard marker and the trick clears.
+    private func sweepTrick(_ cards: [Card?], wonBy seat: Int, pending: SpadesManager.PendingStep) async throws {
+        withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) { winningSeat = seat }
+        try await pause(0.3)
+
+        guard let pile = anchors[.teamLane(relativeTeam: game.relativeTeam(ofSeat: seat))] else {
+            commit(pending) { winningSeat = nil }
+            return
+        }
+        let flights = cards.enumerated().compactMap { cardSeat, card -> SpadesFlyingCard? in
+            guard let card, let from = anchors[.trickSlot(seat: cardSeat)] else { return nil }
+            return newFlyingCard(card, backName: nil, from: from, faceUp: true)
+        }
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards += flights
+            hiddenTrickSeats = Set(0..<4)
+            winningSeat = nil
+        }
+        try await pause(0.02)
+        withAnimation(.easeIn(duration: 0.3).speed(motionSpeed)) {
+            for flight in flights {
+                updateFlyingCard(flight.id) {
+                    $0.center = pile.center
+                    $0.angle = .zero
+                    $0.height = pile.height
+                    $0.opacity = 0.2
+                }
+            }
+        }
+        try await pause(0.3)
+
+        let flightIDs = Set(flights.map(\.id))
+        commit(pending) {
+            flyingCards.removeAll { flightIDs.contains($0.id) }
+            hiddenTrickSeats = []
         }
     }
 

@@ -18,13 +18,14 @@ struct SpadesScoreBoardView: View {
     }
 
     let lanes: [Lane]
+    let onAnchor: (SpadesFrameSlot, CribbageCardAnchor) -> Void
 
     @ScaledMetric(relativeTo: .caption) private var laneHeight: CGFloat = 20
 
     var body: some View {
         VStack(spacing: 5) {
             ForEach(lanes) { lane in
-                SpadesScoreLane(lane: lane, height: min(laneHeight, 30))
+                SpadesScoreLane(lane: lane, height: min(laneHeight, 30), onAnchor: onAnchor)
             }
         }
         .padding(.horizontal, 12)
@@ -50,6 +51,7 @@ struct SpadesScoreBoardView: View {
 private struct SpadesScoreLane: View {
     let lane: SpadesScoreBoardView.Lane
     let height: CGFloat
+    let onAnchor: (SpadesFrameSlot, CribbageCardAnchor) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
@@ -64,6 +66,7 @@ private struct SpadesScoreLane: View {
             Image(systemName: glyph)
                 .font(.system(size: height * 0.5, weight: .bold))
                 .foregroundStyle(color)
+                .reportsCribbageAnchor(height: height * 0.7) { onAnchor(.teamLane(relativeTeam: lane.id), $0) }
             Text(verbatim: lane.label)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

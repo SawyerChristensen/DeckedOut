@@ -15,6 +15,9 @@ struct SpadesTrickView: View {
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
 
     let cardHeight: CGFloat
+    var hiddenSeats: Set<Int> = []  // cards in flight to the winner's pile
+    var winningSeat: Int? = nil     // glows just before the sweep
+    let onAnchor: (SpadesFrameSlot, CribbageCardAnchor) -> Void
 
     private var cardWidth: CGFloat { cardHeight * 0.7 }
     private var table: SpadesTable { game.displayTable }
@@ -47,6 +50,7 @@ struct SpadesTrickView: View {
         let seat = (game.viewerSeat + relative) % 4
         let card = table.currentTrick.indices.contains(seat) ? table.currentTrick[seat] : nil
         let isLeader = card != nil && seat == table.trickLeader
+        let isWinning = card != nil && seat == winningSeat
         let position = offset(forRelative: relative)
 
         return ZStack {
@@ -56,13 +60,15 @@ struct SpadesTrickView: View {
             if let card {
                 CardView(frontImage: card.imageName, cardHeight: cardHeight)
                     .frame(width: cardWidth, height: cardHeight)
-                    .shadow(color: isLeader ? .white.opacity(0.55) : .black.opacity(0.3), radius: isLeader ? 8 : 5) //the lead is marked
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    .shadow(color: isWinning ? Color.winYellow : (isLeader ? .white.opacity(0.55) : .black.opacity(0.3)), radius: isWinning ? 12 : (isLeader ? 8 : 5)) //the lead is marked
+                    .opacity(hiddenSeats.contains(seat) ? 0 : 1)
+                    .transition(.identity) //the flying card is already on this spot when it lands
             }
         }
+        .reportsCribbageAnchor(offset: position, height: cardHeight) { onAnchor(.trickSlot(seat: seat), $0) }
         .offset(position)
         .zIndex(relative == 0 || relative == 3 ? 1 : 0) //the bottom and right cards lie on top where they overlap
-        .animation(.spring(response: 0.35, dampingFraction: 0.75).speed(motionSpeed), value: card?.id)
+        .animation(.easeInOut(duration: 0.2).speed(motionSpeed), value: isWinning)
     }
 
     /// Spades can't be led until one has been played: lit once they're "broken".

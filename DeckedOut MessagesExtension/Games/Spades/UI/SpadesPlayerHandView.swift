@@ -17,6 +17,8 @@ struct SpadesPlayerHandView: View {
     let cardHeight: CGFloat
     let availableWidth: CGFloat
     let dimmedCardIDs: Set<Int>  // can't be played to this trick
+    let hiddenCardIDs: Set<Int>  // in flight
+    let onAnchor: (Int, CribbageCardAnchor) -> Void
     let onTap: (Card) -> Void
 
     static let lift: CGFloat = 12 // headroom inside the frame for the fan's arc
@@ -43,7 +45,9 @@ struct SpadesPlayerHandView: View {
                     .shadow(color: .black.opacity(0.25), radius: 5)
                     .rotationEffect(angle)
                     .offset(y: yOffset)
+                    .opacity(hiddenCardIDs.contains(card.id) ? 0 : 1)
                     .frame(width: cardWidth, height: cardHeight + Self.lift, alignment: .bottom)
+                    .reportsCribbageAnchor(offset: CGSize(width: 0, height: Self.lift / 2 + yOffset), angle: angle, height: cardHeight) { onAnchor(card.id, $0) }
                     .contentShape(Rectangle())
                     .onTapGesture { onTap(card) }
                     .modifier(CribbageDealEntrance(index: index))
