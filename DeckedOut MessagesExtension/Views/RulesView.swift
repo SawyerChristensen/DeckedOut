@@ -123,7 +123,8 @@ struct RulesView: View {
         case .golf:     return "Golf Rules"
         case .cribbage: return "Cribbage Rules"
         case .spades:   return "Spades Rules"
-        case .unknown, .hearts: return "Rules" //Hearts gets its own title and pages in H7
+        case .hearts:   return "Hearts Rules"
+        case .unknown:  return "Rules"
         }
     }
     
@@ -190,7 +191,15 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "Make your bid for 10 points per trick bid, plus 1 for every extra trick. Miss your bid and lose 10 points per trick bid. Making Nil is worth 100 points; breaking it costs 100. First team to 500 wins!")
             ]
 
-        case .unknown, .hearts:
+        case .hearts:
+            return [
+                (.custom("colored.square.stack.3d.up"), "The Deal", "Each of the 4 players is dealt 13 cards. Everyone plays for themselves — the goal is to take as few points as possible."),
+                (.system("arrow.left.arrow.right"), "Passing", "Pick 3 cards to pass to another player. You pass left, then right, then across, and then hold and keep your hand."),
+                (.system("suit.heart.fill"), "The Play", "The 2 of clubs leads. Follow the suit led if you can; the highest card of that suit wins the trick. Hearts can't be led until one has been played."),
+                (.system("crown.fill"), "How to Win", "Every heart is 1 point and the Queen of Spades is 13. Take all of them and you 'shoot the moon': you score 0 and everyone else gets 26. When someone reaches 100, the lowest score wins!")
+            ]
+
+        case .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]

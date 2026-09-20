@@ -16,7 +16,7 @@ Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done an
 - [ ] Decide which additional Crazy 8s variants (if any) to add, and name them. Until then there is nothing for an agent to build.
 
 ## Hearts
-- [ ] Replace the placeholder Hearts menu art, title text, and transcript template (`heartsArt`, `heartsTitleText`, `HeartsDefault`) with final artwork once they exist (H7 lands English-only placeholders).
+- [ ] Replace the placeholder Hearts menu art, title text, and transcript template (`heartsArt`, `heartsTitleText`, `HeartsDefault`) with final artwork once they exist (H7 landed English-only placeholders: a red heart glyph and plain serif title). Also add zh/ko/ru title-text variants like Cribbage's.
 - [ ] Create the `deckedout.first_win.hearts` (10 pts) achievement in App Store Connect and `GameCenterResources.gamekit`; H4a added the code side, and it does nothing until the achievement exists (Game Center is unsupported in iMessage for now, so low priority).
 - [ ] Decide the game length: Hearts to 100 is ~5–10 hands and roughly 200–450 iMessage messages; 50 is the common short game and just changes one constant. Default stays 100 until you say otherwise.
 - [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for H9's full 4-player play-through.
