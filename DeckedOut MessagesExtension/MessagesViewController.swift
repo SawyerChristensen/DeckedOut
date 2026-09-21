@@ -536,6 +536,10 @@ class MessagesViewController: MSMessagesAppViewController {
             if self.children.first is UIHostingController<EuchreRootView> { return }
             gameViewController = UIHostingController(rootView: EuchreRootView(game: euchreManager))
 
+        } else if let idiotManager = engine as? IdiotManager {
+            if self.children.first is UIHostingController<IdiotRootView> { return }
+            gameViewController = UIHostingController(rootView: IdiotRootView(game: idiotManager))
+
         } else {
             return
         }

@@ -257,7 +257,7 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
         SoundManager.instance.playGameEnd(didWin: didWin)
         if didWin, let sessionID {
             WinTracker.shared.recordWinOnce(for: "Idiot", sessionID: sessionID)
-            //the Game Center reportWin waits for I4a's achievement case
+            GameCenterManager.shared.reportWin(firstWin: .firstWinIdiot)
         }
     }
 
