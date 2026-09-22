@@ -8,7 +8,6 @@
 import UIKit
 import Messages
 import SwiftUI
-import AVFoundation //for audio
 
 class MessagesViewController: MSMessagesAppViewController {
     
@@ -51,16 +50,9 @@ class MessagesViewController: MSMessagesAppViewController {
     
     private func setupFeedbackSystems() {
         _ = HapticManager.instance //init Haptic engine on main thread (required)
-        
-        do { //setup audio session
-            try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default) //.ambient allows mixing with background music and respects silent switch
-            try AVAudioSession.sharedInstance().setActive(true)
-        } catch {
-            //print("Could not set up audio session: \(error)")
-        }
-        
+
         Task { @MainActor in //init audio just off the synchronous launch path, but on the main thread
-            _ = SoundManager.instance //AVAudioPlayer isn't thread-safe: create/prepare all players on main so SFX playback can't disrupt the background-music player's audio session
+            _ = SoundManager.instance //starts the audio engine (session, decoding every effect) on its own queue, so the first sound plays instantly
         }
 
         /*Task.detached(priority: .utility) { //authenticate Game Center on background thread
