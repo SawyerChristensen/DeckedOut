@@ -102,7 +102,8 @@ struct IdiotGameView: View {
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            Spacer(minLength: 0) // I5c puts the mode bar (swap hint + Ready, Play/Pick up buttons) here
+            IdiotModeBarView()
+                .transition(.opacity)
             if game.phase == .animationPhase {
                 skipButton
                     .transition(.opacity)
@@ -127,7 +128,11 @@ struct IdiotGameView: View {
                     cardHeight: stackCardHeight,
                     activeZone: game.viewerZone,
                     revealFaceDown: game.displayIsGameOver,
-                    onAnchor: recordAnchor
+                    selectedFaceUpIDs: selectedFaceUpCardIDs,
+                    dimmedFaceUpIDs: dimmedFaceUpCardIDs,
+                    onAnchor: recordAnchor,
+                    onTapFaceUp: { game.tap($0, zone: .faceUp) },
+                    onTapFaceDown: { game.playBlind(index: $0) }
                 )
                 IdiotPlayerHandView(
                     cards: game.displayedPlayerHand,
@@ -179,6 +184,16 @@ struct IdiotGameView: View {
         if game.phase == .swapPhase, let pending = game.pendingSwapHand { return [pending.id] }
         if game.phase == .playPhase, game.viewerZone == .hand { return Set(game.selectedCards.map(\.id)) }
         return []
+    }
+
+    private var dimmedFaceUpCardIDs: Set<Int> {
+        guard let seat = game.mySeat, game.phase == .playPhase, game.viewerZone == .faceUp else { return [] }
+        return Set(game.displayTable.faceUp[seat].map(\.id)).subtracting(game.legalCardIDs)
+    }
+
+    private var selectedFaceUpCardIDs: Set<Int> {
+        guard game.phase == .playPhase, game.viewerZone == .faceUp else { return [] }
+        return Set(game.selectedCards.map(\.id))
     }
 
     // MARK: - Overlays
