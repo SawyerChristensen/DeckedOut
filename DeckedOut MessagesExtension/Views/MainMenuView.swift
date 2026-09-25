@@ -51,7 +51,8 @@ struct MainMenuView: View {
         MenuGame(type: .cribbage, title: "Cribbage"),
         MenuGame(type: .spades, title: "Spades"),
         MenuGame(type: .hearts, title: "Hearts"),
-        MenuGame(type: .euchre, title: "Euchre")
+        MenuGame(type: .euchre, title: "Euchre"),
+        MenuGame(type: .idiot, title: "Idiot")
     ]
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
@@ -177,6 +178,8 @@ struct MainMenuView: View {
                 heartsSubmenuView
             case .euchre:
                 euchreSubmenuView
+            case .idiot:
+                idiotSubmenuView
             default:
                 EmptyView()
             }
@@ -1412,6 +1415,14 @@ struct MainMenuView: View {
     }
 
 
+    // MARK: - Idiot Submenu
+    // Same upright deck stack as Cribbage, Spades, Hearts and Euchre: the seat count comes from
+    // the chat, not a hand-size picker, so there's nothing to pick.
+    private var idiotSubmenuView: some View {
+        cribbageSubmenuView
+    }
+
+
     // MARK: - Golf Submenu
     private var golfSubmenuView: some View {
         ZStack {
@@ -1614,7 +1625,7 @@ struct MainMenuView: View {
             .scaleEffect(isBubblePulsating ? 1.05 : 1.0)
             .onChange(of: cardsAnimatedAway) { _, newValue in
                 if newValue == 7 {
-                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades || activeSubmenu == .hearts || activeSubmenu == .euchre) {
+                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades || activeSubmenu == .hearts || activeSubmenu == .euchre || activeSubmenu == .idiot) {
                         withAnimation(.easeInOut(duration: 0.8).speed(motionSpeed).repeatForever(autoreverses: true)) {
                             isBubblePulsating = true
                         }

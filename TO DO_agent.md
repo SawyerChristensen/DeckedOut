@@ -291,13 +291,15 @@ Notes:
     - Harness now also compiles `IdiotGameState.swift` with `tests/Shims.swift` and runs `tests/Payload.swift` (size at 2-5 seats for a full swap turn and a play chain, round trips, tolerant decoding).
     - MVC sites done: `GameType.idiot`, `createGame`, win/turn/join captions, `loadGameStateToMemory`, plus `MainMenuView` title/art names and `RulesView` placeholders. `decideTranscriptView` `.idiot` is an error-text placeholder until I6. Win caption is Hearts' "I won/You won in Idiot!" (the sender is always the second-to-last player out, never the Idiot); I4a still decides whether the Idiot's side needs its own caption. `reportWin(firstWin: .firstWinIdiot)` waits for I4a's achievement case; `presentGameView` is I4a.
     - Still open for I4a: `WinTracker.totalWins` "Idiot", `Achievement.firstWinIdiot`, `DeckInviteChantGame.idiot`, `IdiotDefault` image (the new captions reference it; a missing image just yields nil).
-- [ ] I4: App integration per SPEC §4 — compiling placeholder views with final init signatures
+- [x] I4: App integration per SPEC §4 — compiling placeholder views with final init signatures
   - [x] I4a: Non-menu sites — `presentGameView` branch, `IdiotRootView`/`IdiotGameView` placeholders, `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinIdiot` + sync + `reportWin`, `DeckInviteChantGame.idiot`, placeholder `IdiotDefault` transcript image; decide the Idiot's game-over caption (SPEC §4.5)
     - Notes:
       - `IdiotDefault.png` is a generated placeholder (four cards showing the reset 2 and burn 10 on felt, 1080×720, PIL over the Euchre image). Chant default `["IDIOT"]` (5 wide); English has `[" IDI", "OT!!"]`; da/tr (4,4 leads) and the non-Latin locales still use the default until I6/I8 size them.
       - Game-over caption decision (SPEC §4.5): no "I lost" caption is needed. The seat that goes out second to last sends the game-over message, so the sender is never the Idiot; the existing "I won/You won in Idiot!" captions stand.
       - `reportWin(firstWin: .firstWinIdiot)` is wired in `IdiotManager.revealGameEndIfNeeded`; the achievement doesn't exist in App Store Connect / `GameCenterResources.gamekit` yet (HUMAN), so it's a no-op. `MainMenuView` still has no `.idiot` sites until I4b.
-  - [ ] I4b: Menu sites in `MainMenuView` (`availableGames`, submenu case, pulse/send-reminder gates)
+  - [x] I4b: Menu sites in `MainMenuView` (`availableGames`, submenu case, pulse/send-reminder gates)
+    - Notes:
+      - Added `MenuGame(type: .idiot, title: "Idiot")` to `availableGames`, an `idiotSubmenuView` (reuses `cribbageSubmenuView`, per SPEC §7.1 — no hand-size picker, seat count comes from the chat), the `.idiot` case in the top-level submenu switch, and `.idiot` in the `cardsAnimatedAway` pulse gate. `titleTextName`/`artName` already had `.idiot` cases from I4a; grepping every `.euchre`/`.spades`/`.hearts` site in `MainMenuView.swift` confirmed no other site needed it. Menu card shows no art yet (I7's `idiotArt`/`idiotTitleText`). Build-checked only (no simulator UI pass — that's I9, blocked on the iMessage-send blocker).
 - [ ] I5: Game UI (`Games/Idiot/UI/`) per SPEC §5 — split into ordered subtasks:
   - [ ] I5a: Component views (`IdiotViewComponents`, `IdiotText`, `IdiotStacksView`, `IdiotTableView` stock+pile, `IdiotOpponentsView` for 1-4 opponents, `IdiotPlayerHandView` play mode)
   - [ ] I5b: `IdiotGameView` layout wiring those views, rules/skip buttons, waiting/update/win overlays, dwell-only step driver
