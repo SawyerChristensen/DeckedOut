@@ -7,13 +7,402 @@
 
 import SwiftUI
 
-/// Placeholder until I5 builds the table: it only has to compile with the final init signature.
 struct IdiotGameView: View {
     @EnvironmentObject var game: IdiotManager
+    @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
+    @ScaledMetric(relativeTo: .largeTitle) var buttonSize: CGFloat = 36
+    private var iconSize: CGFloat { showButtonShapes ? buttonSize * 0.7 : buttonSize }
 
+    @State private var viewSize: CGSize = .zero
+
+    // The step driver (SPEC §5.3)
+    @State private var stepTask: Task<Void, Never>? = nil
+    @State private var driverToken: Int = 0
+
+    // Transient table state, driven by the steps. I5d fills `anchors` into flights and burn/reset effects; until then the driver only dwells.
+    @State private var anchors: [IdiotFrameSlot: CribbageCardAnchor] = [:]
+
+    // Interaction
+    @State private var showRules: Bool = false
+    @State private var handShadowRadius: CGFloat = 5
+
+    // MARK: - Main Body
     var body: some View {
-        Text("Idiot")
-            .font(.system(.largeTitle, design: .serif, weight: .semibold))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        GeometryReader { proxy in
+            let scale = layoutScale(for: proxy.size.height)
+            let width = min(proxy.size.width, 520)
+
+            ZStack {
+                VStack(spacing: 0) {
+                    IdiotOpponentsView(width: width, scale: scale, hiddenFromEnd: [:], onAnchor: recordAnchor)
+                        .allowsHitTesting(false)
+                        .padding(.top, 8)
+                        .zIndex(2)
+                    Spacer(minLength: 4)
+                    IdiotTableView(cardHeight: 84 * scale, onAnchor: recordAnchor)
+                        .zIndex(1)
+                    Spacer(minLength: 4)
+                    utilityButtonSection
+                        .padding(.horizontal, showButtonShapes ? 8 : 24)
+                    playerZone(scale: scale, width: width)
+                        .padding(.bottom, 12)
+                }
+                .frame(width: width)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .coordinateSpace(.named(CribbageSpace.name))
+            .onAppear { viewSize = proxy.size }
+            .onChange(of: proxy.size) { _, newSize in viewSize = newSize }
+        }
+        .background(FeltBackgroundView(inGame: true))
+        .overlay { statusOverlay }
+        .accessibilityHidden(showRules)
+        .overlay {
+            if showRules {
+                RulesView(gameType: .idiot, isExpanded: true, onDismiss: { showRules = false })
+                    .frame(maxWidth: UIScreen.main.bounds.width)
+                    .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
+            }
+        }
+        .task { //triggers the first time the view is presented
+            if !game.hasPerformedInitialLoad && !game.pendingSteps.isEmpty {
+                do { try await Task.sleep(nanoseconds: 500_000_000) } catch { return } // 0.5s
+            }
+            if stepTask == nil { launchStepDriver() }
+        }
+        .onChange(of: game.stepsResetGeneration) { _, _ in
+            restartStepDriver() //the queue was replaced, skipped or reset: whatever is on screen is stale
+        }
+        .onChange(of: game.stepsGeneration) { _, _ in
+            if stepTask == nil { launchStepDriver() } //steps were appended: a running driver simply keeps going
+        }
+        .onDisappear {
+            stepTask?.cancel()
+            stepTask = nil
+        }
+    }
+
+    /// Everything fits the expanded extension on the smallest phones: shrink the table below its design height, never grow it.
+    /// A 5-seat game needs a second opponent row, so its design height is taller than 2-4 seats'.
+    private func layoutScale(for height: CGFloat) -> CGFloat {
+        let opponentRows = game.opponentSeats.count <= 3 ? 1 : 2
+        let plateHeight: CGFloat = 190 // fan + name row + scaled 3+3 stack, from IdiotOpponentsView's own sizing
+        let opponents = plateHeight * CGFloat(opponentRows) + (opponentRows > 1 ? 10 : 0)
+        let table: CGFloat = 84 + 4 + 18 // stock/pile card height, plus the requirement label
+        let utilityRow: CGFloat = 48
+        let stacks: CGFloat = 90 * 1.24 // the viewer's own 3+3 stack
+        let hand: CGFloat = 130 + IdiotPlayerHandView.lift + 24
+        let designHeight = opponents + table + utilityRow + stacks + hand + 40
+        return min(1, max(0.7, height / designHeight))
+    }
+
+    // MARK: - View Sections
+    private var utilityButtonSection: some View {
+        HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
+            rulesButton
+            Spacer(minLength: 0) // I5c puts the mode bar (swap hint + Ready, Play/Pick up buttons) here
+            if game.phase == .animationPhase {
+                skipButton
+                    .transition(.opacity)
+            }
+        }
+        .frame(height: max(44, iconSize + (showButtonShapes ? 20 : 4)))
+        .animation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed), value: game.phase)
+    }
+
+    @ViewBuilder
+    private func playerZone(scale: CGFloat, width: CGFloat) -> some View {
+        let stackCardHeight = 90 * scale
+        let handCardHeight = 130 * scale
+        VStack(spacing: 6) {
+            if let seat = game.mySeat {
+                IdiotStacksView(
+                    isViewer: true,
+                    seat: seat,
+                    faceDown: game.displayTable.faceDown[seat],
+                    faceUp: game.displayTable.faceUp[seat],
+                    backName: game.cardBack(forSeat: seat),
+                    cardHeight: stackCardHeight,
+                    activeZone: game.viewerZone,
+                    revealFaceDown: game.displayIsGameOver,
+                    onAnchor: recordAnchor
+                )
+                IdiotPlayerHandView(
+                    cards: game.displayedPlayerHand,
+                    cardHeight: handCardHeight,
+                    availableWidth: width - 32,
+                    dimmedCardIDs: dimmedCardIDs,
+                    hiddenCardIDs: [],
+                    selectedCardIDs: selectedHandCardIDs,
+                    onAnchor: { cardID, anchor in anchors[.playerCard(cardID)] = anchor },
+                    onTap: { game.tap($0, zone: .hand) }
+                )
+            } else { //a watcher sits "in" seat 0, whose hand and blind cards stay face down
+                IdiotStacksView(
+                    isViewer: false,
+                    seat: game.viewerSeat,
+                    faceDown: game.displayTable.faceDown[game.viewerSeat],
+                    faceUp: game.displayTable.faceUp[game.viewerSeat],
+                    backName: game.cardBack(forSeat: game.viewerSeat),
+                    cardHeight: stackCardHeight,
+                    revealFaceDown: game.displayIsGameOver
+                )
+                IdiotFaceDownFan(
+                    cards: game.displayTable.hands[game.viewerSeat],
+                    backName: game.cardBack(forSeat: game.viewerSeat),
+                    sizeScale: 0.6 * scale,
+                    availableWidth: width - 32
+                )
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .shadow(color: game.displayPlayerHasWon ? Color.winYellow : .clear, radius: handShadowRadius)
+        .onAppear {
+            if game.displayPlayerHasWon {
+                withAnimation(.linear(duration: 1).speed(motionSpeed)) { handShadowRadius = 15 }
+            }
+        }
+        .onChange(of: game.displayPlayerHasWon) { _, hasWon in
+            withAnimation(.linear(duration: 0.33).speed(motionSpeed)) { handShadowRadius = hasWon ? 15 : 5 }
+        }
+        .zIndex(1)
+    }
+
+    private var dimmedCardIDs: Set<Int> {
+        guard game.phase == .playPhase, game.viewerZone == .hand else { return [] }
+        return Set(game.displayedPlayerHand.map(\.id)).subtracting(game.legalCardIDs)
+    }
+
+    private var selectedHandCardIDs: Set<Int> {
+        if game.phase == .swapPhase, let pending = game.pendingSwapHand { return [pending.id] }
+        if game.phase == .playPhase, game.viewerZone == .hand { return Set(game.selectedCards.map(\.id)) }
+        return []
+    }
+
+    // MARK: - Overlays
+    @ViewBuilder
+    private var statusOverlay: some View {
+        if game.requiresUpdate {
+            updateNotice
+                .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
+        } else if game.phase == .idlePhase && !isFinishedGameForWatcher {
+            WaitingOverlayView(
+                joinedCount: game.waitingForPlayers ? game.seats.filter { $0 != IdiotManager.unclaimedSeat }.count : nil,
+                totalCount: game.waitingForPlayers ? game.seats.count : nil,
+                is1v1: false,
+                verticalOffset: max(0, viewSize.height / 2 - 110) // over the hand, not the table
+            )
+            .allowsHitTesting(false)
+            .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
+        } else if game.phase == .gameEndPhase {
+            WinScreenView(playerHasWon: game.displayPlayerHasWon, winMessage: winMessage)
+                .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
+        }
+    }
+
+    private var isFinishedGameForWatcher: Bool {
+        game.mySeat == nil && game.pendingSteps.isEmpty && game.displayTable.phase == .gameOver
+    }
+
+    private var updateNotice: some View {
+        ZStack {
+            Color.black
+                .opacity(0.3)
+                .ignoresSafeArea()
+            Text("Update the app to keep playing", comment: "Idiot notice when a game message came from a newer version of the app")
+                .font(.headline)
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 25)
+                .padding(.vertical, 15)
+                .background(
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color(white: 0.15))
+                        .opacity(0.8)
+                )
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// Simple win/loss framing for now; I5e replaces this with the full placings variant built from `finishOrder`.
+    private var winMessage: String {
+        if game.displayOpponentHasWon { // the viewer is the Idiot
+            return String(localized: "You're the Idiot!", comment: "Idiot win screen message when the local player finished last and is the Idiot")
+        }
+        return String(localized: "You made it out!", comment: "Idiot win screen message when the local player isn't the Idiot; I5e adds their finishing place")
+    }
+
+    // MARK: - Utility Buttons
+    private var rulesButton: some View {
+        Button(action: {
+            let impact = UIImpactFeedbackGenerator(style: .light)
+            impact.impactOccurred()
+            withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
+                showRules = true
+            }
+        }) {
+            HStack {
+                Image(systemName: "text.book.closed")
+                    .font(.system(size: iconSize))
+                    .frame(width: iconSize, height: iconSize, alignment: .center)
+
+                if showButtonShapes {
+                    Text("Rules")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
+            .padding(showButtonShapes ? EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10) : EdgeInsets())
+            .background(
+                Group {
+                    if showButtonShapes {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    }
+                }
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
+        .accessibilityInputLabels([
+            Text("Rules", comment: "Voice Control input label"),
+            Text("the rules", comment: "Voice Control input label"),
+            Text("Game rules", comment: "Voice Control input label"),
+            Text("Show rules", comment: "Voice Control input label"),
+            Text("Show game rules", comment: "Voice Control input label")
+        ])
+    }
+
+    private var skipButton: some View {
+        Button(action: {
+            let impact = UIImpactFeedbackGenerator(style: .light)
+            impact.impactOccurred()
+            skipAnimations()
+        }) {
+            HStack {
+                Image(systemName: "forward.fill")
+                    .font(.system(size: iconSize * 0.7))
+                    .frame(width: iconSize, height: iconSize, alignment: .center)
+
+                if showButtonShapes {
+                    Text("Skip")
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
+            .padding(showButtonShapes ? EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10) : EdgeInsets())
+            .background(
+                Group {
+                    if showButtonShapes {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    }
+                }
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Skip", comment: "Idiot Voice Control label for skipping the animations"))
+        .accessibilityHint(Text("Skips to the end of the animations.", comment: "Idiot VoiceOver hint for the skip button"))
+    }
+
+    private func skipAnimations() {
+        stepTask?.cancel()
+        stepTask = nil
+        game.skipPendingSteps() //bumps the reset generation, which restarts the driver
+    }
+
+    // MARK: - Step Driver
+    private func launchStepDriver() {
+        driverToken += 1
+        let token = driverToken
+        stepTask = Task { @MainActor in
+            await runSteps()
+            if token == driverToken { stepTask = nil }
+        }
+    }
+
+    private func restartStepDriver() {
+        stepTask?.cancel()
+        stepTask = nil
+        launchStepDriver()
+    }
+
+    @MainActor
+    private func runSteps() async {
+        while let pending = game.pendingSteps.first {
+            do {
+                try await animate(pending)
+            } catch {
+                return //cancelled mid-step: exit without committing
+            }
+            if game.pendingSteps.first?.id == pending.id { return } //the step was never committed (its queue was replaced); a restart takes over
+        }
+        game.hasPerformedInitialLoad = true
+        game.revealGameEndIfNeeded()
+    }
+
+    /// Dwell-only for now (I5d adds the flights and burn/reset effects): commit the moment the change becomes
+    /// visible, then dwell per SPEC §5's table. Every wait is scaled by motionSpeed.
+    @MainActor
+    private func animate(_ pending: IdiotManager.PendingStep) async throws {
+        switch pending.step.event {
+        case .swapped:
+            commit(pending)
+            try await pause(0.4)
+        case .ready:
+            commit(pending)
+            try await pause(0.2)
+        case .playBegan:
+            commit(pending)
+            try await pause(0.3)
+        case .played:
+            commit(pending)
+            try await pause(0.5)
+        case .blindFlipped:
+            commit(pending)
+            try await pause(0.7)
+        case .drew:
+            commit(pending)
+            try await pause(0.4)
+        case .reset:
+            commit(pending)
+            try await pause(0.4)
+        case .burned:
+            commit(pending)
+            try await pause(0.7)
+        case .pickedUp:
+            commit(pending)
+            try await pause(0.7)
+        case .finished:
+            commit(pending)
+            try await pause(0.6)
+        case .gameOver:
+            game.commitStep(id: pending.id)
+            try await pause(0.2)
+        }
+    }
+
+    private func commit(_ pending: IdiotManager.PendingStep) {
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed)) {
+            game.commitStep(id: pending.id)
+        }
+    }
+
+    private func recordAnchor(_ slot: IdiotFrameSlot, _ anchor: CribbageCardAnchor) {
+        anchors[slot] = anchor
+    }
+
+    /// Always `try await`: a cancelled driver must never fall through to a commit.
+    @MainActor
+    private func pause(_ seconds: Double) async throws {
+        try await Task.sleep(nanoseconds: UInt64(seconds / motionSpeed * 1_000_000_000))
     }
 }
