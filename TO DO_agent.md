@@ -321,7 +321,17 @@ Notes:
       - New unextracted strings for I8 (beyond §8's list): `Ready`, `Ends your swap turn.`, `Play %lld cards`, `Plays the raised cards.`, `Pick up`, `Tap a face-down card` (already listed), `Waiting for %@…` (already listed).
       - `xcodebuild` Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`, green with zero warnings (one unrelated toolchain notice, "Metadata extraction skipped, no AppIntents.framework dependency found", present on every build of this target regardless of code changes). Not seen on a simulator — no in-game state is reachable without the iMessage-send blocker (I9).
       - `DeckedOut MessagesExtension/Themes/StoreManager.swift` still has the same uncommitted stray WIP noted at I5b (a `consumableHandler` signature rework, unrelated to Idiot, no caller in this codebase). Left uncommitted and untouched again this run; still needs a future run to investigate and either finish/commit or discard.
-  - [ ] I5d: Step animations: `.played`/`.drew` flights, `.reset`/`.burned` effects, `.blindFlipped`, `.pickedUp` sweep, `.finished` place badge
+  - [ ] I5d: Step animations — split into ordered subtasks:
+    - [x] I5d-1: `.played` flights (hand/face-up → pile, fanned slightly for multi-card plays)
+      - Notes:
+        - `IdiotGameView.swift`: added the Euchre-style flight-layer state (`flyingCards`, `transientID`, `hiddenPlayerCardIDs`, `hiddenPlayerFaceUpIDs`, `hiddenSeatCards`, `hiddenSeatFaceUpIDs`), `flyingCardLayer`, `newFlyingCard`/`updateFlyingCard`, `launchAnchor(for:seat:zone:)`, and `flyToPile(_:from:zone:pending:)` (handles 1-4 same-rank cards at once, spread ±6pt/±6° around the pile anchor); `restartStepDriver` now clears it via `clearTransientState()`. `commit` gained Euchre's `alongside changes:` closure.
+        - `IdiotOpponentsView`/`IdiotGameView.playerZone` now thread `hiddenFaceUpIDs`/`hiddenFromEnd`/`hiddenCardIDs` into `IdiotStacksView`/`IdiotPlayerHandView` (those views already accepted the params, unwired until now).
+        - Opponent hand-fan launch anchors for a multi-card play use `handCount - cards.count + index` (distinct trailing slots) rather than Euchre's single `count - 1` slot, since Idiot can play up to 4 cards from one zone at once.
+        - `IdiotTableView`'s `hidesPileTop` param is still unused — it's for `.reset`/`.burned`/`.pickedUp` (I5d-3/I5d-4), not `.played`.
+        - Real `xcodebuild` (Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`) is green with zero warnings. Not seen on a simulator (iMessage-send blocker, I9).
+    - [ ] I5d-2: `.drew` flights (stock → hand, 1-3 cards) and `.pickedUp` sweep (pile → hand)
+    - [ ] I5d-3: `.blindFlipped` (flip face-down slot in place, then fly to pile if legal or trigger the pickup sweep if not, with a red flash) and `.reset`/`.burned` pile effects
+    - [ ] I5d-4: `.finished` place badge on a seat's plate
   - [ ] I5e: Win screen with the Idiot/placing variants (`finishOrder`)
 - [ ] I6: Transcripts + invite chant (`Games/Idiot/TranscriptViews/`; `decideTranscriptView` `.idiot` branch)
 - [ ] I7: Menu card/submenu + rules pages per SPEC §7 — placeholder `idiotArt`/`idiotTitleText` imagesets, `RulesView` `.idiot` title and 4 pages

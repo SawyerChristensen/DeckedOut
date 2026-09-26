@@ -21,8 +21,15 @@ struct IdiotGameView: View {
     @State private var stepTask: Task<Void, Never>? = nil
     @State private var driverToken: Int = 0
 
-    // Transient table state, driven by the steps. I5d fills `anchors` into flights and burn/reset effects; until then the driver only dwells.
+    // Card flights (SPEC §5.3): anchors are measured in `CribbageSpace`, the overlay layer draws in the same space.
+    // I5d-2/3 add the drawn-card, pickup, blind-flip and burn/reset effects; until then those still just dwell.
     @State private var anchors: [IdiotFrameSlot: CribbageCardAnchor] = [:]
+    @State private var flyingCards: [IdiotFlyingCard] = []
+    @State private var transientID: Int = 0
+    @State private var hiddenPlayerCardIDs: Set<Int> = []       // viewer's hand cards in flight
+    @State private var hiddenPlayerFaceUpIDs: Set<Int> = []     // viewer's face-up cards in flight
+    @State private var hiddenSeatCards: [Int: Int] = [:]        // opponent seat → hand-fan cards in flight, from the end
+    @State private var hiddenSeatFaceUpIDs: [Int: Set<Int>] = [:] // opponent seat → face-up card ids in flight
 
     // Interaction
     @State private var showRules: Bool = false
@@ -36,7 +43,7 @@ struct IdiotGameView: View {
 
             ZStack {
                 VStack(spacing: 0) {
-                    IdiotOpponentsView(width: width, scale: scale, hiddenFromEnd: [:], onAnchor: recordAnchor)
+                    IdiotOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, hiddenFaceUpIDs: hiddenSeatFaceUpIDs, onAnchor: recordAnchor)
                         .allowsHitTesting(false)
                         .padding(.top, 8)
                         .zIndex(2)
@@ -51,6 +58,8 @@ struct IdiotGameView: View {
                 }
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                flyingCardLayer
             }
             .coordinateSpace(.named(CribbageSpace.name))
             .onAppear { viewSize = proxy.size }
@@ -130,6 +139,7 @@ struct IdiotGameView: View {
                     revealFaceDown: game.displayIsGameOver,
                     selectedFaceUpIDs: selectedFaceUpCardIDs,
                     dimmedFaceUpIDs: dimmedFaceUpCardIDs,
+                    hiddenFaceUpIDs: hiddenPlayerFaceUpIDs,
                     onAnchor: recordAnchor,
                     onTapFaceUp: { game.tap($0, zone: .faceUp) },
                     onTapFaceDown: { game.playBlind(index: $0) }
@@ -139,7 +149,7 @@ struct IdiotGameView: View {
                     cardHeight: handCardHeight,
                     availableWidth: width - 32,
                     dimmedCardIDs: dimmedCardIDs,
-                    hiddenCardIDs: [],
+                    hiddenCardIDs: hiddenPlayerCardIDs,
                     selectedCardIDs: selectedHandCardIDs,
                     onAnchor: { cardID, anchor in anchors[.playerCard(cardID)] = anchor },
                     onTap: { game.tap($0, zone: .hand) }
@@ -173,6 +183,24 @@ struct IdiotGameView: View {
             withAnimation(.linear(duration: 0.33).speed(motionSpeed)) { handShadowRadius = hasWon ? 15 : 5 }
         }
         .zIndex(1)
+    }
+
+    private var flyingCardLayer: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(flyingCards) { flying in
+                CardView(frontImage: flying.card.imageName, backImageName: flying.backName, cardHeight: flying.height, rotation: flying.flip)
+                    .frame(width: flying.height * 0.7, height: flying.height)
+                    .rotationEffect(flying.angle)
+                    .shadow(color: .black.opacity(0.3), radius: 8)
+                    .opacity(flying.opacity)
+                    .position(flying.center)
+                    .transition(.identity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .zIndex(4)
     }
 
     private var dimmedCardIDs: Set<Int> {
@@ -347,7 +375,20 @@ struct IdiotGameView: View {
     private func restartStepDriver() {
         stepTask?.cancel()
         stepTask = nil
+        clearTransientState()
         launchStepDriver()
+    }
+
+    private func clearTransientState() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards = []
+            hiddenPlayerCardIDs = []
+            hiddenPlayerFaceUpIDs = []
+            hiddenSeatCards = [:]
+            hiddenSeatFaceUpIDs = [:]
+        }
     }
 
     @MainActor
@@ -378,9 +419,8 @@ struct IdiotGameView: View {
         case .playBegan:
             commit(pending)
             try await pause(0.3)
-        case .played:
-            commit(pending)
-            try await pause(0.5)
+        case .played(let seat, let cards, let zone):
+            try await flyToPile(cards, from: seat, zone: zone, pending: pending)
         case .blindFlipped:
             commit(pending)
             try await pause(0.7)
@@ -405,14 +445,106 @@ struct IdiotGameView: View {
         }
     }
 
-    private func commit(_ pending: IdiotManager.PendingStep) {
+    private func commit(_ pending: IdiotManager.PendingStep, alongside changes: () -> Void = {}) {
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed)) {
             game.commitStep(id: pending.id)
+            changes()
         }
     }
 
     private func recordAnchor(_ slot: IdiotFrameSlot, _ anchor: CribbageCardAnchor) {
         anchors[slot] = anchor
+    }
+
+    private func newFlyingCard(_ card: Card, backName: String?, from anchor: CribbageCardAnchor, faceUp: Bool) -> IdiotFlyingCard {
+        transientID += 1
+        return IdiotFlyingCard(id: transientID, card: card, backName: backName, center: anchor.center, angle: anchor.angle, height: anchor.height, flip: faceUp ? 0 : 180)
+    }
+
+    private func updateFlyingCard(_ id: Int, _ change: (inout IdiotFlyingCard) -> Void) {
+        guard let index = flyingCards.firstIndex(where: { $0.id == id }) else { return }
+        change(&flyingCards[index])
+    }
+
+    /// Where a seat's card takes off: the viewer's own card, or a slot near the end of a face-down fan / among the
+    /// face-up row (both zones stay in table order, so a slot found now is still valid a frame later).
+    private func launchAnchor(for card: Card, seat: Int, zone: IdiotZone) -> CribbageCardAnchor? {
+        if zone == .faceUp {
+            guard game.displayTable.faceUp.indices.contains(seat) else { return nil }
+            let index = game.displayTable.faceUp[seat].firstIndex(of: card) ?? 0
+            return seat == game.mySeat ? anchors[.playerUp(card.id)] : anchors[.opponentUp(seat: seat, index: index)]
+        }
+        if seat == game.mySeat { return anchors[.playerCard(card.id)] }
+        let count = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
+        return anchors[.opponentSlot(seat: seat, index: max(count - 1, 0))]
+    }
+
+    /// One or more same-rank cards leave the acting seat's hand or face-up row for the pile, fanned slightly, then land as the committed step.
+    private func flyToPile(_ cards: [Card], from seat: Int, zone: IdiotZone, pending: IdiotManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        guard let target = anchors[.pile] else {
+            commit(pending)
+            try await pause(0.5)
+            return
+        }
+        let isMine = seat == game.mySeat
+        let handCount = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
+        let flights = cards.enumerated().map { index, card -> IdiotFlyingCard in
+            let launch: CribbageCardAnchor?
+            if zone == .hand, !isMine {
+                launch = anchors[.opponentSlot(seat: seat, index: max(handCount - cards.count + index, 0))]
+            } else {
+                launch = launchAnchor(for: card, seat: seat, zone: zone)
+            }
+            return newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: launch ?? target, faceUp: isMine || zone == .faceUp)
+        }
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { //hide the source in the same update that shows the flights
+            flyingCards += flights
+            hideSource(cards, seat: seat, zone: zone, isMine: isMine, handCount: handCount)
+        }
+        try await pause(0.02)
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85).speed(motionSpeed)) {
+            for (index, flight) in flights.enumerated() {
+                let spread = Double(index) - Double(flights.count - 1) / 2
+                updateFlyingCard(flight.id) {
+                    $0.center = CGPoint(x: target.center.x + spread * 6, y: target.center.y)
+                    $0.angle = .degrees(spread * 6)
+                    $0.height = target.height
+                    $0.flip = 0
+                }
+            }
+        }
+        try await pause(0.48)
+        let flightIDs = Set(flights.map(\.id))
+        commit(pending) {
+            flyingCards.removeAll { flightIDs.contains($0.id) }
+            unhideSource(cards, seat: seat, zone: zone, isMine: isMine)
+        }
+    }
+
+    private func hideSource(_ cards: [Card], seat: Int, zone: IdiotZone, isMine: Bool, handCount: Int) {
+        if zone == .faceUp {
+            if isMine { hiddenPlayerFaceUpIDs.formUnion(cards.map(\.id)) }
+            else { hiddenSeatFaceUpIDs[seat, default: []].formUnion(cards.map(\.id)) }
+        } else if isMine {
+            hiddenPlayerCardIDs.formUnion(cards.map(\.id))
+        } else {
+            hiddenSeatCards[seat] = min(handCount, (hiddenSeatCards[seat] ?? 0) + cards.count)
+        }
+    }
+
+    private func unhideSource(_ cards: [Card], seat: Int, zone: IdiotZone, isMine: Bool) {
+        if zone == .faceUp {
+            if isMine { hiddenPlayerFaceUpIDs.subtract(cards.map(\.id)) }
+            else { hiddenSeatFaceUpIDs[seat]?.subtract(cards.map(\.id)) }
+        } else if isMine {
+            hiddenPlayerCardIDs.subtract(cards.map(\.id))
+        } else {
+            hiddenSeatCards[seat] = max(0, (hiddenSeatCards[seat] ?? 0) - cards.count)
+        }
     }
 
     /// Always `try await`: a cancelled driver must never fall through to a commit.
