@@ -404,13 +404,16 @@ Notes:
     - MVC/menu sites done here: `GameType.scopa`, create/win/turn/join captions, `loadGameStateToMemory`, `MainMenuView` `titleTextName`/`artName` (assets don't exist until SC7), `RulesView` treats Scopa as `.unknown` until SC7. `decideTranscriptView`'s `.scopa` is the generic error until SC6; `presentGameView` has no Scopa branch until SC4a (needs `ScopaRootView`).
     - Harness now also compiles `ScopaGameState.swift` with `tests/Shims.swift` and runs `tests/Payload.swift` (URL length at every turn of 9 full games, round trips, tolerant decoding); `run.sh --games 100` passes (2.58M checks, 0 failures).
     - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted in Idiot I5b–I7; left untouched and uncommitted again.
-- [ ] SC4: App integration per SPEC §4 — compiling placeholder views with final init signatures
+- [x] SC4: App integration per SPEC §4 — compiling placeholder views with final init signatures
   - [x] SC4a: Non-menu sites — `presentGameView` branch, `ScopaRootView`/`ScopaGameView` placeholders, `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinScopa` + sync + `reportWin`, `DeckInviteChantGame.scopa`, placeholder `ScopaDefault` transcript image
     - Notes:
       - `ScopaDefault.png` is a generated placeholder (3♠ 4♥ 7♦ 4♣ on felt, 1080×720, PIL over the Idiot image, so a sum capture 3+4=7 is shown). Chant default `["SCOPA"]` (5 wide); English and the da/tr 4,4 leads use `[" SCO", "PA!!"]`; the non-Latin locales still use the default until SC6/SC8 size them.
       - `reportWin(firstWin: .firstWinScopa)` is wired in `ScopaManager.revealGameEndIfNeeded`; the achievement doesn't exist in App Store Connect / `GameCenterResources.gamekit` yet (HUMAN), so it's a no-op. `MainMenuView` still has no `.scopa` menu sites until SC4b.
       - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted in Idiot I5b–I7 and SC3; left untouched and uncommitted again.
-  - [ ] SC4b: Menu sites in `MainMenuView` (`availableGames`, submenu case, pulse/send-reminder gates)
+  - [x] SC4b: Menu sites in `MainMenuView` (`availableGames`, submenu case, pulse/send-reminder gates)
+    - Notes:
+      - `scopaSubmenuView` returns `cribbageSubmenuView` (deck stack, no picker); the bubble-pulse gate learned `.scopa`; no other per-game gates exist. The menu card shows no art until SC7's `scopaArt`/`scopaTitleText`. Build-checked only.
+      - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
 - [ ] SC5: Game UI (`Games/Scopa/UI/`) per SPEC §5, split into ordered subtasks:
   - [ ] SC5a: Static table — `ScopaGameView` layout, opponents, table grid, hand, scoreboard strip, rules/skip buttons, waiting/update/win overlays, a minimal step driver
   - [ ] SC5b: Capture selection flow — `ScopaModeBarView`, hand/table tap handling, legal-option highlighting, Play button

@@ -52,7 +52,8 @@ struct MainMenuView: View {
         MenuGame(type: .spades, title: "Spades"),
         MenuGame(type: .hearts, title: "Hearts"),
         MenuGame(type: .euchre, title: "Euchre"),
-        MenuGame(type: .idiot, title: "Idiot")
+        MenuGame(type: .idiot, title: "Idiot"),
+        MenuGame(type: .scopa, title: "Scopa")
     ]
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
@@ -180,6 +181,8 @@ struct MainMenuView: View {
                 euchreSubmenuView
             case .idiot:
                 idiotSubmenuView
+            case .scopa:
+                scopaSubmenuView
             default:
                 EmptyView()
             }
@@ -1423,6 +1426,14 @@ struct MainMenuView: View {
     }
 
 
+    // MARK: - Scopa Submenu
+    // Same upright deck stack as the other seat-count games: 2-4 players come from the chat, and
+    // the 3-card hand is fixed, so there's nothing to pick.
+    private var scopaSubmenuView: some View {
+        cribbageSubmenuView
+    }
+
+
     // MARK: - Golf Submenu
     private var golfSubmenuView: some View {
         ZStack {
@@ -1625,7 +1636,7 @@ struct MainMenuView: View {
             .scaleEffect(isBubblePulsating ? 1.05 : 1.0)
             .onChange(of: cardsAnimatedAway) { _, newValue in
                 if newValue == 7 {
-                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades || activeSubmenu == .hearts || activeSubmenu == .euchre || activeSubmenu == .idiot) {
+                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades || activeSubmenu == .hearts || activeSubmenu == .euchre || activeSubmenu == .idiot || activeSubmenu == .scopa) {
                         withAnimation(.easeInOut(duration: 0.8).speed(motionSpeed).repeatForever(autoreverses: true)) {
                             isBubblePulsating = true
                         }
