@@ -433,9 +433,34 @@ class MessagesViewController: MSMessagesAppViewController {
                 Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
                     .padding()
             }
-        case .scopa: //V2 only, even for two players. Transcript bubbles land with SC6
-            Text("Error loading match data.")
-                .padding()
+        case .scopa: //V2 only, even for two players: there is no legacy fallback
+            if let v2State = try? JSONDecoder().decode(ScopaV2GameState.self, from: stateData) {
+                if v2State.seats.contains(ScopaManager.unclaimedSeat) {
+                    ScopaTranscriptInvite( // Game invite view
+                        gameState: v2State,
+                        onHeightChange: { [weak self] height in
+                            self?.transcriptHeight = height
+                        }
+                    )
+                    .onTapGesture {
+                        self.requestPresentationStyle(.expanded)
+                    }
+                } else { // The user has joined! Display groupchat transcript view
+                    ScopaTranscriptV2(
+                        gameState: v2State,
+                        localParticipantID: localParticipantID,
+                        onHeightChange: { [weak self] height in
+                            self?.transcriptHeight = height
+                        }
+                    )
+                    .onTapGesture {
+                        self.requestPresentationStyle(.expanded)
+                    }
+                }
+            } else {
+                Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
+                    .padding()
+            }
         case .euchre: //V2 only: there is no 1v1 Euchre, so no legacy fallback
             if let v2State = try? JSONDecoder().decode(EuchreV2GameState.self, from: stateData) {
                 if v2State.seats.contains(EuchreManager.unclaimedSeat) {

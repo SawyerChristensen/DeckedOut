@@ -21,7 +21,12 @@ extension ScopaManager {
     }
 
     func seatName(_ seat: Int) -> String {
-        guard mySeat != nil else { return String(localized: "Player \(seat + 1)", comment: "Seat name shown to a group member watching a game they have no seat in. %lld is the seat number") }
+        Self.seatName(seat, playerCount: playerCount, viewerSeat: mySeat)
+    }
+
+    /// `viewerSeat` is nil for a group member watching without a seat.
+    static func seatName(_ seat: Int, playerCount: Int, viewerSeat: Int?) -> String {
+        guard let viewerSeat else { return String(localized: "Player \(seat + 1)", comment: "Seat name shown to a group member watching a game they have no seat in. %lld is the seat number") }
         let offset = (seat - viewerSeat + playerCount) % playerCount
         switch (offset, playerCount) {
         case (0, _):     return String(localized: "You", comment: "Seat name for the local player")
@@ -34,11 +39,15 @@ extension ScopaManager {
 
     /// Scoreboard label for a team. Two and three players play for themselves, so a team is a seat; four pair up.
     func teamLabel(_ team: Int) -> String {
-        guard displayTable.playerCount == 4 else { return seatName(team) }
-        if mySeat == nil {
+        Self.teamLabel(team, playerCount: playerCount, viewerSeat: mySeat)
+    }
+
+    static func teamLabel(_ team: Int, playerCount: Int, viewerSeat: Int?) -> String {
+        guard playerCount == 4 else { return seatName(team, playerCount: playerCount, viewerSeat: viewerSeat) }
+        guard let viewerSeat else {
             return String(localized: "Team \(team + 1)", comment: "Scoreboard label for a partnership, shown to a watcher. %lld is 1 or 2")
         }
-        return team == viewerTeam
+        return team == viewerSeat % 2
             ? String(localized: "Your Team", comment: "Scoreboard label for the player's partnership")
             : String(localized: "Opponents", comment: "Scoreboard label for the other partnership")
     }
