@@ -372,6 +372,15 @@ Notes:
 - [ ] I9: Simulator play-through — invite, joins at 2 and 4+ seats, swaps, a reset, a burn, a pick-up, the blind phase, game over (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
 - I1 notes: rules decisions worth remembering: 2 = reset, 10 = burn (same player replays), four of a kind burns, no 7/8/3 variants; multi-card same-rank plays; a failed blind card is picked up with the pile; swaps are one turn per seat (n messages before play); the "win" for `WinTracker` is "not the Idiot"; first player is the holder of the lowest plain card.
 
+## Vändtia
+Notes:
+- Researched (Pagat `beating/vandtia.html`, kortspel.se): Vändtia ("turning tens") is the Swedish shedding game and the probable ancestor of Shithead, i.e. the game already built as **Idiot**. Same deal (3 face-down, 3 face-up, 3 hand, swap phase), same play-equal-or-higher, 2 = playable on anything, 10 = burns the pile, four of a kind burns, pick up the pile when you can't play, last player holding cards loses. Any 2+ players (Pagat), 2-8 by some sources.
+- The only real differences from `docs/idiot/SPEC.md`: (1) Pagat's version puts each face-down card *under* a face-up card and turns it face up when the card above is played, so there's no blind play (kortspel.se instead plays the hidden cards blind at the end, as Idiot does); (2) some tables don't allow a 2 as a last card (you must pick up instead); (3) 6+ players would need a second deck (Idiot caps at 5).
+- A separate `GameType.vandtia` would be the same engine, UI and transcripts under a second menu card, so it isn't worth building without the owner's call. "Regional game names" (Small Fixes in `TO DO.md`) may be the intended home for "Vändtia" as the Swedish name of Idiot.
+- If the owner wants a real variant: add a rule flag to `IdiotTable` (covered-blind reveal and/or the no-2-last rule), carried in the V2 payload like the Crazy 8s variants, plus a submenu toggle and rules-page text; l10n via `docs/idiot/l10n/`.
+- [-] Build Vändtia as its own game via the new-game recipe (dropped: mechanically it is Idiot, so a separate game would be a duplicate; needs a product decision)
+- [ ] V1: Implement whatever the owner chose for Vändtia: a Swedish regional name for Idiot, an Idiot rules variant (see Notes), or a separate game (needs 👤: Decide what Vändtia should be in the app: the Swedish name for the existing Idiot game, a rules variant of Idiot, or a separate game.)
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.

@@ -27,7 +27,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [~] Hearts — 🤖 agent · 👤 human
 - [~] Euchre (4 players) — 🤖 agent · 👤 human
 - [~] Idiot — 🤖 agent · 👤 human
-- [ ] Vändtia
+- [~] Vändtia — 🤖 agent · 👤 human
 - [ ] Scopa?
 - [ ] Whot?
 - [ ] Yaniv?

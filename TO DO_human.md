@@ -33,6 +33,9 @@ Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done an
 - [ ] Decide the loss framing: v1 counts everyone except the last player ("the Idiot") as a winner for win tracking and shows "You're the Idiot!" to the loser. Say if you'd rather the win screen and captions be softer or only credit first place.
 - [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for I9's play-through.
 
+## Vändtia
+- [ ] Decide what Vändtia should be in the app: the Swedish name for the existing Idiot game, a rules variant of Idiot, or a separate game. (Vändtia is the Swedish ancestor of Shithead, the game Idiot already is; see the agent file's Vändtia notes for the small rule differences.)
+
 ## Verify shared IAP entitlements
 - [ ] Sandbox-purchase an IAP and confirm the shared entitlement unlocks correctly in both the app and the extension.
 
