@@ -415,7 +415,13 @@ Notes:
       - `scopaSubmenuView` returns `cribbageSubmenuView` (deck stack, no picker); the bubble-pulse gate learned `.scopa`; no other per-game gates exist. The menu card shows no art until SC7's `scopaArt`/`scopaTitleText`. Build-checked only.
       - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
 - [ ] SC5: Game UI (`Games/Scopa/UI/`) per SPEC §5, split into ordered subtasks:
-  - [ ] SC5a: Static table — `ScopaGameView` layout, opponents, table grid, hand, scoreboard strip, rules/skip buttons, waiting/update/win overlays, a minimal step driver
+  - [x] SC5a: Static table — `ScopaGameView` layout, opponents, table grid, hand, scoreboard strip, rules/skip buttons, waiting/update/win overlays, a minimal step driver
+    - Notes:
+      - Files in `Games/Scopa/UI/`: `ScopaGameView` (Spades-shaped: commit-then-dwell driver with the SPEC §5 durations, no flights; `hiddenPlayerCardIDs`/`hiddenTableCardIDs`/`hiddenSeatCards` and `anchors` are already plumbed for SC5c), `ScopaOpponentsView` (+ `ScopaFaceDownFan`; plate shows capture-pile count and a scopa star tally), `ScopaTableView` (stock + count on the left, table cards in `ScopaFlowLayout`, card height shrinks 84*scale → 44 to fit), `ScopaPlayerHandView` (plain 3-card row, lifts `selectedCardID`, no taps yet), `ScopaScoreBoardView` (one chip per team, viewer's first, "Round n · First to 11"), `ScopaText` (seat/team names reuse existing Cribbage/Spades string keys), `ScopaViewComponents` (`ScopaFrameSlot`, `ScopaFlowLayout`).
+      - `ScopaFrameSlot`: `handCard(id)`, `tableCard(id)` (keyed by card id, not the SPEC's `Card`), `opponentSlot(seat:index:)`, `capturePile(seat:)`, `stock`. The `ScopaFlyingCard` type and overlay layer are left for SC5c.
+      - Nothing is tappable yet: the utility row has a `Spacer` where SC5b's `ScopaModeBarView` goes; the hand/table taps (`game.tapHand`/`tapTable`) and highlight styling are SC5b. `.roundScored` only ticks the scoreboard and dwells 1.2s until SC5d adds the panel.
+      - New unextracted strings for SC8: `Captured: %lld`, `Scopas: %lld`, `Round %lld · First to %lld`, `Score`, `Stock`, `Opponent` is reused from Cribbage. Build-checked only (no simulator state without an iMessage account); S9-style visual pass on small phones still owed, in SC9.
+      - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
   - [ ] SC5b: Capture selection flow — `ScopaModeBarView`, hand/table tap handling, legal-option highlighting, Play button
   - [ ] SC5c: Step animations — `.roundBegan` deal, `.trailed`, `.captured` (with scopa flourish), `.dealt`, `.sweptRemaining`
   - [ ] SC5d: Round-results panel (`ScopaResultsOverlay`) for `.roundScored` and the win screen score line
