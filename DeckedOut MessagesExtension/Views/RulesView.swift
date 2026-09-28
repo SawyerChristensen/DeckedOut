@@ -126,7 +126,7 @@ struct RulesView: View {
         case .hearts:   return "Hearts Rules"
         case .euchre:   return "Euchre Rules"
         case .idiot:    return "Idiot Rules"
-        case .unknown:  return "Rules"
+        case .scopa, .unknown: return "Rules" //Scopa gets its own title and pages in SC7
         }
     }
     
@@ -217,7 +217,7 @@ struct RulesView: View {
                 (.system("person.fill.xmark"), "How to Lose", "When your hand is gone, play your face-up cards, then your face-down cards blind. The last player with cards is the Idiot!")
             ]
 
-        case .unknown:
+        case .scopa, .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]
