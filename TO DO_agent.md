@@ -300,7 +300,7 @@ Notes:
   - [x] I4b: Menu sites in `MainMenuView` (`availableGames`, submenu case, pulse/send-reminder gates)
     - Notes:
       - Added `MenuGame(type: .idiot, title: "Idiot")` to `availableGames`, an `idiotSubmenuView` (reuses `cribbageSubmenuView`, per SPEC §7.1 — no hand-size picker, seat count comes from the chat), the `.idiot` case in the top-level submenu switch, and `.idiot` in the `cardsAnimatedAway` pulse gate. `titleTextName`/`artName` already had `.idiot` cases from I4a; grepping every `.euchre`/`.spades`/`.hearts` site in `MainMenuView.swift` confirmed no other site needed it. Menu card shows no art yet (I7's `idiotArt`/`idiotTitleText`). Build-checked only (no simulator UI pass — that's I9, blocked on the iMessage-send blocker).
-- [ ] I5: Game UI (`Games/Idiot/UI/`) per SPEC §5 — split into ordered subtasks:
+- [x] I5: Game UI (`Games/Idiot/UI/`) per SPEC §5 — split into ordered subtasks:
   - [x] I5a: Component views (`IdiotViewComponents`, `IdiotText`, `IdiotStacksView`, `IdiotTableView` stock+pile, `IdiotOpponentsView` for 1-4 opponents, `IdiotPlayerHandView` play mode) — build-checked only, not wired into `IdiotGameView` yet (I5b)
     - Notes:
       - `IdiotFrameSlot` (in `IdiotViewComponents.swift`) matches SPEC §5's list exactly: `playerCard(Int)`, `playerUp(Int)`, `playerBlind(Int)`, `opponentSlot(seat:index:)`, `opponentUp(seat:index:)`, `opponentBlind(seat:index:)`, `pile`, `stock`. `IdiotSeatStyle` extends `HeartsSeatStyle`'s 4 colours/glyphs to 5 (adds purple `pentagon.fill`) since Idiot seats 2-5.
@@ -346,7 +346,10 @@ Notes:
         - The opponent plate already drew a badge from `finishOrder` (I5a); this task pulled it into `IdiotPlaceBadge` (`IdiotViewComponents.swift`, scale+opacity transition) so it pops in with the `.finished` commit's spring, and added the same badge over the viewer's own stacks (top-trailing overlay in `playerZone`), since the viewer has no plate. No chime: `SoundManager` has no soft-chime effect and SPEC's "soft chime" would need a new asset (the win jingle is too loud mid-game); the step just commits and dwells 0.6s.
         - Real `xcodebuild` (Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`) is green with no warnings besides the usual "Metadata extraction skipped" toolchain notice. Not seen on a simulator (iMessage-send blocker, I9).
         - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted at I5b–I5d-3; left untouched and uncommitted again.
-  - [ ] I5e: Win screen with the Idiot/placing variants (`finishOrder`)
+  - [x] I5e: Win screen with the Idiot/placing variants (`finishOrder`)
+    - Notes:
+      - `WinScreenView` gained optional `lines: [String]` (rows under the message) and `showsResultLine` (false drops "You won!/Your opponent won!"). Idiot passes `IdiotManager.placingLines` (`Place n: <seat>` via the existing `Place %lld` and `%@: %@` keys, in `IdiotText.swift`), the viewer's own place as `detail`, and hides the result line for the Idiot, whose message is "You're the Idiot!" (others: "You made it out!" + "You won!"). `You made it out!`'s comment changed only. Build green, only the usual "Metadata extraction skipped" notice. Not seen on a simulator (iMessage-send blocker, I9).
+      - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted at I5b–I5d-4; left untouched and uncommitted again.
 - [ ] I6: Transcripts + invite chant (`Games/Idiot/TranscriptViews/`; `decideTranscriptView` `.idiot` branch)
 - [ ] I7: Menu card/submenu + rules pages per SPEC §7 — placeholder `idiotArt`/`idiotTitleText` imagesets, `RulesView` `.idiot` title and 4 pages
 - [ ] I8: Localization across 21 languages per SPEC §8 (`docs/idiot/l10n/`, `iNx_build.py` per batch, merge with `merge_strings.py`, rebuild) — split into caption/Voice Control keys, game-term keys, rules keys + chant forms

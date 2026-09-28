@@ -52,6 +52,13 @@ extension IdiotManager {
         return String(localized: "Place \(index + 1)", comment: "Idiot finished-seat badge: the order this seat went out in, 1 = first out (Idiot's own seat is always last). %lld is the place number")
     }
 
+    /// The win screen's final placings, first out to the Idiot, e.g. "Place 1: Left Opponent".
+    var placingLines: [String] {
+        displayTable.finishOrder.compactMap { seat in
+            placeLabel(forSeat: seat).map { Self.labeled($0, seatName(seat)) }
+        }
+    }
+
     /// The pile's requirement (SPEC §2), as shown beside it: "Any card" with an empty pile or a 2 on top, otherwise
     /// the minimum strength (3...14, matching `idiotStrength`) the next play must reach.
     func requirementText(_ requirement: Int?) -> String {

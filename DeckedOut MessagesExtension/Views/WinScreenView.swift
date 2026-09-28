@@ -12,6 +12,8 @@ struct WinScreenView: View {
     let playerHasWon: Bool
     let winMessage: String
     var detail: String? = nil //an optional smaller line under the message, e.g. Cribbage's "Skunk!"
+    var lines: [String] = [] //optional rows under the message, e.g. Idiot's final placings
+    var showsResultLine = true //false drops the "You won!"/"Your opponent won!" line for games whose loss isn't an opponent's win
 
     @Environment(\.requestReview) private var requestReview
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -60,7 +62,22 @@ struct WinScreenView: View {
                                 .minimumScaleFactor(0.6)
                         }
 
-                        if playerHasWon {
+                        if !lines.isEmpty {
+                            VStack(spacing: 2) {
+                                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                                    Text(line)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundColor(.white.opacity(0.9))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.6)
+                                }
+                            }
+                            .padding(.top, 4)
+                        }
+
+                        if !showsResultLine {
+                            EmptyView()
+                        } else if playerHasWon {
                             Text("You won!")
                                 .font(.headline)
                                 .foregroundColor(.white.opacity(0.9))

@@ -255,7 +255,8 @@ struct IdiotGameView: View {
             .allowsHitTesting(false)
             .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
         } else if game.phase == .gameEndPhase {
-            WinScreenView(playerHasWon: game.displayPlayerHasWon, winMessage: winMessage)
+            WinScreenView(playerHasWon: game.displayPlayerHasWon, winMessage: winMessage, detail: winDetail,
+                          lines: game.placingLines, showsResultLine: game.displayPlayerHasWon)
                 .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
         }
     }
@@ -284,12 +285,17 @@ struct IdiotGameView: View {
         .allowsHitTesting(false)
     }
 
-    /// Simple win/loss framing for now; I5e replaces this with the full placings variant built from `finishOrder`.
+    /// The Idiot's own device gets the loss framing (SPEC §5.5); everyone else is told they made it out.
     private var winMessage: String {
         if game.displayOpponentHasWon { // the viewer is the Idiot
             return String(localized: "You're the Idiot!", comment: "Idiot win screen message when the local player finished last and is the Idiot")
         }
-        return String(localized: "You made it out!", comment: "Idiot win screen message when the local player isn't the Idiot; I5e adds their finishing place")
+        return String(localized: "You made it out!", comment: "Idiot win screen message when the local player isn't the Idiot; their finishing place shows beneath it")
+    }
+
+    /// The viewer's finishing place, under the message; the Idiot's own place is always last, so the message says enough.
+    private var winDetail: String? {
+        game.displayOpponentHasWon ? nil : game.placeLabel(forSeat: game.viewerSeat)
     }
 
     // MARK: - Utility Buttons
