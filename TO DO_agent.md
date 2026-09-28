@@ -445,7 +445,10 @@ Notes:
     - Chant: English and the da/tr 4,4 leads already had `[" SCO", "PA!!"]` from SC4a and the default `["SCOPA"]` fits the 5-wide leads; the non-Latin locales are sized in SC8 (as Spades S8c did).
     - New unextracted strings for SC8: `Let's Play Scopa!` and the win/turn captions are MVC keys (SC3); new here are `Scopa`, `Scopa game`, `Scopa Invite`, `Scopa Game Invite`, `Scopa card game`. `Joined: %lld / %lld` is existing.
     - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
-- [ ] SC7: Menu card/submenu + rules pages per SPEC §7 — placeholder art/title-text/transcript-template assets
+- [x] SC7: Menu card/submenu + rules pages per SPEC §7 — placeholder `scopaArt`/`scopaTitleText` imagesets, `RulesView` `.scopa` title and 4 pages
+  - Notes:
+    - Submenu, `availableGames`, gates and title/art names already existed from SC3/SC4b. SC7 added `RulesView` `.scopa` ("Scopa Rules" + 4 pages per SPEC §7.2; symbols `colored.square.stack.3d.up`, `hand.point.up.left.fill`, `sparkles`, `list.number`) and the placeholder imagesets `scopaTitleText` (stacked Times Bold "Scopa" + 180° copy, English only) and `scopaArt` (one large dark diamond), built with PIL; `ScopaDefault` was SC4a. Build green, only the usual "Metadata extraction skipped" notice. Not seen on a simulator. New unextracted strings for SC8: `Scopa Rules`, `Scopa!` (also the banner key from SC5c), and the four page descriptions; `Scoring` already exists in the catalog; `The Deal`/`The Play` titles already exist.
+    - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
 - [ ] SC8: Localization across 21 languages per SPEC §8 via `docs/cribbage/tools/l10n/` (entries in `docs/scopa/l10n/`), split per batch: captions/Voice Control, game terms, results labels, rules keys
 - [ ] SC9: Simulator play-through verification — invite, joins at 2-4 seats, a match capture, a sum capture, a trail, a scopa, round results, next round, win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
 
