@@ -90,7 +90,7 @@ enum DeckInviteChant {
         var spades  = ["SPADES"]        // one 6-wide page is within one of a 5-wide lead; 4,4 leads and the non-Latin locales below override it
         var hearts  = ["HEARTS"]        // one 6-wide page is within one of a 5-wide lead; 4,4 leads and the non-Latin locales below override it
         var euchre  = ["EUCHRE"]        // one 6-wide page is within one of a 5-wide lead; 4,4 leads and ja/ko/zh below override it
-        var idiot   = ["IDIOT"]         // 5 wide fits the 5-wide leads; 4,4 leads and the non-Latin locales below override it (I8c sizes each)
+        var idiot   = ["IDIOT"]         // 5 wide fits the 5-wide leads; 4,4 leads and the non-Latin locales below override it
     }
 
     private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"], spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"], euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"])
@@ -111,7 +111,7 @@ enum DeckInviteChant {
         "da": ChantForm(lead: ["SPIL",  " MED"], golf: ["GOLF"], gin: ["GIN!"],
                         crazy8s: ["OLSEN"], cribbage: ["CRIB", "BAGE"],
                         spades: ["SPAR"], hearts: ["HJER", " TER"],        // Danish plays Crazy 8s as "Olsen"; 4-wide lead; "Hjerter" split 4,4
-                        euchre: [" EUC", "HRE!"]),                        // 4-wide lead: "EUCHRE!" split 4,4
+                        euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"]), // 4-wide lead: "EUCHRE!" split 4,4; "IDIOT!!" the same
         "nb": ChantForm(lead: ["SPILL", " MED "], spades: [" SPAR"], hearts: ["HJER", " TER"]), // "Spill med" — join in
         "sv": ChantForm(lead: ["SPELA", " MED "], crazy8s: ["VAND", "ATTA"], spades: ["SPADER"], hearts: ["HJAR", " TER"]), // "Vändåtta" ("vänd" + "åtta"), unaccented, split 4,4
         "fi": ChantForm(lead: ["PELAA", " NYT "], spades: [" PATA"], hearts: ["HERTTA"]), // "Pelaa nyt" — play now
@@ -122,7 +122,7 @@ enum DeckInviteChant {
         "pl": ChantForm(lead: ["GRAMY", "RAZEM"], spades: [" PIK "], hearts: ["KIERKI"]), // "Gramy razem" — we play together
         "tr": ChantForm(lead: ["HADI",  "OYNA"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"],
                         spades: [" SPA", "DES!"], hearts: ["KUPA"],          // "Hadi oyna"; "Çılgın 8'li" won't split, keep CRAZY/EIGHT; 4,4 lead
-                        euchre: [" EUC", "HRE!"]),
+                        euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"]),
 
         // Non-Latin scripts. No unaccented-ASCII constraint to satisfy, but they do
         // fall back to the system serif on the decks whose display font is Latin-only
@@ -130,17 +130,17 @@ enum DeckInviteChant {
         "ru": ChantForm(lead: ["ДАВАЙ", "ИГРАЙ"],
                         golf: ["ГОЛЬФ"], gin: ["ДЖИН"], crazy8s: ["ВОСЬ", "МЁРКИ"], // "Восьмёрки" split 4,5
                         cribbage: [" КРИБ", " БИДЖ"],                              // "Криббидж" split 4,4, centred in the 5-wide fan
-                        spades: [" ПИКИ"], hearts: ["ЧЕРВЫ"]),
+                        spades: [" ПИКИ"], hearts: ["ЧЕРВЫ"], idiot: ["ИДИОТ"]),
         "ja": ChantForm(lead: ["みんなで", "あそぼう"],
                         golf: ["ゴルフ"], gin: ["ジンラミー"], crazy8s: ["クレイジー", " エイト"], // " エイト" centres in the 5-wide fan
-                        cribbage: ["クリベッジ"], spades: ["スペード"], hearts: ["ハート"], euchre: ["ユーカー"]),
+                        cribbage: ["クリベッジ"], spades: ["スペード"], hearts: ["ハート"], euchre: ["ユーカー"], idiot: ["イディ", "オット"]),  // "イディオット" split 3,3
         "ko": ChantForm(lead: ["같이", "즐겨요"],
                         golf: ["골프"], gin: ["진러미"], crazy8s: ["크레", "이지8"],  // "크레이지 8" split to hold the fan at 3
                         cribbage: ["크리", "비지"],                                  // "크리비지" split 2,2
-                        spades: ["스페", "이드"], hearts: ["하트"], euchre: ["유커"]),  // "스페이드" split 2,2
+                        spades: ["스페", "이드"], hearts: ["하트"], euchre: ["유커"], idiot: ["이디엇"]),  // "스페이드" split 2,2; "이디엇" fits the 2,3 lead
         "zh-Hant": ChantForm(lead: ["讓我們", "一起玩"],
-                             golf: ["高爾夫"], gin: ["金拉米"], crazy8s: ["瘋狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 紅心"], euchre: ["尤克牌"]),
+                             golf: ["高爾夫"], gin: ["金拉米"], crazy8s: ["瘋狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 紅心"], euchre: ["尤克牌"], idiot: [" 傻瓜"]),
         "zh-Hans": ChantForm(lead: ["让我们", "一起玩"],
-                             golf: ["高尔夫"], gin: ["金拉米"], crazy8s: ["疯狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 红桃"], euchre: ["尤克牌"]),
+                             golf: ["高尔夫"], gin: ["金拉米"], crazy8s: ["疯狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 红桃"], euchre: ["尤克牌"], idiot: [" 傻瓜"]),
     ]
 }

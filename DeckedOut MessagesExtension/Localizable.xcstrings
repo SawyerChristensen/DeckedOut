@@ -4974,6 +4974,137 @@
         }
       }
     },
+    "A 2 resets the pile and can be played on anything. A 10 burns the pile and lets you go again. Four of a kind in a row also burns it." : {
+      "comment" : "Idiot rules page: a 2 resets the pile, a 10 burns it and gives another turn, four of a kind in a row burns it",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et 2-tal nulstiller bunken og kan lægges oven på alt. Et 10-tal brænder bunken og lader dig spille igen. Fire kort af samme værdi i træk brænder den også."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine 2 setzt den Stapel zurück und darf auf alles gespielt werden. Eine 10 verbrennt den Stapel und du bist gleich noch einmal dran. Vier gleiche Karten in Folge verbrennen ihn ebenfalls."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine 2 setzt den Stapel zurück und darf auf alles gespielt werden. Eine 10 verbrennt den Stapel und du bist gleich noch einmal dran. Vier gleiche Karten in Folge verbrennen ihn ebenfalls."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un 2 reinicia la pila y se puede jugar sobre cualquier carta. Un 10 quema la pila y te deja jugar otra vez. Cuatro cartas iguales seguidas también la queman."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kakkonen nollaa pinon, ja sen voi pelata minkä tahansa päälle. Kymppi polttaa pinon ja antaa sinulle uuden vuoron. Neljä samanarvoista korttia peräkkäin polttaa pinon myös."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un 2 réinitialise la pile et peut se jouer sur n'importe quelle carte. Un 10 brûle la pile et vous fait rejouer. Quatre cartes identiques à la suite la brûlent aussi."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 ढेर को रीसेट कर देता है और किसी भी कार्ड पर चला जा सकता है। 10 ढेर को जला देता है और आपको फिर से चलने देता है। लगातार चार एक जैसे कार्ड भी उसे जला देते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un 2 azzera la pila e si può giocare su qualsiasi carta. Un 10 brucia la pila e ti fa giocare di nuovo. Anche quattro carte uguali di fila la bruciano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2は場札をリセットし、どのカードの上にも出せます。10は場札を燃やし、もう一度プレイできます。同じランクのカードが4枚続いても場札は燃えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2는 더미를 초기화하며 어떤 카드 위에도 낼 수 있습니다. 10은 더미를 태우고 한 번 더 낼 수 있게 해 줍니다. 같은 숫자 카드 4장이 연달아 나와도 더미가 타 버립니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En 2-er nullstiller bunken og kan spilles på hva som helst. En 10-er brenner bunken og lar deg spille igjen. Fire kort av samme verdi på rad brenner den også."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een 2 reset de stapel en mag op alles worden gespeeld. Een 10 verbrandt de stapel en je mag nog een keer. Vier gelijke kaarten achter elkaar verbranden hem ook."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dwójka resetuje stos i można ją zagrać na wszystko. Dziesiątka pali stos i pozwala zagrać jeszcze raz. Cztery karty tej samej wartości z rzędu też go palą."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um 2 reinicia a pilha e pode ser jogado sobre qualquer carta. Um 10 queima a pilha e deixa você jogar de novo. Quatro cartas iguais em sequência também a queimam."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um 2 reinicia a pilha e pode ser jogado sobre qualquer carta. Um 10 queima a pilha e deixa-te jogar de novo. Quatro cartas iguais seguidas também a queimam."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Двойка обнуляет стопку и кладётся на любую карту. Десятка сжигает стопку и позволяет сходить ещё раз. Четыре одинаковые карты подряд тоже сжигают её."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tvåa nollställer högen och kan spelas på vad som helst. En tia bränner högen och låter dig spela igen. Fyra kort av samma valör i rad bränner den också."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2, yığını sıfırlar ve her şeyin üstüne oynanabilir. 10, yığını yakar ve tekrar oynamana izin verir. Art arda dört aynı değerde kart da yığını yakar."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lá 2 đặt lại chồng bài và có thể đánh lên bất kỳ lá nào. Lá 10 đốt chồng bài và cho bạn đánh tiếp. Bốn lá cùng hạng liên tiếp cũng đốt chồng bài."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 会重置牌堆，可以压在任何牌上。10 会烧掉牌堆，并让你再出一次。连续出现四张同点数的牌也会烧掉牌堆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 會重置牌堆，可以壓在任何牌上。10 會燒掉牌堆，並讓你再出一次。連續出現四張同點數的牌也會燒掉牌堆。"
+          }
+        }
+      }
+    },
     "Ace" : {
       "comment" : "Card rank: Ace",
       "localizations" : {
@@ -21592,6 +21723,137 @@
         }
       }
     },
+    "Everyone gets 3 face-down cards, 3 face-up cards, and 3 cards in hand. Before play, you may swap your hand cards with your face-up cards." : {
+      "comment" : "Idiot rules page: the deal (3 face-down, 3 face-up, 3 in hand) and the pre-play swap",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle får 3 kort med billedsiden nedad, 3 kort med billedsiden opad og 3 kort på hånden. Før spillet starter kan du bytte dine håndkort med dine kort med billedsiden opad."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle bekommen 3 verdeckte Karten, 3 offene Karten und 3 Handkarten. Vor dem Spiel darfst du deine Handkarten gegen deine offenen Karten tauschen."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle bekommen 3 verdeckte Karten, 3 offene Karten und 3 Handkarten. Vor dem Spiel darfst du deine Handkarten gegen deine offenen Karten tauschen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos reciben 3 cartas boca abajo, 3 cartas boca arriba y 3 cartas en la mano. Antes de jugar, puedes intercambiar las cartas de tu mano con las que están boca arriba."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jokainen saa 3 korttia kuvapuoli alaspäin, 3 korttia kuvapuoli ylöspäin ja 3 korttia käteen. Ennen peliä voit vaihtaa käsikorttisi kuvapuoli ylöspäin oleviin kortteihisi."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chacun reçoit 3 cartes face cachée, 3 cartes face visible et 3 cartes en main. Avant de jouer, vous pouvez échanger les cartes de votre main avec vos cartes face visible."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी को 3 उल्टे कार्ड, 3 सीधे कार्ड और हाथ में 3 कार्ड मिलते हैं। खेल शुरू होने से पहले आप अपने हाथ के कार्ड को अपने सीधे कार्ड से बदल सकते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ognuno riceve 3 carte coperte, 3 carte scoperte e 3 carte in mano. Prima di giocare puoi scambiare le carte della tua mano con quelle scoperte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全員に、伏せ札3枚、表向きの札3枚、手札3枚が配られます。プレイ前に、手札と表向きの札を交換できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두에게 뒤집힌 카드 3장, 앞면 카드 3장, 손에 든 카드 3장이 나눠집니다. 플레이 전에 손에 든 카드와 앞면 카드를 서로 바꿀 수 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle får 3 kort med bildesiden ned, 3 kort med bildesiden opp og 3 kort på hånden. Før spillet starter kan du bytte håndkortene dine med kortene med bildesiden opp."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iedereen krijgt 3 dichte kaarten, 3 open kaarten en 3 kaarten in de hand. Voor het spelen mag je je handkaarten ruilen met je open kaarten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każdy dostaje 3 karty zakryte, 3 karty odkryte i 3 karty na ręce. Przed grą możesz wymienić karty z ręki na swoje karty odkryte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos recebem 3 cartas viradas para baixo, 3 cartas viradas para cima e 3 cartas na mão. Antes de jogar, você pode trocar as cartas da sua mão pelas cartas viradas para cima."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos recebem 3 cartas viradas para baixo, 3 cartas viradas para cima e 3 cartas na mão. Antes de jogar, podes trocar as cartas da tua mão pelas cartas viradas para cima."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждому раздают по 3 закрытые карты, 3 открытые карты и 3 карты в руку. Перед игрой можно поменять карты из руки на свои открытые карты."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alla får 3 kort med framsidan nedåt, 3 kort med framsidan uppåt och 3 kort på handen. Innan spelet börjar kan du byta dina handkort mot dina uppvända kort."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herkese 3 kapalı kart, 3 açık kart ve elde 3 kart verilir. Oyundan önce eldeki kartlarını açık kartlarınla değiştirebilirsin."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mọi người nhận 3 lá úp, 3 lá ngửa và 3 lá trên tay. Trước khi chơi, bạn có thể đổi các lá trên tay với các lá ngửa của mình."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每人发 3 张扣着的牌、3 张亮出的牌和 3 张手牌。开始前，你可以用手牌与亮出的牌互换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每人發 3 張蓋著的牌、3 張亮出的牌和 3 張手牌。開始前，你可以用手牌與亮出的牌互換。"
+          }
+        }
+      }
+    },
     "Everyone passed" : {
       "comment" : "Euchre banner shown when every seat passed in both bidding rounds and the hand is redealt",
       "localizations" : {
@@ -27253,6 +27515,137 @@
         }
       }
     },
+    "How to Lose" : {
+      "comment" : "Idiot rules page title: being the last player holding cards",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sådan taber du"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie man verliert"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie man verliert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo perder"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näin häviät"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment perdre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कैसे हारें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come perdere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "負け条件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패배 방법"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slik taper du"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoe te verliezen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak przegrać"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como Perder"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como Perder"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как проиграть"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hur man förlorar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasıl Kaybedilir"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cách Thua Cuộc"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失敗方式"
+          }
+        }
+      }
+    },
     "How to Win" : {
       "localizations" : {
         "da" : {
@@ -29349,6 +29742,137 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Idiot 邀請"
+          }
+        }
+      }
+    },
+    "Idiot Rules" : {
+      "comment" : "Rules screen title for Idiot",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiot-regler"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiot-Regeln"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiot-Regeln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reglas del Idiot"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiotin säännöt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règles de l'Idiot"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiot के नियम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regole dell'Idiot"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiotのルール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiot 규칙"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiot-regler"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelregels Idiot"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zasady Idiota"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras do Idiot"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras do Idiot"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правила Idiot"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regler för Idiot"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiot Kuralları"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luật Chơi Idiot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiot 规则"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idiot 規則"
           }
         }
       }
@@ -42557,6 +43081,137 @@
         }
       }
     },
+    "Play one or more cards of the same rank that are equal to or higher than the top of the pile. If you can't, pick up the whole pile. Keep 3 cards in hand while there are cards left to draw." : {
+      "comment" : "Idiot rules page: play equal-or-higher cards of one rank, otherwise pick up the pile; refill the hand to 3 while drawing",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spil et eller flere kort af samme værdi, der er lig med eller højere end det øverste kort i bunken. Kan du ikke det, må du tage hele bunken op. Behold 3 kort på hånden, så længe der er kort tilbage at trække."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiele eine oder mehrere Karten gleichen Rangs, die mindestens so hoch sind wie die oberste Karte des Stapels. Wenn du das nicht kannst, nimm den ganzen Stapel auf. Behalte 3 Karten auf der Hand, solange noch Karten zum Nachziehen da sind."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiele eine oder mehrere Karten gleichen Rangs, die mindestens so hoch sind wie die oberste Karte des Stapels. Wenn du das nicht kannst, nimm den ganzen Stapel auf. Behalte 3 Karten auf der Hand, solange noch Karten zum Nachziehen da sind."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juega una o más cartas del mismo valor que igualen o superen la carta de arriba de la pila. Si no puedes, recoge toda la pila. Mantén 3 cartas en la mano mientras queden cartas por robar."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pelaa yksi tai useampi samanarvoinen kortti, joka on vähintään yhtä korkea kuin pinon päällimmäinen. Jos et voi, nosta koko pino. Pidä kädessäsi 3 korttia, kunhan nostettavaa on vielä jäljellä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jouez une ou plusieurs cartes de même rang, égales ou supérieures à celle du dessus de la pile. Si vous ne pouvez pas, ramassez toute la pile. Gardez 3 cartes en main tant qu'il reste des cartes à piocher."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक ही रैंक के एक या अधिक कार्ड चलें, जो ढेर के सबसे ऊपर वाले कार्ड के बराबर या उससे ऊँचे हों। अगर न चल सकें, तो पूरा ढेर उठा लें। जब तक उठाने के लिए कार्ड बचे हों, हाथ में 3 कार्ड रखें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gioca una o più carte dello stesso valore, uguali o superiori a quella in cima alla pila. Se non puoi, raccogli tutta la pila. Tieni 3 carte in mano finché ci sono carte da pescare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場札の一番上と同じか、それより大きい同じランクのカードを1枚以上プレイします。出せないときは場札をすべて取ります。引くカードが残っている間は、手札を3枚に保ちます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더미 맨 위 카드와 같거나 더 높은 같은 숫자의 카드를 한 장 이상 내세요. 낼 수 없으면 더미 전체를 가져와야 합니다. 뽑을 카드가 남아 있는 동안에는 손에 3장을 유지하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spill ett eller flere kort av samme verdi som er lik eller høyere enn det øverste kortet i bunken. Kan du ikke det, må du ta opp hele bunken. Behold 3 kort på hånden så lenge det er kort igjen å trekke."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speel een of meer kaarten van dezelfde waarde die gelijk zijn aan of hoger zijn dan de bovenste kaart van de stapel. Kun je dat niet, dan pak je de hele stapel op. Houd 3 kaarten in de hand zolang er nog kaarten te trekken zijn."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zagraj jedną lub więcej kart tej samej wartości, równych lub wyższych od wierzchniej karty stosu. Jeśli nie możesz, weź cały stos. Trzymaj na ręce 3 karty, dopóki zostały karty do dobrania."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jogue uma ou mais cartas do mesmo valor, iguais ou maiores que a carta do topo da pilha. Se não puder, pegue a pilha toda. Mantenha 3 cartas na mão enquanto houver cartas para comprar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joga uma ou mais cartas do mesmo valor, iguais ou superiores à carta do topo da pilha. Se não puderes, apanha a pilha toda. Mantém 3 cartas na mão enquanto houver cartas para comprar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сыграйте одну или несколько карт одного ранга, равных верхней карте стопки или выше. Если не можете, возьмите всю стопку. Пока в колоде остаются карты, держите в руке 3 карты."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spela ett eller flera kort av samma valör som är lika höga som eller högre än det översta kortet i högen. Kan du inte det, ta upp hela högen. Behåll 3 kort på handen så länge det finns kort kvar att dra."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı değerde bir veya daha fazla kart oyna; bunlar yığının üstündeki karta eşit ya da ondan yüksek olmalı. Oynayamazsan yığının tamamını al. Çekilecek kart kaldığı sürece elinde 3 kart tut."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đánh một hoặc nhiều lá cùng hạng, bằng hoặc cao hơn lá trên cùng của chồng bài. Nếu không đánh được, hãy nhặt cả chồng bài. Giữ 3 lá trên tay khi vẫn còn bài để rút."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打出一张或多张点数相同、且不小于牌堆顶牌的牌。如果打不出，就拿起整个牌堆。只要还有牌可抽，手里就要保持 3 张牌。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打出一張或多張點數相同、且不小於牌堆頂牌的牌。如果打不出，就拿起整個牌堆。只要還有牌可抽，手裡就要保持 3 張牌。"
+          }
+        }
+      }
+    },
     "Played %@ of %@" : {
       "comment" : "Cribbage message summary after laying a card during the play. The first %@ is the rank, the second the suit, e.g. Played Queen of Hearts",
       "localizations" : {
@@ -49817,6 +50472,137 @@
         }
       }
     },
+    "Special Cards" : {
+      "comment" : "Idiot rules page title: the 2 (reset) and 10 (burn) cards",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specialkort"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spezialkarten"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spezialkarten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartas especiales"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erikoiskortit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartes spéciales"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विशेष कार्ड"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carte speciali"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特殊カード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "특수 카드"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spesialkort"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speciale kaarten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karty specjalne"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartas Especiais"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartas Especiais"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Особые карты"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specialkort"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özel Kartlar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lá Bài Đặc Biệt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特殊牌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特殊牌"
+          }
+        }
+      }
+    },
     "Spiderweb" : {
       "comment" : "Card back theme name displayed on the main menu",
       "extractionState" : "manual",
@@ -56171,6 +56957,137 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待傳牌…"
+          }
+        }
+      }
+    },
+    "When your hand is gone, play your face-up cards, then your face-down cards blind. The last player with cards is the Idiot!" : {
+      "comment" : "Idiot rules page: after the hand, play face-up then face-down cards blind; the last player holding cards is the Idiot",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når din hånd er tom, spiller du dine kort med billedsiden opad og derefter dine skjulte kort i blinde. Den sidste spiller med kort er Idiot!"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn deine Hand leer ist, spielst du deine offenen Karten aus, danach deine verdeckten Karten blind. Wer als Letzter noch Karten hat, ist der Idiot!"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn deine Hand leer ist, spielst du deine offenen Karten aus, danach deine verdeckten Karten blind. Wer als Letzter noch Karten hat, ist der Idiot!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando te quedes sin cartas en la mano, juega las que están boca arriba y después las boca abajo, a ciegas. ¡El último jugador con cartas es el Idiot!"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun kätesi on tyhjä, pelaa kuvapuoli ylöspäin olevat korttisi ja sen jälkeen piilotetut korttisi sokkona. Viimeinen pelaaja, jolla on kortteja, on Idiot!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand votre main est vide, jouez vos cartes face visible, puis vos cartes face cachée à l'aveugle. Le dernier joueur qui a encore des cartes est l'Idiot !"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब आपके हाथ के कार्ड खत्म हो जाएँ, तो अपने सीधे कार्ड चलें, फिर बिना देखे अपने उल्टे कार्ड चलें। जिस खिलाड़ी के पास सबसे आखिर में कार्ड बचे हों, वह Idiot है!"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando hai finito le carte in mano, gioca le carte scoperte, poi quelle coperte alla cieca. L'ultimo giocatore con delle carte è l'Idiot!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手札がなくなったら、表向きの札を出し、その後は伏せ札を見ずに出します。最後までカードが残ったプレイヤーが Idiot です！"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "손에 든 카드가 없어지면 앞면 카드를 내고, 그다음에는 뒤집힌 카드를 보지 않고 냅니다. 마지막까지 카드가 남은 플레이어가 Idiot입니다!"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når hånden din er tom, spiller du kortene med bildesiden opp, og deretter de skjulte kortene i blinde. Den siste spilleren med kort er Idiot!"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je hand leeg is, speel je je open kaarten en daarna je dichte kaarten blind. De laatste speler met kaarten is de Idiot!"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy skończą Ci się karty z ręki, zagraj karty odkryte, a potem zakryte na ślepo. Ostatni gracz z kartami jest Idiotą!"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando sua mão acabar, jogue suas cartas viradas para cima e depois as viradas para baixo, às cegas. O último jogador com cartas é o Idiot!"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando a tua mão acabar, joga as cartas viradas para cima e depois as viradas para baixo, às cegas. O último jogador com cartas é o Idiot!"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда карты в руке закончились, играйте открытые карты, а затем закрытые вслепую. Последний игрок, у которого остались карты, — Idiot!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "När din hand är slut spelar du dina uppvända kort och sedan dina nedvända kort blint. Den sista spelaren med kort är Idiot!"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elindeki kartlar bitince açık kartlarını, ardından kapalı kartlarını görmeden oyna. Elinde kart kalan son oyuncu Idiot olur!"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi hết bài trên tay, hãy đánh các lá ngửa, rồi đánh các lá úp mà không nhìn. Người cuối cùng còn bài là Idiot!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手牌打完后，先打亮出的牌，再盲打扣着的牌。最后一个手里还有牌的玩家就是 Idiot！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手牌打完後，先打亮出的牌，再盲打蓋著的牌。最後一個手裡還有牌的玩家就是 Idiot！"
           }
         }
       }
