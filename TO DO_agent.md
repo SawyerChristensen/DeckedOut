@@ -321,7 +321,7 @@ Notes:
       - New unextracted strings for I8 (beyond §8's list): `Ready`, `Ends your swap turn.`, `Play %lld cards`, `Plays the raised cards.`, `Pick up`, `Tap a face-down card` (already listed), `Waiting for %@…` (already listed).
       - `xcodebuild` Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`, green with zero warnings (one unrelated toolchain notice, "Metadata extraction skipped, no AppIntents.framework dependency found", present on every build of this target regardless of code changes). Not seen on a simulator — no in-game state is reachable without the iMessage-send blocker (I9).
       - `DeckedOut MessagesExtension/Themes/StoreManager.swift` still has the same uncommitted stray WIP noted at I5b (a `consumableHandler` signature rework, unrelated to Idiot, no caller in this codebase). Left uncommitted and untouched again this run; still needs a future run to investigate and either finish/commit or discard.
-  - [ ] I5d: Step animations — split into ordered subtasks:
+  - [x] I5d: Step animations — split into ordered subtasks:
     - [x] I5d-1: `.played` flights (hand/face-up → pile, fanned slightly for multi-card plays)
       - Notes:
         - `IdiotGameView.swift`: added the Euchre-style flight-layer state (`flyingCards`, `transientID`, `hiddenPlayerCardIDs`, `hiddenPlayerFaceUpIDs`, `hiddenSeatCards`, `hiddenSeatFaceUpIDs`), `flyingCardLayer`, `newFlyingCard`/`updateFlyingCard`, `launchAnchor(for:seat:zone:)`, and `flyToPile(_:from:zone:pending:)` (handles 1-4 same-rank cards at once, spread ±6pt/±6° around the pile anchor); `restartStepDriver` now clears it via `clearTransientState()`. `commit` gained Euchre's `alongside changes:` closure.
@@ -341,7 +341,11 @@ Notes:
         - `IdiotPileEffect` (in `IdiotViewComponents.swift`) drives `IdiotTableView`'s top card: `.reset` commits then pulses (scale + glow); `.burned` glows, then fades and scales out before the step empties the pile. `IdiotManager.commitStep` now plays the deal sound on `.burned` (no dedicated burn sound asset).
         - Real `xcodebuild` (Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`) is green with no warnings besides the usual "Metadata extraction skipped" toolchain notice. Not seen on a simulator (iMessage-send blocker, I9).
         - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted at I5b/I5c; left untouched and uncommitted again.
-    - [ ] I5d-4: `.finished` place badge on a seat's plate
+    - [x] I5d-4: `.finished` place badge on a seat's plate
+      - Notes:
+        - The opponent plate already drew a badge from `finishOrder` (I5a); this task pulled it into `IdiotPlaceBadge` (`IdiotViewComponents.swift`, scale+opacity transition) so it pops in with the `.finished` commit's spring, and added the same badge over the viewer's own stacks (top-trailing overlay in `playerZone`), since the viewer has no plate. No chime: `SoundManager` has no soft-chime effect and SPEC's "soft chime" would need a new asset (the win jingle is too loud mid-game); the step just commits and dwells 0.6s.
+        - Real `xcodebuild` (Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`) is green with no warnings besides the usual "Metadata extraction skipped" toolchain notice. Not seen on a simulator (iMessage-send blocker, I9).
+        - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted at I5b–I5d-3; left untouched and uncommitted again.
   - [ ] I5e: Win screen with the Idiot/placing variants (`finishOrder`)
 - [ ] I6: Transcripts + invite chant (`Games/Idiot/TranscriptViews/`; `decideTranscriptView` `.idiot` branch)
 - [ ] I7: Menu card/submenu + rules pages per SPEC §7 — placeholder `idiotArt`/`idiotTitleText` imagesets, `RulesView` `.idiot` title and 4 pages

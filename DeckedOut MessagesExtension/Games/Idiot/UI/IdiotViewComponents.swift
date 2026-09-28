@@ -62,3 +62,19 @@ struct IdiotPileEffect: Equatable {
     var glow: Double = 0
     var opacity: Double = 1
 }
+
+/// The "1st"/"2nd"... capsule a seat gets once it's out (SPEC §5.3's `.finished`). It pops in with whatever animation
+/// the step commit carries.
+struct IdiotPlaceBadge: View {
+    let place: String
+
+    var body: some View {
+        Text(verbatim: place)
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(Color.winYellow))
+            .transition(.scale(scale: 0.3).combined(with: .opacity))
+    }
+}

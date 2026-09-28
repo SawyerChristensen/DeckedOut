@@ -111,12 +111,7 @@ struct IdiotOpponentsView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if let place {
-                Text(verbatim: place)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(Capsule().fill(Color.winYellow))
+                IdiotPlaceBadge(place: place)
             }
         }
         .font(.caption2.weight(.semibold))

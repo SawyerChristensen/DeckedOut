@@ -22,7 +22,6 @@ struct IdiotGameView: View {
     @State private var driverToken: Int = 0
 
     // Card flights (SPEC §5.3): anchors are measured in `CribbageSpace`, the overlay layer draws in the same space.
-    // I5d-4 adds the place-badge effect; until then `.finished` just dwells.
     @State private var anchors: [IdiotFrameSlot: CribbageCardAnchor] = [:]
     @State private var flyingCards: [IdiotFlyingCard] = []
     @State private var transientID: Int = 0
@@ -177,6 +176,13 @@ struct IdiotGameView: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) { //the viewer has no plate, so their own place badge sits over their stacks
+            if let seat = game.mySeat, let place = game.placeLabel(forSeat: seat) {
+                IdiotPlaceBadge(place: place)
+                    .padding(.trailing, 16)
+                    .accessibilityLabel(Text(verbatim: place))
+            }
+        }
         .shadow(color: game.displayPlayerHasWon ? Color.winYellow : .clear, radius: handShadowRadius)
         .onAppear {
             if game.displayPlayerHasWon {
@@ -417,7 +423,7 @@ struct IdiotGameView: View {
         game.revealGameEndIfNeeded()
     }
 
-    /// Steps without a flight (I5d-4 adds the place badge) commit the moment the
+    /// Steps without a flight (`.finished`'s place badge pops in with the commit's spring) commit the moment the
     /// change becomes visible, then dwell per SPEC §5's table. Every wait is scaled by motionSpeed.
     @MainActor
     private func animate(_ pending: IdiotManager.PendingStep) async throws {
