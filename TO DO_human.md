@@ -36,6 +36,12 @@ Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done an
 ## Vändtia
 - [ ] Decide what Vändtia should be in the app: the Swedish name for the existing Idiot game, a rules variant of Idiot, or a separate game. (Vändtia is the Swedish ancestor of Shithead, the game Idiot already is; see the agent file's Vändtia notes for the small rule differences.)
 
+## Scopa?
+- [ ] Replace the placeholder Scopa menu art, title text, and transcript template (`scopaArt`, `scopaTitleText`, `ScopaDefault`) with final artwork once they exist (placeholders arrive in SC4a/SC7: English-only). Also add zh/ko/ru title-text variants like Cribbage's.
+- [ ] Create the `deckedout.first_win.scopa` (10 pts) achievement in App Store Connect and `GameCenterResources.gamekit` once the code side lands (SC4a); it does nothing until the achievement exists (Game Center is unsupported in iMessage for now, so low priority).
+- [ ] Decide two Scopa calls: the game target (default 11 points, roughly 110-180 iMessage messages for two players; a shorter target is one constant) and whether French-suited cards are acceptable with ♦ standing in for coins (the alternative is Italian-suited card art, which is a bigger art job).
+- [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for SC9's play-through.
+
 ## Verify shared IAP entitlements
 - [ ] Sandbox-purchase an IAP and confirm the shared entitlement unlocks correctly in both the app and the extension.
 

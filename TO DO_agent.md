@@ -381,6 +381,28 @@ Notes:
 - [-] Build Vändtia as its own game via the new-game recipe (dropped: mechanically it is Idiot, so a separate game would be a duplicate; needs a product decision)
 - [ ] V1: Implement whatever the owner chose for Vändtia: a Swedish regional name for Idiot, an Idiot rules variant (see Notes), or a separate game (needs 👤: Decide what Vändtia should be in the app: the Swedish name for the existing Idiot game, a rules variant of Idiot, or a separate game.)
 
+## Scopa?
+Notes:
+- Spec: `docs/scopa/SPEC.md` (v1). Human vs human only, no AI. **2-4 players** (4 = two partnerships, seats s and s+2), **V2-only, no V1 payload**, even for a 1v1 chat (2-seat lobby). Capture game on the 40-card Italian deck built from a standard 52 (drop 8/9/10; J/Q/K = 8/9/10; ♦ = coins/denari, 7♦ = settebello). Round scoring: carte, denari, settebello, primiera, scope; first team to 11 wins. Same app shape as Idiot (copy `Games/Idiot/...`), but the UI is a table of face-up cards plus a 3-card hand and a two-step select-then-Play capture flow.
+- Placeholders needed: `scopaArt`, `scopaTitleText`, `ScopaDefault` (PIL, like Idiot I7/I4a).
+- Payload is small (a `Card` encodes as one Int; 40 cards twice); still measure in SC3.
+- SC-tasks follow the project rules' new-game recipe:
+- [x] SC1: Write `docs/scopa/SPEC.md`
+- [ ] SC2: Pure engine `ScopaEngine.swift` (`Games/Scopa/Logic/`) per SPEC §2 with a standalone harness under `docs/scopa/tools/engine-harness/` (model: `docs/idiot/tools/engine-harness/`; compiles only `CardDef.swift` + `ScopaEngine.swift`) — named scenarios and invariants per SPEC §2.4, fuzz of 2000+ games per player count 2-4
+- [ ] SC3: V2 payload (`ScopaV2GameState`, `ScopaGameState.swift`) and `ScopaManager` (`ScopaGameManager.swift`) per SPEC §3 (copy `IdiotGameManager.swift`), payload-size measured, plus the `GameType.scopa` sites that compile without new views
+- [ ] SC4: App integration per SPEC §4 — compiling placeholder views with final init signatures
+  - [ ] SC4a: Non-menu sites — `presentGameView` branch, `ScopaRootView`/`ScopaGameView` placeholders, `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinScopa` + sync + `reportWin`, `DeckInviteChantGame.scopa`, placeholder `ScopaDefault` transcript image
+  - [ ] SC4b: Menu sites in `MainMenuView` (`availableGames`, submenu case, pulse/send-reminder gates)
+- [ ] SC5: Game UI (`Games/Scopa/UI/`) per SPEC §5, split into ordered subtasks:
+  - [ ] SC5a: Static table — `ScopaGameView` layout, opponents, table grid, hand, scoreboard strip, rules/skip buttons, waiting/update/win overlays, a minimal step driver
+  - [ ] SC5b: Capture selection flow — `ScopaModeBarView`, hand/table tap handling, legal-option highlighting, Play button
+  - [ ] SC5c: Step animations — `.roundBegan` deal, `.trailed`, `.captured` (with scopa flourish), `.dealt`, `.sweptRemaining`
+  - [ ] SC5d: Round-results panel (`ScopaResultsOverlay`) for `.roundScored` and the win screen score line
+- [ ] SC6: Transcripts + invite chant (`Games/Scopa/TranscriptViews/`) per SPEC §6 — V2-only
+- [ ] SC7: Menu card/submenu + rules pages per SPEC §7 — placeholder art/title-text/transcript-template assets
+- [ ] SC8: Localization across 21 languages per SPEC §8 via `docs/cribbage/tools/l10n/` (entries in `docs/scopa/l10n/`), split per batch: captions/Voice Control, game terms, results labels, rules keys
+- [ ] SC9: Simulator play-through verification — invite, joins at 2-4 seats, a match capture, a sum capture, a trail, a scopa, round results, next round, win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.
