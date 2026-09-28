@@ -22,7 +22,7 @@ struct IdiotGameView: View {
     @State private var driverToken: Int = 0
 
     // Card flights (SPEC §5.3): anchors are measured in `CribbageSpace`, the overlay layer draws in the same space.
-    // I5d-2/3 add the drawn-card, pickup, blind-flip and burn/reset effects; until then those still just dwell.
+    // I5d-3/4 add the blind-flip, burn/reset and place-badge effects; until then those still just dwell.
     @State private var anchors: [IdiotFrameSlot: CribbageCardAnchor] = [:]
     @State private var flyingCards: [IdiotFlyingCard] = []
     @State private var transientID: Int = 0
@@ -405,8 +405,8 @@ struct IdiotGameView: View {
         game.revealGameEndIfNeeded()
     }
 
-    /// Dwell-only for now (I5d adds the flights and burn/reset effects): commit the moment the change becomes
-    /// visible, then dwell per SPEC §5's table. Every wait is scaled by motionSpeed.
+    /// Steps without a flight yet (I5d-3/4 add the blind flip, burn/reset effects and place badge) commit the moment the
+    /// change becomes visible, then dwell per SPEC §5's table. Every wait is scaled by motionSpeed.
     @MainActor
     private func animate(_ pending: IdiotManager.PendingStep) async throws {
         switch pending.step.event {
@@ -424,18 +424,16 @@ struct IdiotGameView: View {
         case .blindFlipped:
             commit(pending)
             try await pause(0.7)
-        case .drew:
-            commit(pending)
-            try await pause(0.4)
+        case .drew(let seat, _):
+            try await flyIntoHand(seat: seat, from: .stock, pending: pending, dwell: 0.4)
         case .reset:
             commit(pending)
             try await pause(0.4)
         case .burned:
             commit(pending)
             try await pause(0.7)
-        case .pickedUp:
-            commit(pending)
-            try await pause(0.7)
+        case .pickedUp(let seat, _):
+            try await flyIntoHand(seat: seat, from: .pile, pending: pending, dwell: 0.7)
         case .finished:
             commit(pending)
             try await pause(0.6)
@@ -476,7 +474,13 @@ struct IdiotGameView: View {
         }
         if seat == game.mySeat { return anchors[.playerCard(card.id)] }
         let count = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
-        return anchors[.opponentSlot(seat: seat, index: max(count - 1, 0))]
+        return fanSlot(seat: seat, handCount: count, fromEnd: 0)
+    }
+
+    /// A face-down fan only draws its last `visualCap` cards, so slot indices count within those, from the fan's end.
+    private func fanSlot(seat: Int, handCount: Int, fromEnd: Int) -> CribbageCardAnchor? {
+        let visible = min(handCount, IdiotFaceDownFan.visualCap)
+        return anchors[.opponentSlot(seat: seat, index: max(visible - 1 - fromEnd, 0))]
     }
 
     /// One or more same-rank cards leave the acting seat's hand or face-up row for the pile, fanned slightly, then land as the committed step.
@@ -492,7 +496,7 @@ struct IdiotGameView: View {
         let flights = cards.enumerated().map { index, card -> IdiotFlyingCard in
             let launch: CribbageCardAnchor?
             if zone == .hand, !isMine {
-                launch = anchors[.opponentSlot(seat: seat, index: max(handCount - cards.count + index, 0))]
+                launch = fanSlot(seat: seat, handCount: handCount, fromEnd: cards.count - 1 - index)
             } else {
                 launch = launchAnchor(for: card, seat: seat, zone: zone)
             }
@@ -523,6 +527,56 @@ struct IdiotGameView: View {
             flyingCards.removeAll { flightIDs.contains($0.id) }
             unhideSource(cards, seat: seat, zone: zone, isMine: isMine)
         }
+    }
+
+    /// Cards travel from the stock (`.drew`, face down, turning face up for the viewer) or the pile (`.pickedUp`, turning
+    /// face down for an opponent) into a seat's hand. The step commits first, with the flying cards hidden at their
+    /// landing slots, so the hand has already made room by the time they arrive. Only the last few cards of a big
+    /// pick-up fly; the rest simply join the hand.
+    private func flyIntoHand(seat: Int, from source: IdiotFrameSlot, pending: IdiotManager.PendingStep, dwell: Double) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        let isMine = seat == game.mySeat
+        let hands = game.displayTable.hands
+        let afterHand = pending.step.after.hands.indices.contains(seat) ? pending.step.after.hands[seat] : []
+        let beforeIDs = Set((hands.indices.contains(seat) ? hands[seat] : []).map(\.id))
+        let arriving = afterHand.filter { !beforeIDs.contains($0.id) }
+        let flown = Array(arriving.suffix(source == .stock ? 3 : 6))
+        guard let origin = anchors[source], !flown.isEmpty, isMine || game.opponentSeats.contains(seat) else {
+            commit(pending)
+            try await pause(dwell)
+            return
+        }
+        let fromPile = source == .pile
+        let backName = isMine ? nil : game.cardBack(forSeat: seat)
+        let flights = flown.map { newFlyingCard($0, backName: backName, from: origin, faceUp: fromPile) }
+
+        commit(pending) {
+            flyingCards += flights
+            hideSource(flown, seat: seat, zone: .hand, isMine: isMine, handCount: afterHand.count)
+        }
+        try await pause(0.05) //the hand has re-laid out around the hidden slots
+        for (index, flight) in flights.enumerated() {
+            let target = isMine ? anchors[.playerCard(flight.card.id)] : fanSlot(seat: seat, handCount: afterHand.count, fromEnd: flights.count - 1 - index)
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.85).delay(Double(index) * 0.06).speed(motionSpeed)) {
+                updateFlyingCard(flight.id) {
+                    if let target {
+                        $0.center = target.center
+                        $0.angle = target.angle
+                        $0.height = target.height
+                    }
+                    $0.flip = isMine ? 0 : 180
+                }
+            }
+        }
+        try await pause(0.5 + 0.06 * Double(flights.count - 1))
+        let flightIDs = Set(flights.map(\.id))
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards.removeAll { flightIDs.contains($0.id) }
+            unhideSource(flown, seat: seat, zone: .hand, isMine: isMine)
+        }
+        try await pause(max(0.05, dwell - 0.5))
     }
 
     private func hideSource(_ cards: [Card], seat: Int, zone: IdiotZone, isMine: Bool, handCount: Int) {

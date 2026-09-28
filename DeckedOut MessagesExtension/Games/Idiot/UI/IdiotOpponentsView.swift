@@ -137,7 +137,7 @@ struct IdiotFaceDownFan: View {
     var hiddenFromEnd: Int = 0     // cards at the end of the fan that are in flight
     var onAnchor: ((IdiotFrameSlot, CribbageCardAnchor) -> Void)? = nil
 
-    private static let visualCap = 8
+    static let visualCap = 8
     private var visibleCards: [Card] { Array(cards.suffix(Self.visualCap)) }
     private var overflow: Int { max(0, cards.count - Self.visualCap) }
     private var cardWidth: CGFloat { 105 * sizeScale }

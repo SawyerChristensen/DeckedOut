@@ -329,7 +329,12 @@ Notes:
         - Opponent hand-fan launch anchors for a multi-card play use `handCount - cards.count + index` (distinct trailing slots) rather than Euchre's single `count - 1` slot, since Idiot can play up to 4 cards from one zone at once.
         - `IdiotTableView`'s `hidesPileTop` param is still unused — it's for `.reset`/`.burned`/`.pickedUp` (I5d-3/I5d-4), not `.played`.
         - Real `xcodebuild` (Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`) is green with zero warnings. Not seen on a simulator (iMessage-send blocker, I9).
-    - [ ] I5d-2: `.drew` flights (stock → hand, 1-3 cards) and `.pickedUp` sweep (pile → hand)
+    - [x] I5d-2: `.drew` flights (stock → hand, 1-3 cards) and `.pickedUp` sweep (pile → hand)
+      - Notes:
+        - `IdiotGameView.flyIntoHand(seat:from:pending:dwell:)` serves both: it commits the step first with the arriving cards hidden at their landing slots (viewer: `hiddenPlayerCardIDs`; opponent: `hiddenSeatCards`), waits a frame for the hand to re-lay out, then flies each card to its `.playerCard(id)` anchor or the opponent fan's end slot (staggered 0.06s), flipping face up for the viewer's draw and face down for an opponent's pick-up. Only the last 3 (draw) / 6 (pick-up) arriving cards fly; the rest just join the hand. A watcher's own seat (no fan anchors) commits and dwells.
+        - Fixed I5d-1's opponent launch indexing: `IdiotFaceDownFan` only draws its last 8 cards and anchors index within those, so `fanSlot(seat:handCount:fromEnd:)` now converts (made `visualCap` non-private).
+        - Real `xcodebuild` (Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`) is green; only the usual "Metadata extraction skipped" toolchain notice. Not seen on a simulator (iMessage-send blocker, I9).
+        - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted at I5b/I5c; left untouched again.
     - [ ] I5d-3: `.blindFlipped` (flip face-down slot in place, then fly to pile if legal or trigger the pickup sweep if not, with a red flash) and `.reset`/`.burned` pile effects
     - [ ] I5d-4: `.finished` place badge on a seat's plate
   - [ ] I5e: Win screen with the Idiot/placing variants (`finishOrder`)
