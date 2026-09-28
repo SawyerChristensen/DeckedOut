@@ -16,6 +16,7 @@ struct ScopaTableView: View {
 
     let maxCardHeight: CGFloat
     var hiddenCardIDs: Set<Int> = []  // in flight
+    var isDealing: Bool = false       // a round's table cards are arriving
     let onAnchor: (ScopaFrameSlot, CribbageCardAnchor) -> Void
 
     private static let gap: CGFloat = 6
@@ -33,8 +34,9 @@ struct ScopaTableView: View {
                 stock
                     .frame(width: stockWidth)
                 ScopaFlowLayout(spacing: Self.gap) {
-                    ForEach(table.tableCards) { card in
+                    ForEach(Array(table.tableCards.enumerated()), id: \.element.id) { index, card in
                         tableCard(card, height: cardHeight)
+                            .modifier(ScopaTableDealEntrance(index: index, isDealing: isDealing))
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

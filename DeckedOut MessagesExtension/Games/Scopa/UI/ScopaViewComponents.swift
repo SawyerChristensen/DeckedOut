@@ -17,6 +17,44 @@ enum ScopaFrameSlot: Hashable {
     case stock
 }
 
+/// A card travelling between two anchors in the game view's top overlay layer.
+struct ScopaFlyingCard: Identifiable {
+    let id: Int
+    let card: Card
+    let backName: String? // nil = the local player's own deck
+    var center: CGPoint
+    var angle: Angle
+    var height: CGFloat
+    var flip: Double      // 0 face up, 180 face down
+    var opacity: Double = 1
+}
+
+/// Table cards grow into place one after another while a round is being dealt; cards that arrive any other time
+/// (a trail landing, the first look at the game) are simply there.
+struct ScopaTableDealEntrance: ViewModifier {
+    let index: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
+    @State private var hasEntered: Bool
+
+    init(index: Int, isDealing: Bool) {
+        self.index = index
+        _hasEntered = State(initialValue: !isDealing)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(hasEntered ? 1 : 0.6)
+            .opacity(hasEntered ? 1 : 0)
+            .onAppear {
+                guard !hasEntered else { return }
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.75).delay(Double(index) * 0.06).speed(motionSpeed)) {
+                    hasEntered = true
+                }
+            }
+    }
+}
+
 /// Lays subviews out left to right in rows of equal-sized cells, wrapping when a row is full and centering each row.
 /// The view keeps its card identity as the count changes, so cards glide to their new cells.
 struct ScopaFlowLayout: Layout {
