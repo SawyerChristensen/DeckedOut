@@ -335,7 +335,12 @@ Notes:
         - Fixed I5d-1's opponent launch indexing: `IdiotFaceDownFan` only draws its last 8 cards and anchors index within those, so `fanSlot(seat:handCount:fromEnd:)` now converts (made `visualCap` non-private).
         - Real `xcodebuild` (Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`) is green; only the usual "Metadata extraction skipped" toolchain notice. Not seen on a simulator (iMessage-send blocker, I9).
         - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted at I5b/I5c; left untouched again.
-    - [ ] I5d-3: `.blindFlipped` (flip face-down slot in place, then fly to pile if legal or trigger the pickup sweep if not, with a red flash) and `.reset`/`.burned` pile effects
+    - [x] I5d-3: `.blindFlipped` (flip face-down slot in place, then fly to pile if legal or trigger the pickup sweep if not, with a red flash) and `.reset`/`.burned` pile effects
+      - Notes:
+        - `IdiotGameView.flipBlind` hides the slot (`hiddenPlayerBlindIndices`/`hiddenSeatBlindIndices`, new `hiddenFaceDownIndices` params on `IdiotStacksView`/`IdiotOpponentsView`), flips a flying card in place, flashes it red (`IdiotFlyingCard.redFlash`, plus an error haptic) if illegal, then flies it to the pile and commits. An illegal card is already on the pile in `after`, so the following `.pickedUp` sweep takes it with the rest. A watcher's own seat has no slot anchors and just commits and dwells.
+        - `IdiotPileEffect` (in `IdiotViewComponents.swift`) drives `IdiotTableView`'s top card: `.reset` commits then pulses (scale + glow); `.burned` glows, then fades and scales out before the step empties the pile. `IdiotManager.commitStep` now plays the deal sound on `.burned` (no dedicated burn sound asset).
+        - Real `xcodebuild` (Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`) is green with no warnings besides the usual "Metadata extraction skipped" toolchain notice. Not seen on a simulator (iMessage-send blocker, I9).
+        - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted at I5b/I5c; left untouched and uncommitted again.
     - [ ] I5d-4: `.finished` place badge on a seat's plate
   - [ ] I5e: Win screen with the Idiot/placing variants (`finishOrder`)
 - [ ] I6: Transcripts + invite chant (`Games/Idiot/TranscriptViews/`; `decideTranscriptView` `.idiot` branch)

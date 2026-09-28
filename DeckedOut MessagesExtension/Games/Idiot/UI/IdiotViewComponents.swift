@@ -53,4 +53,12 @@ struct IdiotFlyingCard: Identifiable {
     var height: CGFloat
     var flip: Double      // 0 face up, 180 face down
     var opacity: Double = 1
+    var redFlash: Double = 0 // an illegal blind card flashes red
+}
+
+/// Transient look of the pile's top card while `.reset`/`.burned` play (SPEC §5.3): a pulse, then a glow and a poof.
+struct IdiotPileEffect: Equatable {
+    var scale: CGFloat = 1
+    var glow: Double = 0
+    var opacity: Double = 1
 }

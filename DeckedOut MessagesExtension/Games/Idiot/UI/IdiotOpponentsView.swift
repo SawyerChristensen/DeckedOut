@@ -17,6 +17,7 @@ struct IdiotOpponentsView: View {
     let scale: CGFloat
     let hiddenFromEnd: [Int: Int]  // seat → cards at the end of its hand fan that are in flight
     var hiddenFaceUpIDs: [Int: Set<Int>] = [:]  // seat → face-up card ids in flight
+    var hiddenFaceDownIndices: [Int: Set<Int>] = [:]  // seat → flipped blind slots in flight
     let onAnchor: (IdiotFrameSlot, CribbageCardAnchor) -> Void
 
     private var seats: [Int] { game.opponentSeats }
@@ -86,6 +87,7 @@ struct IdiotOpponentsView: View {
                 activeZone: table.zoneInPlay(forSeat: seat),
                 revealFaceDown: game.displayIsGameOver,
                 hiddenFaceUpIDs: hiddenFaceUpIDs[seat] ?? [],
+                hiddenFaceDownIndices: hiddenFaceDownIndices[seat] ?? [],
                 onAnchor: onAnchor
             )
         }

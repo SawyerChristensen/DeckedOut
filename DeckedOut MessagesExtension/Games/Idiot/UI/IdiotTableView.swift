@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// Table centre (SPEC §5): the stock (a small back-stack with a count badge) and the pile (its top card plus a
-/// requirement hint). The burn/reset effects (`.reset`/`.burned`) are layered on top of this by the I5d step driver.
+/// requirement hint). The burn/reset effects (`.reset`/`.burned`) are driven through `pileEffect` by the step driver.
 struct IdiotTableView: View {
     @EnvironmentObject var game: IdiotManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,6 +16,7 @@ struct IdiotTableView: View {
 
     let cardHeight: CGFloat
     var hidesPileTop: Bool = false // the top card is in flight
+    var pileEffect = IdiotPileEffect() // `.reset` pulse, `.burned` glow and poof
     let onAnchor: (IdiotFrameSlot, CribbageCardAnchor) -> Void
 
     private var cardWidth: CGFloat { cardHeight * 0.7 }
@@ -64,7 +65,9 @@ struct IdiotTableView: View {
                     CardView(frontImage: top.imageName, cardHeight: cardHeight)
                         .frame(width: cardWidth, height: cardHeight)
                         .shadow(color: .black.opacity(0.3), radius: 5)
-                        .opacity(hidesPileTop ? 0 : 1)
+                        .shadow(color: .white.opacity(pileEffect.glow), radius: 16)
+                        .scaleEffect(pileEffect.scale)
+                        .opacity(hidesPileTop ? 0 : pileEffect.opacity)
                         .transition(.identity) // a flying card is already on this spot when it lands
                 }
             }

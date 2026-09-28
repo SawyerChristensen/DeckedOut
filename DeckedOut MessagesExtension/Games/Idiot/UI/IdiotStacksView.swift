@@ -25,6 +25,7 @@ struct IdiotStacksView: View {
     var selectedFaceUpIDs: Set<Int> = []
     var dimmedFaceUpIDs: Set<Int> = []
     var hiddenFaceUpIDs: Set<Int> = []        // in flight
+    var hiddenFaceDownIndices: Set<Int> = []  // a flipped blind card in flight
     var onAnchor: ((IdiotFrameSlot, CribbageCardAnchor) -> Void)? = nil
     var onTapFaceUp: ((Card) -> Void)? = nil
     var onTapFaceDown: ((Int) -> Void)? = nil
@@ -63,6 +64,7 @@ struct IdiotStacksView: View {
                 CardView(frontImage: card.imageName, backImageName: backName, cardHeight: cardHeight, rotation: revealFaceDown ? 0 : 180)
                     .frame(width: cardWidth, height: cardHeight)
                     .shadow(color: isActive ? Color.white.opacity(0.5) : .black.opacity(0.3), radius: isActive ? 8 : 4)
+                    .opacity(hiddenFaceDownIndices.contains(index) ? 0 : 1)
                     .reportsCribbageAnchor(height: cardHeight) { anchor in
                         onAnchor?(isViewer ? .playerBlind(index) : .opponentBlind(seat: seat, index: index), anchor)
                     }

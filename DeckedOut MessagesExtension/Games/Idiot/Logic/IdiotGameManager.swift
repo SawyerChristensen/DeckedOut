@@ -230,7 +230,7 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
         case .played, .blindFlipped:
             SoundManager.instance.playCardSlap()
             HapticManager.instance.playCardSlap()
-        case .drew, .pickedUp:
+        case .drew, .pickedUp, .burned:
             SoundManager.instance.playCardDeal()
         default:
             break

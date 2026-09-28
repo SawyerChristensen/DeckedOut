@@ -22,7 +22,7 @@ struct IdiotGameView: View {
     @State private var driverToken: Int = 0
 
     // Card flights (SPEC §5.3): anchors are measured in `CribbageSpace`, the overlay layer draws in the same space.
-    // I5d-3/4 add the blind-flip, burn/reset and place-badge effects; until then those still just dwell.
+    // I5d-4 adds the place-badge effect; until then `.finished` just dwells.
     @State private var anchors: [IdiotFrameSlot: CribbageCardAnchor] = [:]
     @State private var flyingCards: [IdiotFlyingCard] = []
     @State private var transientID: Int = 0
@@ -30,6 +30,9 @@ struct IdiotGameView: View {
     @State private var hiddenPlayerFaceUpIDs: Set<Int> = []     // viewer's face-up cards in flight
     @State private var hiddenSeatCards: [Int: Int] = [:]        // opponent seat → hand-fan cards in flight, from the end
     @State private var hiddenSeatFaceUpIDs: [Int: Set<Int>] = [:] // opponent seat → face-up card ids in flight
+    @State private var hiddenPlayerBlindIndices: Set<Int> = []  // viewer's face-down slots whose card is in flight
+    @State private var hiddenSeatBlindIndices: [Int: Set<Int>] = [:] // opponent seat → face-down slots whose card is in flight
+    @State private var pileEffect = IdiotPileEffect()             // `.reset` pulse, `.burned` glow and poof
 
     // Interaction
     @State private var showRules: Bool = false
@@ -43,12 +46,12 @@ struct IdiotGameView: View {
 
             ZStack {
                 VStack(spacing: 0) {
-                    IdiotOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, hiddenFaceUpIDs: hiddenSeatFaceUpIDs, onAnchor: recordAnchor)
+                    IdiotOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, hiddenFaceUpIDs: hiddenSeatFaceUpIDs, hiddenFaceDownIndices: hiddenSeatBlindIndices, onAnchor: recordAnchor)
                         .allowsHitTesting(false)
                         .padding(.top, 8)
                         .zIndex(2)
                     Spacer(minLength: 4)
-                    IdiotTableView(cardHeight: 84 * scale, onAnchor: recordAnchor)
+                    IdiotTableView(cardHeight: 84 * scale, pileEffect: pileEffect, onAnchor: recordAnchor)
                         .zIndex(1)
                     Spacer(minLength: 4)
                     utilityButtonSection
@@ -140,6 +143,7 @@ struct IdiotGameView: View {
                     selectedFaceUpIDs: selectedFaceUpCardIDs,
                     dimmedFaceUpIDs: dimmedFaceUpCardIDs,
                     hiddenFaceUpIDs: hiddenPlayerFaceUpIDs,
+                    hiddenFaceDownIndices: hiddenPlayerBlindIndices,
                     onAnchor: recordAnchor,
                     onTapFaceUp: { game.tap($0, zone: .faceUp) },
                     onTapFaceDown: { game.playBlind(index: $0) }
@@ -190,8 +194,13 @@ struct IdiotGameView: View {
             ForEach(flyingCards) { flying in
                 CardView(frontImage: flying.card.imageName, backImageName: flying.backName, cardHeight: flying.height, rotation: flying.flip)
                     .frame(width: flying.height * 0.7, height: flying.height)
-                    .rotationEffect(flying.angle)
                     .shadow(color: .black.opacity(0.3), radius: 8)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: flying.height * 0.08, style: .continuous)
+                            .fill(Color.lossRed.opacity(0.55 * flying.redFlash))
+                            .frame(width: flying.height * 0.7, height: flying.height)
+                    }
+                    .rotationEffect(flying.angle)
                     .opacity(flying.opacity)
                     .position(flying.center)
                     .transition(.identity)
@@ -388,6 +397,9 @@ struct IdiotGameView: View {
             hiddenPlayerFaceUpIDs = []
             hiddenSeatCards = [:]
             hiddenSeatFaceUpIDs = [:]
+            hiddenPlayerBlindIndices = []
+            hiddenSeatBlindIndices = [:]
+            pileEffect = IdiotPileEffect()
         }
     }
 
@@ -405,7 +417,7 @@ struct IdiotGameView: View {
         game.revealGameEndIfNeeded()
     }
 
-    /// Steps without a flight yet (I5d-3/4 add the blind flip, burn/reset effects and place badge) commit the moment the
+    /// Steps without a flight (I5d-4 adds the place badge) commit the moment the
     /// change becomes visible, then dwell per SPEC §5's table. Every wait is scaled by motionSpeed.
     @MainActor
     private func animate(_ pending: IdiotManager.PendingStep) async throws {
@@ -421,17 +433,14 @@ struct IdiotGameView: View {
             try await pause(0.3)
         case .played(let seat, let cards, let zone):
             try await flyToPile(cards, from: seat, zone: zone, pending: pending)
-        case .blindFlipped:
-            commit(pending)
-            try await pause(0.7)
+        case .blindFlipped(let seat, let index, let card, let legal):
+            try await flipBlind(seat: seat, index: index, card: card, legal: legal, pending: pending)
         case .drew(let seat, _):
             try await flyIntoHand(seat: seat, from: .stock, pending: pending, dwell: 0.4)
         case .reset:
-            commit(pending)
-            try await pause(0.4)
+            try await pulsePile(pending)
         case .burned:
-            commit(pending)
-            try await pause(0.7)
+            try await burnPile(pending)
         case .pickedUp(let seat, _):
             try await flyIntoHand(seat: seat, from: .pile, pending: pending, dwell: 0.7)
         case .finished:
@@ -577,6 +586,85 @@ struct IdiotGameView: View {
             unhideSource(flown, seat: seat, zone: .hand, isMine: isMine)
         }
         try await pause(max(0.05, dwell - 0.5))
+    }
+
+    /// A face-down slot's card turns over in place (a red flash if it can't be played), then crosses to the pile, where the
+    /// step commits. An illegal card is already on the pile in `after`, so the `.pickedUp` step that follows sweeps it into
+    /// the hand with the rest. A watcher's own seat has no slot anchors, so it commits and dwells.
+    private func flipBlind(seat: Int, index: Int, card: Card, legal: Bool, pending: IdiotManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        let isMine = seat == game.mySeat
+        guard let origin = anchors[isMine ? .playerBlind(index) : .opponentBlind(seat: seat, index: index)], let target = anchors[.pile] else {
+            commit(pending)
+            try await pause(0.7)
+            return
+        }
+        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: origin, faceUp: false)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { //hide the slot in the same update that shows the flight
+            flyingCards.append(flight)
+            if isMine { hiddenPlayerBlindIndices.insert(index) } else { hiddenSeatBlindIndices[seat, default: []].insert(index) }
+        }
+        try await pause(0.02)
+        withAnimation(.easeInOut(duration: 0.25).speed(motionSpeed)) {
+            updateFlyingCard(flight.id) { $0.flip = 0 }
+        }
+        try await pause(0.27)
+        if !legal {
+            withAnimation(.easeOut(duration: 0.2).speed(motionSpeed)) {
+                updateFlyingCard(flight.id) { $0.redFlash = 1 }
+            }
+            HapticManager.instance.playErrorFeedback()
+            try await pause(0.3)
+        } else {
+            try await pause(0.1)
+        }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85).speed(motionSpeed)) {
+            updateFlyingCard(flight.id) {
+                $0.center = target.center
+                $0.angle = .zero
+                $0.height = target.height
+                $0.redFlash = 0
+            }
+        }
+        try await pause(0.42)
+        commit(pending) {
+            flyingCards.removeAll { $0.id == flight.id }
+            if isMine { hiddenPlayerBlindIndices.remove(index) } else { hiddenSeatBlindIndices[seat]?.remove(index) }
+        }
+    }
+
+    /// A 2 resets the pile: it commits (the requirement label goes back to "Any card"), then the top card pulses.
+    private func pulsePile(_ pending: IdiotManager.PendingStep) async throws {
+        commit(pending)
+        withAnimation(.spring(response: 0.18, dampingFraction: 0.6).speed(motionSpeed)) {
+            pileEffect.scale = 1.14
+            pileEffect.glow = 0.5
+        }
+        try await pause(0.16)
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.8).speed(motionSpeed)) {
+            pileEffect = IdiotPileEffect()
+        }
+        try await pause(0.24)
+    }
+
+    /// The pile lights up and dissolves (fade + scale, no flames) before the step empties it.
+    private func burnPile(_ pending: IdiotManager.PendingStep) async throws {
+        withAnimation(.easeOut(duration: 0.22).speed(motionSpeed)) {
+            pileEffect.glow = 1
+            pileEffect.scale = 1.08
+        }
+        try await pause(0.25)
+        withAnimation(.easeIn(duration: 0.3).speed(motionSpeed)) {
+            pileEffect.scale = 1.4
+            pileEffect.opacity = 0
+        }
+        try await pause(0.32)
+        commit(pending) {
+            pileEffect = IdiotPileEffect() //the pile is empty now, so nothing shows the reset
+        }
+        try await pause(0.13)
     }
 
     private func hideSource(_ cards: [Card], seat: Int, zone: IdiotZone, isMine: Bool, handCount: Int) {
