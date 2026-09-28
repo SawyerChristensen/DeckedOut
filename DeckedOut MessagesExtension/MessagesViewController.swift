@@ -560,6 +560,10 @@ class MessagesViewController: MSMessagesAppViewController {
             if self.children.first is UIHostingController<IdiotRootView> { return }
             gameViewController = UIHostingController(rootView: IdiotRootView(game: idiotManager))
 
+        } else if let scopaManager = engine as? ScopaManager {
+            if self.children.first is UIHostingController<ScopaRootView> { return }
+            gameViewController = UIHostingController(rootView: ScopaRootView(game: scopaManager))
+
         } else {
             return
         }

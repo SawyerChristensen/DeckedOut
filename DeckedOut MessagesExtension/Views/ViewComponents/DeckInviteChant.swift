@@ -41,7 +41,7 @@
 import Foundation
 
 enum DeckInviteChantGame {
-    case golf, gin, crazy8s, cribbage, spades, hearts, euchre, idiot
+    case golf, gin, crazy8s, cribbage, spades, hearts, euchre, idiot, scopa
 }
 
 enum DeckInviteChant {
@@ -60,6 +60,7 @@ enum DeckInviteChant {
         case .hearts:  return form.lead + form.hearts
         case .euchre:  return form.lead + form.euchre
         case .idiot:   return form.lead + form.idiot
+        case .scopa:   return form.lead + form.scopa
         }
     }
 
@@ -91,9 +92,10 @@ enum DeckInviteChant {
         var hearts  = ["HEARTS"]        // one 6-wide page is within one of a 5-wide lead; 4,4 leads and the non-Latin locales below override it
         var euchre  = ["EUCHRE"]        // one 6-wide page is within one of a 5-wide lead; 4,4 leads and ja/ko/zh below override it
         var idiot   = ["IDIOT"]         // 5 wide fits the 5-wide leads; 4,4 leads and the non-Latin locales below override it
+        var scopa   = ["SCOPA"]         // 5 wide fits the 5-wide leads; 4,4 leads and the non-Latin locales below override it (SC8 sizes each)
     }
 
-    private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"], spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"], euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"])
+    private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"], spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"], euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"])
 
     // Latin-script leads are two pages of 4–5 unaccented characters. Several read as
     // the local idiom for "join in / play along" rather than a literal "let's play",
@@ -111,7 +113,7 @@ enum DeckInviteChant {
         "da": ChantForm(lead: ["SPIL",  " MED"], golf: ["GOLF"], gin: ["GIN!"],
                         crazy8s: ["OLSEN"], cribbage: ["CRIB", "BAGE"],
                         spades: ["SPAR"], hearts: ["HJER", " TER"],        // Danish plays Crazy 8s as "Olsen"; 4-wide lead; "Hjerter" split 4,4
-                        euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"]), // 4-wide lead: "EUCHRE!" split 4,4; "IDIOT!!" the same
+                        euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"]), // 4-wide lead: "EUCHRE!" split 4,4; "IDIOT!!" the same
         "nb": ChantForm(lead: ["SPILL", " MED "], spades: [" SPAR"], hearts: ["HJER", " TER"]), // "Spill med" — join in
         "sv": ChantForm(lead: ["SPELA", " MED "], crazy8s: ["VAND", "ATTA"], spades: ["SPADER"], hearts: ["HJAR", " TER"]), // "Vändåtta" ("vänd" + "åtta"), unaccented, split 4,4
         "fi": ChantForm(lead: ["PELAA", " NYT "], spades: [" PATA"], hearts: ["HERTTA"]), // "Pelaa nyt" — play now
@@ -122,7 +124,7 @@ enum DeckInviteChant {
         "pl": ChantForm(lead: ["GRAMY", "RAZEM"], spades: [" PIK "], hearts: ["KIERKI"]), // "Gramy razem" — we play together
         "tr": ChantForm(lead: ["HADI",  "OYNA"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"],
                         spades: [" SPA", "DES!"], hearts: ["KUPA"],          // "Hadi oyna"; "Çılgın 8'li" won't split, keep CRAZY/EIGHT; 4,4 lead
-                        euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"]),
+                        euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"]),
 
         // Non-Latin scripts. No unaccented-ASCII constraint to satisfy, but they do
         // fall back to the system serif on the decks whose display font is Latin-only

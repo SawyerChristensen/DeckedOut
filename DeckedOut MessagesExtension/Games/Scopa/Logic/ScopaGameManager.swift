@@ -253,7 +253,7 @@ class ScopaManager: ObservableObject, GameEngine, GroupChatCapable {
         SoundManager.instance.playGameEnd(didWin: didWin)
         if didWin, let sessionID {
             WinTracker.shared.recordWinOnce(for: "Scopa", sessionID: sessionID)
-            //the Game Center report waits for `Achievement.firstWinScopa` (SC4a)
+            GameCenterManager.shared.reportWin(firstWin: .firstWinScopa)
         }
     }
 
