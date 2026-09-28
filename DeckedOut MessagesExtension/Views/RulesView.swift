@@ -125,7 +125,8 @@ struct RulesView: View {
         case .spades:   return "Spades Rules"
         case .hearts:   return "Hearts Rules"
         case .euchre:   return "Euchre Rules"
-        case .idiot, .unknown: return "Rules" //Idiot gets its own title and pages in I7
+        case .idiot:    return "Idiot Rules"
+        case .unknown:  return "Rules"
         }
     }
     
@@ -208,7 +209,15 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "The team that picks trump needs 3 of the 5 tricks: 1 point, or 2 for all 5. If they fall short they're 'euchred' and the other team gets 2. First to 10 points wins!")
             ]
 
-        case .idiot, .unknown:
+        case .idiot:
+            return [
+                (.custom("colored.square.stack.3d.up"), "The Deal", "Everyone gets 3 face-down cards, 3 face-up cards, and 3 cards in hand. Before play, you may swap your hand cards with your face-up cards."),
+                (.system("arrow.up.circle"), "The Play", "Play one or more cards of the same rank that are equal to or higher than the top of the pile. If you can't, pick up the whole pile. Keep 3 cards in hand while there are cards left to draw."),
+                (.system("flame"), "Special Cards", "A 2 resets the pile and can be played on anything. A 10 burns the pile and lets you go again. Four of a kind in a row also burns it."),
+                (.system("person.fill.xmark"), "How to Lose", "When your hand is gone, play your face-up cards, then your face-down cards blind. The last player with cards is the Idiot!")
+            ]
+
+        case .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]
