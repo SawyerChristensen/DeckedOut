@@ -45,14 +45,25 @@ struct ScopaTableView: View {
     }
 
     private func tableCard(_ card: Card, height: CGFloat) -> some View {
-        CardView(frontImage: card.imageName, cardHeight: height)
+        let isSelected = game.selectedTableCards.contains(card)
+        let isHighlighted = game.highlightedTableCards.contains(card.id)
+        let lift = isSelected ? height * 0.1 : 0
+        return CardView(frontImage: card.imageName, cardHeight: height)
             .frame(width: height * 0.7, height: height)
-            .shadow(color: .black.opacity(0.3), radius: 4)
+            .shadow(color: isSelected ? .white.opacity(0.7) : (isHighlighted ? Color.winYellow.opacity(0.75) : .black.opacity(0.3)),
+                    radius: isSelected ? 9 : (isHighlighted ? 7 : 4))
+            .offset(y: -lift)
             .opacity(hiddenCardIDs.contains(card.id) ? 0 : 1)
-            .reportsCribbageAnchor(height: height) { onAnchor(.tableCard(card.id), $0) }
+            .reportsCribbageAnchor(offset: CGSize(width: 0, height: -lift), height: height) { onAnchor(.tableCard(card.id), $0) }
             .transition(.identity) //a flying card is already on this spot when it lands
+            .contentShape(Rectangle())
+            .onTapGesture { game.tapTable(card) }
+            .animation(.spring(response: 0.3, dampingFraction: 0.7).speed(motionSpeed), value: isSelected)
+            .animation(.easeInOut(duration: 0.2).speed(motionSpeed), value: isHighlighted)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: ScopaManager.cardName(card)))
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { game.tapTable(card) }
     }
 
     /// The largest card height (capped at `maxCardHeight`) whose wrapped rows still fit the grid's frame.

@@ -422,7 +422,11 @@ Notes:
       - Nothing is tappable yet: the utility row has a `Spacer` where SC5b's `ScopaModeBarView` goes; the hand/table taps (`game.tapHand`/`tapTable`) and highlight styling are SC5b. `.roundScored` only ticks the scoreboard and dwells 1.2s until SC5d adds the panel.
       - New unextracted strings for SC8: `Captured: %lld`, `Scopas: %lld`, `Round %lld · First to %lld`, `Score`, `Stock`, `Opponent` is reused from Cribbage. Build-checked only (no simulator state without an iMessage account); S9-style visual pass on small phones still owed, in SC9.
       - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
-  - [ ] SC5b: Capture selection flow — `ScopaModeBarView`, hand/table tap handling, legal-option highlighting, Play button
+  - [x] SC5b: Capture selection flow — `ScopaModeBarView`, hand/table tap handling, legal-option highlighting, Play button
+    - Notes:
+      - `ScopaPlayerHandView` gained `onTap` (wired to `game.tapHand`); `ScopaTableView` cards tap into `game.tapTable`, a picked card lifts with a white glow and every card in some legal option glows `winYellow` (both from `ScopaManager.selectedTableCards`/`highlightedTableCards`). `ScopaModeBarView` (utility row, beside the rules button): "Pick a card" → hint ("Take the N" when every option is a single equal-value card, "Take cards that add up to N", "No capture — it stays on the table") + a Play button enabled by `isSelectionPlayable`; "Waiting for X…" otherwise. `ScopaGameView` drops a stale pick when the phase leaves `.playPhase`. Two taps (select, then Play), as the SPEC's default. Build-checked only.
+      - New unextracted strings for SC8: `Pick a card`, `Waiting for %@…` (also an Idiot key), `No capture — it stays on the table`, `Take the %lld`, `Take cards that add up to %lld`, `Play` (existing key elsewhere), `Plays the raised card.`, `Confirm` (existing).
+      - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
   - [ ] SC5c: Step animations — `.roundBegan` deal, `.trailed`, `.captured` (with scopa flourish), `.dealt`, `.sweptRemaining`
   - [ ] SC5d: Round-results panel (`ScopaResultsOverlay`) for `.roundScored` and the win screen score line
 - [ ] SC6: Transcripts + invite chant (`Games/Scopa/TranscriptViews/`) per SPEC §6 — V2-only

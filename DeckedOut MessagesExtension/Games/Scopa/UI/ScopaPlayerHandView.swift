@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// The player's hand of up to three cards, always sorted. Three cards never need to overlap, so it is a plain row
-/// with a slight arc. The selected card lifts (SC5b wires the taps).
+/// with a slight arc. Tapping picks a card and it lifts.
 struct ScopaPlayerHandView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
@@ -18,6 +18,7 @@ struct ScopaPlayerHandView: View {
     let selectedCardID: Int?
     let hiddenCardIDs: Set<Int>  // in flight
     let onAnchor: (Int, CribbageCardAnchor) -> Void
+    let onTap: (Card) -> Void
 
     static let lift: CGFloat = 12 // headroom inside the frame for the arc and the selected card's rise
 
@@ -39,13 +40,16 @@ struct ScopaPlayerHandView: View {
                     .opacity(hiddenCardIDs.contains(card.id) ? 0 : 1)
                     .frame(width: cardWidth, height: cardHeight + Self.lift, alignment: .bottom)
                     .reportsCribbageAnchor(offset: CGSize(width: 0, height: Self.lift / 2 + yOffset), angle: angle, height: cardHeight) { onAnchor(card.id, $0) }
+                    .contentShape(Rectangle())
+                    .onTapGesture { onTap(card) }
                     .modifier(CribbageDealEntrance(index: index))
                     .zIndex(Double(index))
 
                     // Accessibility configuration: Voice Control and VoiceOver act in a single step
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: ScopaManager.cardName(card)))
-                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { onTap(card) }
             }
         }
         .frame(height: cardHeight + Self.lift + 12)

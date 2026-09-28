@@ -80,6 +80,9 @@ struct ScopaGameView: View {
             }
             if stepTask == nil { launchStepDriver() }
         }
+        .onChange(of: game.phase) { _, newPhase in
+            if newPhase != .playPhase { game.cancelSelection(haptic: false) } //a stale pick must not linger past the viewer's turn
+        }
         .onChange(of: game.stepsResetGeneration) { _, _ in
             restartStepDriver() //the queue was replaced, skipped or reset: whatever is on screen is stale
         }
@@ -117,7 +120,7 @@ struct ScopaGameView: View {
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            Spacer(minLength: 0) // SC5b: the capture mode bar goes here
+            ScopaModeBarView()
             if game.phase == .animationPhase {
                 skipButton
                     .transition(.opacity)
@@ -137,7 +140,8 @@ struct ScopaGameView: View {
                     cardHeight: cardHeight,
                     selectedCardID: game.selectedHandCard?.id,
                     hiddenCardIDs: hiddenPlayerCardIDs,
-                    onAnchor: { cardID, anchor in anchors[.handCard(cardID)] = anchor }
+                    onAnchor: { cardID, anchor in anchors[.handCard(cardID)] = anchor },
+                    onTap: { game.tapHand($0) }
                 )
             } else { //a watcher sits "in" seat 0, whose cards stay face down
                 ScopaFaceDownFan(
