@@ -48,6 +48,26 @@ extension ScopaManager {
         (0..<displayTable.teamCount).map { (viewerTeam + $0) % displayTable.teamCount }
     }
 
+    /// The round-results panel's columns for a scored round, the viewer's team first. Read before the step commits.
+    func roundResultsContent(id: Int, result: ScopaRoundResult) -> ScopaResultsContent {
+        let dash = "–"
+        let teams = teamsFromViewer.map { team -> ScopaResultsContent.Team in
+            let round = result.teams[team]
+            let cells = [
+                ScopaResultsContent.Cell(text: "\(round.cards)", earnedPoint: round.carte > 0),
+                ScopaResultsContent.Cell(text: "\(round.coins)", earnedPoint: round.denari > 0),
+                ScopaResultsContent.Cell(text: round.hasSettebello ? "✓" : dash, earnedPoint: round.settebello > 0),
+                ScopaResultsContent.Cell(text: round.primiera.map(String.init) ?? dash, earnedPoint: round.primieraPoint > 0),
+                ScopaResultsContent.Cell(text: "\(round.scope)", earnedPoint: round.scope > 0)
+            ]
+            let label = teamLabel(team)
+            let rows = zip(ScopaResultsContent.rowLabels, cells).map { Self.labeled($0, $1.text) }
+            let spoken = ([label] + rows + [String(localized: "\(round.total) points", comment: "VoiceOver: the points a team scored this Scopa round. %lld is how many")]).joined(separator: ". ")
+            return ScopaResultsContent.Team(id: relativeTeam(ofTeam: team), label: label, cells: cells, total: round.total, spoken: spoken)
+        }
+        return ScopaResultsContent(id: id, teams: teams)
+    }
+
     static func cardName(_ card: Card) -> String {
         String(format: String(localized: "%@ of %@", comment: "Voice Control card name, e.g. Queen of Hearts"), card.rank.localizedName, card.suit.localizedName)
     }

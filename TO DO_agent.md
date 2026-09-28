@@ -414,7 +414,7 @@ Notes:
     - Notes:
       - `scopaSubmenuView` returns `cribbageSubmenuView` (deck stack, no picker); the bubble-pulse gate learned `.scopa`; no other per-game gates exist. The menu card shows no art until SC7's `scopaArt`/`scopaTitleText`. Build-checked only.
       - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
-- [ ] SC5: Game UI (`Games/Scopa/UI/`) per SPEC §5, split into ordered subtasks:
+- [x] SC5: Game UI (`Games/Scopa/UI/`) per SPEC §5, split into ordered subtasks:
   - [x] SC5a: Static table — `ScopaGameView` layout, opponents, table grid, hand, scoreboard strip, rules/skip buttons, waiting/update/win overlays, a minimal step driver
     - Notes:
       - Files in `Games/Scopa/UI/`: `ScopaGameView` (Spades-shaped: commit-then-dwell driver with the SPEC §5 durations, no flights; `hiddenPlayerCardIDs`/`hiddenTableCardIDs`/`hiddenSeatCards` and `anchors` are already plumbed for SC5c), `ScopaOpponentsView` (+ `ScopaFaceDownFan`; plate shows capture-pile count and a scopa star tally), `ScopaTableView` (stock + count on the left, table cards in `ScopaFlowLayout`, card height shrinks 84*scale → 44 to fit), `ScopaPlayerHandView` (plain 3-card row, lifts `selectedCardID`, no taps yet), `ScopaScoreBoardView` (one chip per team, viewer's first, "Round n · First to 11"), `ScopaText` (seat/team names reuse existing Cribbage/Spades string keys), `ScopaViewComponents` (`ScopaFrameSlot`, `ScopaFlowLayout`).
@@ -434,7 +434,11 @@ Notes:
       - `.roundBegan` deals the table cards with `ScopaTableDealEntrance` (staggered grow-in, only while `isDealingTable`); `.dealt` is commit-and-dwell, relying on the hands' existing `CribbageDealEntrance` and the stock count ticking down, not stock→hand flights (hand slots don't exist until the commit). Scopa flourish: a "Scopa!" banner plus a success haptic; there is no scopa sound asset.
       - New unextracted string for SC8: `Scopa!` (banner). Build-checked only; flight positions and timing need the SC9 visual pass.
       - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
-  - [ ] SC5d: Round-results panel (`ScopaResultsOverlay`) for `.roundScored` and the win screen score line
+  - [x] SC5d: Round-results panel (`ScopaResultsOverlay`) for `.roundScored` and the win screen score line
+    - Notes:
+      - `ScopaResultsOverlay.swift` is a grid: one column per team (viewer's first, glyph + label), one row each for `Cards`, `Coins`, `Seven of coins`, `Primiera`, `Scopas`, then a `+n` round total; a cell that earned a point is bold yellow. Same behaviour as Spades' panel: tap / 2.6s dwell / VoiceOver `Next`, cleared by the following `.roundBegan` commit (or by `presentResults` before `.gameOver`). `ScopaManager.roundResultsContent(id:result:)` is in `ScopaText.swift`; each column has one spoken sentence for VoiceOver. The win screen's final-totals line already existed from SC5a.
+      - New unextracted strings for SC8: `Cards`, `Coins`, `Seven of coins`, `Primiera`, `Scopas`, `%lld points` (VoiceOver; also a Hearts key), `Next` (existing). Build-checked only; the 3-team (3-player) width and small-phone fit need the SC9 visual pass.
+      - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP; left untouched and uncommitted again.
 - [ ] SC6: Transcripts + invite chant (`Games/Scopa/TranscriptViews/`) per SPEC §6 — V2-only
 - [ ] SC7: Menu card/submenu + rules pages per SPEC §7 — placeholder art/title-text/transcript-template assets
 - [ ] SC8: Localization across 21 languages per SPEC §8 via `docs/cribbage/tools/l10n/` (entries in `docs/scopa/l10n/`), split per batch: captions/Voice Control, game terms, results labels, rules keys

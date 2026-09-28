@@ -31,6 +31,11 @@ struct ScopaGameView: View {
     @State private var hiddenTableCardIDs: Set<Int> = []
     @State private var hiddenSeatCards: [Int: Int] = [:]
 
+    // The round-results panel (SPEC §5.4)
+    @State private var shownResults: ScopaResultsContent? = nil
+    @State private var resultsAdvanceRequested: Bool = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
     // Interaction
     @State private var showRules: Bool = false
     @State private var handShadowRadius: CGFloat = 5
@@ -64,6 +69,7 @@ struct ScopaGameView: View {
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
+                resultsPanelLayer
                 flyingCardLayer
                 if showScopaBanner { scopaBanner }
             }
@@ -171,6 +177,17 @@ struct ScopaGameView: View {
             withAnimation(.linear(duration: 0.33).speed(motionSpeed)) { handShadowRadius = hasWon ? 15 : 5 }
         }
         .zIndex(1)
+    }
+
+    @ViewBuilder
+    private var resultsPanelLayer: some View {
+        if let content = shownResults {
+            ScopaResultsOverlay(content: content, waitsForNext: voiceOverEnabled, onAdvance: { resultsAdvanceRequested = true })
+                .padding(.horizontal, 16)
+                .id(content.id)
+                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                .zIndex(3)
+        }
     }
 
     private var flyingCardLayer: some View {
@@ -365,6 +382,8 @@ struct ScopaGameView: View {
             flyingCards = []
             isDealingTable = false
             showScopaBanner = false
+            shownResults = nil
+            resultsAdvanceRequested = false
             hiddenPlayerCardIDs = []
             hiddenTableCardIDs = []
             hiddenSeatCards = [:]
@@ -386,13 +405,13 @@ struct ScopaGameView: View {
     }
 
     /// Cards fly to where the step puts them, then the step is committed (SPEC §5 durations). A flight with no anchor to
-    /// aim at falls back to committing and dwelling. SC5d adds the round-results panel to `.roundScored`.
+    /// aim at falls back to committing and dwelling.
     @MainActor
     private func animate(_ pending: ScopaManager.PendingStep) async throws {
         switch pending.step.event {
         case .roundBegan:
             isDealingTable = true //the table cards grow in one by one; the hands' own entrances stagger alongside
-            commit(pending)
+            commit(pending) { shownResults = nil }
             try await pause(0.9)
             isDealingTable = false
         case .trailed(let seat, let card):
@@ -404,13 +423,32 @@ struct ScopaGameView: View {
             try await pause(0.6)
         case .sweptRemaining(let seat, let cards):
             try await sweepRemaining(cards, to: seat, pending: pending)
-        case .roundScored:
-            commit(pending) //the scoreboard tallies the points
-            try await pause(1.2)
+        case .roundScored(let result):
+            let content = game.roundResultsContent(id: pending.id, result: result)
+            commit(pending) //the scoreboard tallies the points while the panel explains them
+            try await presentResults(content)
         case .gameOver:
             game.commitStep(id: pending.id)
             try await pause(0.2)
         }
+    }
+
+    /// Shows the scored round until it's tapped or its dwell ends; under VoiceOver it waits for "Next". A new round takes the panel down itself.
+    private func presentResults(_ content: ScopaResultsContent) async throws {
+        resultsAdvanceRequested = false
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed)) {
+            shownResults = content
+        }
+        let dwell = voiceOverEnabled ? Double.greatestFiniteMagnitude : 2.6 / motionSpeed
+        var waited = 0.0
+        while !resultsAdvanceRequested && waited < dwell {
+            try await Task.sleep(nanoseconds: 50_000_000)
+            waited += 0.05
+        }
+        resultsAdvanceRequested = false
+
+        if case .roundBegan? = game.pendingSteps.first?.step.event { return }
+        withAnimation(.easeInOut(duration: 0.25).speed(motionSpeed)) { shownResults = nil }
     }
 
     /// The trailed card leaves its hand for the table the moment the step commits, and lands in the slot the grid gave it.
