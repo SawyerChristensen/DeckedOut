@@ -7,9 +7,9 @@
 
 import SwiftUI
 
-/// The static table (SPEC §5, W5a): opponents row, stock/discard, utility row, the viewer's hand. The step driver
-/// only dwells per event (no flying cards yet — that's W5c); selecting the suit picker, the Draw/Play buttons and
-/// hand-tap wiring beyond raising a card land in W5b's `WhotModeBarView`/`WhotSuitPickerView`.
+/// The static table (SPEC §5, W5a-b): opponents row, stock/discard, utility row (`WhotModeBarView`, plus
+/// `WhotSuitPickerView` above the hand while a raised Whot waits for its called suit), the viewer's hand. The step
+/// driver only dwells per event — flying cards are W5c.
 struct WhotGameView: View {
     @EnvironmentObject var game: WhotManager
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
@@ -48,9 +48,16 @@ struct WhotGameView: View {
                 Spacer(minLength: 4)
                 utilityButtonSection
                     .padding(.horizontal, showButtonShapes ? 8 : 24)
+                if game.selectedCard?.isWhot == true {
+                    WhotSuitPickerView()
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 4)
+                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                }
                 playerZone(scale: scale, width: width)
                     .padding(.bottom, 12)
             }
+            .animation(.easeInOut(duration: 0.2).speed(motionSpeed), value: game.selectedCard)
             .frame(width: width)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .coordinateSpace(.named(CribbageSpace.name))
@@ -72,6 +79,9 @@ struct WhotGameView: View {
                 do { try await Task.sleep(nanoseconds: 500_000_000) } catch { return } // 0.5s
             }
             if stepTask == nil { launchStepDriver() }
+        }
+        .onChange(of: game.phase) { _, newPhase in
+            if newPhase != .playPhase { game.cancelSelection() } //a stale pick must not linger past the viewer's turn
         }
         .onChange(of: game.stepsResetGeneration) { _, _ in
             restartStepDriver() //the queue was replaced, skipped or reset: whatever is on screen is stale
@@ -102,7 +112,7 @@ struct WhotGameView: View {
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            Spacer(minLength: 0) // W5b's WhotModeBarView (suit picker / Play / Draw / waiting hint) lands here
+            WhotModeBarView()
             if game.phase == .animationPhase {
                 skipButton
                     .transition(.opacity)

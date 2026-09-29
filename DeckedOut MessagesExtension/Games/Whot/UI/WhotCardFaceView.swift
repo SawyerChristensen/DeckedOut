@@ -19,8 +19,11 @@ struct WhotCardFaceView: View {
 
     private var cardWidth: CGFloat { cardHeight * 0.7 }
 
-    private var accent: Color {
-        switch card.suit {
+    private var accent: Color { Self.accentColor(for: card.suit) }
+
+    /// Shared with `WhotSuitPickerView` so its buttons match each suit's card-face color.
+    static func accentColor(for suit: WhotSuit?) -> Color {
+        switch suit {
         case .circle:   return Color(red: 0.82, green: 0.2, blue: 0.22)
         case .triangle: return Color(red: 0.2, green: 0.46, blue: 0.85)
         case .cross:    return Color(red: 0.16, green: 0.58, blue: 0.32)
