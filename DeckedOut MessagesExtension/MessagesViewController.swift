@@ -517,9 +517,34 @@ class MessagesViewController: MSMessagesAppViewController {
                 Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
                     .padding()
             }
-        case .whot: //placeholder until W6 wires the real transcript views
-            Text("Error loading match data.")
-                .padding()
+        case .whot: //V2 only, even for two players: there is no legacy fallback
+            if let v2State = try? JSONDecoder().decode(WhotV2GameState.self, from: stateData) {
+                if v2State.seats.contains(WhotManager.unclaimedSeat) {
+                    WhotTranscriptInvite( // Game invite view
+                        gameState: v2State,
+                        onHeightChange: { [weak self] height in
+                            self?.transcriptHeight = height
+                        }
+                    )
+                    .onTapGesture {
+                        self.requestPresentationStyle(.expanded)
+                    }
+                } else { // The user has joined! Display groupchat transcript view
+                    WhotTranscriptV2(
+                        gameState: v2State,
+                        localParticipantID: localParticipantID,
+                        onHeightChange: { [weak self] height in
+                            self?.transcriptHeight = height
+                        }
+                    )
+                    .onTapGesture {
+                        self.requestPresentationStyle(.expanded)
+                    }
+                }
+            } else {
+                Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
+                    .padding()
+            }
         case .unknown:
             Text("New game! \nUpdate your app to play!")
                 .font(.system(.headline, design: .serif, weight: .semibold))

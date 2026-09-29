@@ -18,10 +18,16 @@ extension WhotManager {
     /// SPEC §3: `You`, `Opponent`, `Left/Right Opponent`, `Player %lld` — copies `IdiotManager.seatName`'s shape
     /// verbatim (same 2-5 seat range, same vocabulary need, no partner case).
     func seatName(_ seat: Int) -> String {
-        guard mySeat != nil else {
+        Self.seatName(seat, playerCount: playerCount, viewerSeat: mySeat)
+    }
+
+    /// `viewerSeat` is nil for a group member watching without a seat. Static so a transcript bubble (which has no
+    /// `WhotManager` instance bound to its own `WhotV2GameState`) can share the exact same naming, like Scopa's.
+    static func seatName(_ seat: Int, playerCount: Int, viewerSeat: Int?) -> String {
+        guard let viewerSeat else {
             return String(localized: "Player \(seat + 1)", comment: "Whot seat name shown to a group member watching a game they have no seat in. %lld is the seat number")
         }
-        let relative = relativeSeat(of: seat)
+        let relative = (seat - viewerSeat + playerCount) % playerCount
         if relative == 0 { return String(localized: "You", comment: "Whot seat name for the local player") }
         switch playerCount {
         case 2:
