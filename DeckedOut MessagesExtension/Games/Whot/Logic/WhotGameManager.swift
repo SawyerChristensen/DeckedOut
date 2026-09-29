@@ -238,7 +238,7 @@ class WhotManager: ObservableObject, GameEngine, GroupChatCapable {
         SoundManager.instance.playGameEnd(didWin: didWin)
         if didWin, let sessionID {
             WinTracker.shared.recordWinOnce(for: "Whot", sessionID: sessionID)
-            // GameCenterManager.shared.reportWin(firstWin: .firstWinWhot) — wired at W4a once the achievement case exists
+            GameCenterManager.shared.reportWin(firstWin: .firstWinWhot)
         }
     }
 

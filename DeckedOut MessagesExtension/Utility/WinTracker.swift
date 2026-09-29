@@ -46,7 +46,7 @@ class WinTracker {
     }
 
     var totalWins: Int {
-        let gameTitles = ["Gin Rummy", "Crazy 8s", "Golf", "Cribbage", "Spades", "Hearts", "Euchre", "Idiot", "Scopa"]
+        let gameTitles = ["Gin Rummy", "Crazy 8s", "Golf", "Cribbage", "Spades", "Hearts", "Euchre", "Idiot", "Scopa", "Whot"]
         return gameTitles.reduce(0) { $0 + getWinCount(for: $1) }
     }
 }
