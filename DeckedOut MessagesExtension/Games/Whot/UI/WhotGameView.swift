@@ -7,9 +7,9 @@
 
 import SwiftUI
 
-/// The static table (SPEC §5, W5a-b): opponents row, stock/discard, utility row (`WhotModeBarView`, plus
-/// `WhotSuitPickerView` above the hand while a raised Whot waits for its called suit), the viewer's hand. The step
-/// driver only dwells per event — flying cards are W5c.
+/// The table (SPEC §5): opponents row, stock/discard, utility row (`WhotModeBarView`, plus `WhotSuitPickerView`
+/// above the hand while a raised Whot waits for its called suit), the viewer's hand. The step driver commits each
+/// event then flies its cards per SPEC §5.3's duration table (W5c).
 struct WhotGameView: View {
     @EnvironmentObject var game: WhotManager
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
@@ -20,12 +20,18 @@ struct WhotGameView: View {
 
     @State private var viewSize: CGSize = .zero
 
-    // The step driver (SPEC §5.3). No flying-card state yet: nothing hides or flies until W5c.
+    // The step driver (SPEC §5.3).
     @State private var stepTask: Task<Void, Never>? = nil
     @State private var driverToken: Int = 0
 
-    // Anchors are measured in `CribbageSpace` for W5c's future flights; recorded but unread until then.
+    // Anchors are measured in `CribbageSpace`; the flying-card layer draws in the same space.
     @State private var anchors: [WhotFrameSlot: CribbageCardAnchor] = [:]
+    @State private var flyingCards: [WhotFlyingCard] = []
+    @State private var transientID: Int = 0
+    @State private var hiddenPlayerCardIDs: Set<Int> = []   // viewer's hand cards in flight
+    @State private var hiddenSeatCards: [Int: Int] = [:]    // opponent seat → hand-fan cards in flight, from the end
+    @State private var flashingSeats: Set<Int> = []         // `.skipped` victims, flashed briefly
+    @State private var stockEffect = WhotStockEffect()      // `.marketReshuffled`'s shimmer
 
     // Interaction
     @State private var showRules: Bool = false
@@ -37,25 +43,31 @@ struct WhotGameView: View {
             let scale = layoutScale(for: proxy.size.height)
             let width = min(proxy.size.width, 520)
 
-            VStack(spacing: 0) {
-                WhotOpponentsView(width: width, scale: scale, onAnchor: recordAnchor)
-                    .allowsHitTesting(false)
-                    .padding(.top, 8)
-                    .zIndex(2)
-                Spacer(minLength: 4)
-                WhotTableView(cardHeight: 84 * scale, onAnchor: recordAnchor)
-                    .zIndex(1)
-                Spacer(minLength: 4)
-                utilityButtonSection
-                    .padding(.horizontal, showButtonShapes ? 8 : 24)
-                if game.selectedCard?.isWhot == true {
-                    WhotSuitPickerView()
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 4)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            ZStack {
+                VStack(spacing: 0) {
+                    WhotOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, flashingSeats: flashingSeats, onAnchor: recordAnchor)
+                        .allowsHitTesting(false)
+                        .padding(.top, 8)
+                        .zIndex(2)
+                    Spacer(minLength: 4)
+                    WhotTableView(cardHeight: 84 * scale, stockEffect: stockEffect, onAnchor: recordAnchor)
+                        .zIndex(1)
+                    Spacer(minLength: 4)
+                    utilityButtonSection
+                        .padding(.horizontal, showButtonShapes ? 8 : 24)
+                    if game.selectedCard?.isWhot == true {
+                        WhotSuitPickerView()
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 4)
+                            .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    }
+                    playerZone(scale: scale, width: width)
+                        .padding(.bottom, 12)
                 }
-                playerZone(scale: scale, width: width)
-                    .padding(.bottom, 12)
+                .frame(width: width)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                flyingCardLayer
             }
             .animation(.easeInOut(duration: 0.2).speed(motionSpeed), value: game.selectedCard)
             .frame(width: width)
@@ -133,6 +145,7 @@ struct WhotGameView: View {
                     availableWidth: width - 32,
                     dimmedCardIDs: dimmedCardIDs,
                     selectedCardIDs: selectedCardIDs,
+                    hiddenCardIDs: hiddenPlayerCardIDs,
                     onAnchor: { cardID, anchor in anchors[.handCard(cardID)] = anchor },
                     onTap: { game.selectCard($0) }
                 )
@@ -156,6 +169,37 @@ struct WhotGameView: View {
             withAnimation(.linear(duration: 0.33).speed(motionSpeed)) { handShadowRadius = hasWon ? 15 : 5 }
         }
         .zIndex(1)
+    }
+
+    /// One card mid-flight: flips between a themed back and `WhotCardFaceView`'s programmatic front the same way
+    /// `CardView`'s `rotation` does, since there's no shared `CardView` for a `WhotCard`.
+    private func flyingCardView(_ flying: WhotFlyingCard) -> some View {
+        ZStack {
+            CrossfadingBackImage(name: flying.backName ?? CurrentTheme.shared.selectedName)
+                .aspectRatio(0.7, contentMode: .fit)
+                .frame(height: flying.height)
+                .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+                .modifier(FlipOpacity(rotation: flying.flip + 180))
+
+            WhotCardFaceView(card: flying.card, cardHeight: flying.height)
+                .modifier(FlipOpacity(rotation: flying.flip))
+        }
+        .frame(width: flying.height * 0.7, height: flying.height)
+        .rotation3DEffect(.degrees(flying.flip), axis: (x: 0, y: 1, z: 0))
+        .shadow(color: .black.opacity(0.3), radius: 8)
+        .rotationEffect(flying.angle)
+        .position(flying.center)
+        .transition(.identity)
+    }
+
+    private var flyingCardLayer: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(flyingCards) { flyingCardView($0) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .zIndex(4)
     }
 
     private var dimmedCardIDs: Set<Int> {
@@ -315,7 +359,20 @@ struct WhotGameView: View {
     private func restartStepDriver() {
         stepTask?.cancel()
         stepTask = nil
+        clearTransientState()
         launchStepDriver()
+    }
+
+    private func clearTransientState() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards = []
+            hiddenPlayerCardIDs = []
+            hiddenSeatCards = [:]
+            flashingSeats = []
+            stockEffect = WhotStockEffect()
+        }
     }
 
     @MainActor
@@ -332,44 +389,233 @@ struct WhotGameView: View {
         game.revealGameEndIfNeeded()
     }
 
-    /// No flights yet (W5c): every event just commits, then dwells per SPEC §5's duration table. Every wait is
-    /// scaled by motionSpeed. `.dealt` never actually fires today (the initial deal isn't an animated step, same
-    /// as Scopa's `.roundBegan`-less first deal) but the switch must stay exhaustive.
+    /// Every event flies its cards (SPEC §5.3's duration table), then dwells. Every wait is scaled by motionSpeed.
+    /// `.dealt` never actually fires today (the initial deal isn't an animated step, same as Scopa's
+    /// `.roundBegan`-less first deal) but the switch must stay exhaustive.
     @MainActor
     private func animate(_ pending: WhotManager.PendingStep) async throws {
         switch pending.step.event {
         case .dealt:
             commit(pending)
             try await pause(0.9)
-        case .played:
-            commit(pending)
-            try await pause(0.5)
+        case .played(let seat, let card, _):
+            try await flyToPile(seat: seat, card: card, pending: pending)
         case .skipped(let seats):
-            commit(pending)
-            try await pause(0.4 * Double(max(seats.count, 1)))
+            try await flashSkip(seats, pending: pending)
         case .generalMarketDrawn(let seats):
-            commit(pending)
-            try await pause(0.5 * Double(max(seats.count, 1)))
-        case .drew(_, let count):
-            commit(pending)
-            try await pause(0.5 + 0.1 * Double(max(count - 1, 0)))
+            try await flyGeneralMarket(seats, pending: pending)
+        case .drew(let seat, let count):
+            try await flyDraw(seat: seat, count: count, pending: pending)
         case .marketReshuffled:
-            commit(pending)
-            try await pause(0.4)
+            try await reshuffleMarket(pending)
         case .gameOver:
             game.commitStep(id: pending.id)
             try await pause(0.2)
         }
     }
 
-    private func commit(_ pending: WhotManager.PendingStep) {
+    private func commit(_ pending: WhotManager.PendingStep, alongside changes: () -> Void = {}) {
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed)) {
             game.commitStep(id: pending.id)
+            changes()
         }
     }
 
     private func recordAnchor(_ slot: WhotFrameSlot, _ anchor: CribbageCardAnchor) {
         anchors[slot] = anchor
+    }
+
+    private func newFlyingCard(_ card: WhotCard, backName: String?, from anchor: CribbageCardAnchor, faceUp: Bool) -> WhotFlyingCard {
+        transientID += 1
+        return WhotFlyingCard(id: transientID, card: card, backName: backName, center: anchor.center, angle: anchor.angle, height: anchor.height, flip: faceUp ? 0 : 180)
+    }
+
+    private func updateFlyingCard(_ id: Int, _ change: (inout WhotFlyingCard) -> Void) {
+        guard let index = flyingCards.firstIndex(where: { $0.id == id }) else { return }
+        change(&flyingCards[index])
+    }
+
+    /// A face-down fan only draws its last `visualCap` cards, so slot indices count within those, from the fan's end.
+    private func fanSlot(seat: Int, handCount: Int, fromEnd: Int) -> CribbageCardAnchor? {
+        let visible = min(handCount, WhotFaceDownFan.visualCap)
+        return anchors[.opponentSlot(seat: seat, index: max(visible - 1 - fromEnd, 0))]
+    }
+
+    /// The played card leaves the acting seat's hand for the pile. The viewer's own card is already visible in the
+    /// fan and flies face up; an opponent's flies face down and turns over mid-flight, revealing it as it lands
+    /// (SPEC §5.3's note that a Whot's suit picker has already closed by the time this starts — `confirmPlay()`
+    /// clears `selectedCard` before queuing the step).
+    private func flyToPile(seat: Int, card: WhotCard, pending: WhotManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        guard let target = anchors[.discardTop] else {
+            commit(pending)
+            try await pause(0.5)
+            return
+        }
+        let isMine = seat == game.mySeat
+        let handCount = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
+        let launch = isMine ? anchors[.handCard(card.id)] : fanSlot(seat: seat, handCount: handCount, fromEnd: 0)
+        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: launch ?? target, faceUp: isMine)
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { //hide the source in the same update that shows the flight
+            flyingCards.append(flight)
+            if isMine { hiddenPlayerCardIDs.insert(card.id) }
+            else { hiddenSeatCards[seat] = min(handCount, (hiddenSeatCards[seat] ?? 0) + 1) }
+        }
+        try await pause(0.02)
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85).speed(motionSpeed)) {
+            updateFlyingCard(flight.id) {
+                $0.center = target.center
+                $0.angle = .zero
+                $0.height = target.height
+                $0.flip = 0
+            }
+        }
+        try await pause(0.43)
+        commit(pending) {
+            flyingCards.removeAll { $0.id == flight.id }
+            if isMine { hiddenPlayerCardIDs.remove(card.id) }
+            else { hiddenSeatCards[seat] = max(0, (hiddenSeatCards[seat] ?? 0) - 1) }
+        }
+    }
+
+    /// A Suspension(8)/Star-8 victim's plate flashes red briefly; all victims flash together ("can overlap", SPEC §5.3).
+    private func flashSkip(_ seats: [Int], pending: WhotManager.PendingStep) async throws {
+        let total = 0.4 * Double(max(seats.count, 1))
+        withAnimation(.easeInOut(duration: 0.15).speed(motionSpeed)) { flashingSeats = Set(seats) }
+        commit(pending)
+        try await pause(max(0.01, total - 0.15))
+        withAnimation(.easeInOut(duration: 0.15).speed(motionSpeed)) { flashingSeats = [] }
+        try await pause(0.15)
+    }
+
+    /// A 14 makes every other seat draw one card from the stock, staggered (SPEC §5.3). The step commits once (its
+    /// `after` table already has every seat's new card), with each arriving card hidden at its landing slot until
+    /// its own flight reaches it.
+    private func flyGeneralMarket(_ seats: [Int], pending: WhotManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        let total = 0.5 * Double(max(seats.count, 1))
+        guard let origin = anchors[.stock] else {
+            commit(pending)
+            try await pause(total)
+            return
+        }
+        let beforeHands = game.displayTable.hands
+        let afterHands = pending.step.after.hands
+        let arrivals: [(seat: Int, card: WhotCard, isMine: Bool)] = seats.compactMap { seat in
+            let before = beforeHands.indices.contains(seat) ? beforeHands[seat] : []
+            let after = afterHands.indices.contains(seat) ? afterHands[seat] : []
+            let beforeIDs = Set(before.map(\.id))
+            guard let card = after.first(where: { !beforeIDs.contains($0.id) }) else { return nil }
+            return (seat, card, seat == game.mySeat)
+        }
+        guard !arrivals.isEmpty else {
+            commit(pending)
+            try await pause(total)
+            return
+        }
+        let flights = arrivals.map { newFlyingCard($0.card, backName: $0.isMine ? nil : game.cardBack(forSeat: $0.seat), from: origin, faceUp: false) }
+
+        commit(pending) {
+            flyingCards += flights
+            for arrival in arrivals {
+                if arrival.isMine { hiddenPlayerCardIDs.insert(arrival.card.id) }
+                else {
+                    let count = afterHands.indices.contains(arrival.seat) ? afterHands[arrival.seat].count : 0
+                    hiddenSeatCards[arrival.seat] = min(count, (hiddenSeatCards[arrival.seat] ?? 0) + 1)
+                }
+            }
+        }
+        try await pause(0.05) //the hand(s) have re-laid out around the hidden slots
+        for (index, item) in zip(arrivals, flights).enumerated() {
+            let (arrival, flight) = item
+            let afterCount = afterHands.indices.contains(arrival.seat) ? afterHands[arrival.seat].count : 0
+            let target = arrival.isMine ? anchors[.handCard(arrival.card.id)] : fanSlot(seat: arrival.seat, handCount: afterCount, fromEnd: 0)
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85).delay(Double(index) * 0.5).speed(motionSpeed)) {
+                updateFlyingCard(flight.id) {
+                    if let target {
+                        $0.center = target.center
+                        $0.angle = target.angle
+                        $0.height = target.height
+                    }
+                    $0.flip = arrival.isMine ? 0 : 180
+                }
+            }
+        }
+        try await pause(max(0.05, total - 0.05))
+        let flightIDs = Set(flights.map(\.id))
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards.removeAll { flightIDs.contains($0.id) }
+            for arrival in arrivals {
+                if arrival.isMine { hiddenPlayerCardIDs.remove(arrival.card.id) }
+                else { hiddenSeatCards[arrival.seat] = max(0, (hiddenSeatCards[arrival.seat] ?? 0) - 1) }
+            }
+        }
+    }
+
+    /// A no-legal-play draw or a Pick Two/Three payoff: one or more cards fly stock → the drawing seat's hand,
+    /// fanned slightly for a multi-card payoff (SPEC §5.3), same shape as Idiot's `.drew`/`.pickedUp`.
+    private func flyDraw(seat: Int, count: Int, pending: WhotManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        let dwell = 0.5 + 0.1 * Double(max(count - 1, 0))
+        let isMine = seat == game.mySeat
+        let before = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat] : []
+        let afterHand = pending.step.after.hands.indices.contains(seat) ? pending.step.after.hands[seat] : []
+        let beforeIDs = Set(before.map(\.id))
+        let arriving = afterHand.filter { !beforeIDs.contains($0.id) }
+        let flown = Array(arriving.suffix(6)) // cap the flight count for an unusually large stacked penalty
+        guard let origin = anchors[.stock], !flown.isEmpty, isMine || game.opponentSeats.contains(seat) else {
+            commit(pending)
+            try await pause(dwell)
+            return
+        }
+        let flights = flown.map { newFlyingCard($0, backName: isMine ? nil : game.cardBack(forSeat: seat), from: origin, faceUp: false) }
+
+        commit(pending) {
+            flyingCards += flights
+            if isMine { hiddenPlayerCardIDs.formUnion(flown.map(\.id)) }
+            else { hiddenSeatCards[seat] = min(afterHand.count, (hiddenSeatCards[seat] ?? 0) + flown.count) }
+        }
+        try await pause(0.05) //the hand has re-laid out around the hidden slots
+        for (index, flight) in flights.enumerated() {
+            let target = isMine ? anchors[.handCard(flight.card.id)] : fanSlot(seat: seat, handCount: afterHand.count, fromEnd: flights.count - 1 - index)
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85).delay(Double(index) * 0.08).speed(motionSpeed)) {
+                updateFlyingCard(flight.id) {
+                    if let target {
+                        $0.center = target.center
+                        $0.angle = target.angle
+                        $0.height = target.height
+                    }
+                    $0.flip = isMine ? 0 : 180
+                }
+            }
+        }
+        let flightDuration = 0.4 + 0.08 * Double(flights.count - 1)
+        try await pause(flightDuration)
+        let flightIDs = Set(flights.map(\.id))
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards.removeAll { flightIDs.contains($0.id) }
+            if isMine { hiddenPlayerCardIDs.subtract(flown.map(\.id)) }
+            else { hiddenSeatCards[seat] = max(0, (hiddenSeatCards[seat] ?? 0) - flown.count) }
+        }
+        try await pause(max(0.05, dwell - flightDuration))
+    }
+
+    /// The stock ran out: the discard (minus its top card) shuffles back into it, shown as a quick shimmer on the
+    /// stock badge (SPEC §5.3) — the discard pile only ever renders its single top card, so there's no per-card
+    /// flight to show for the cards moving back into the stock.
+    private func reshuffleMarket(_ pending: WhotManager.PendingStep) async throws {
+        withAnimation(.easeOut(duration: 0.18).speed(motionSpeed)) { stockEffect.glow = 1 }
+        try await pause(0.2)
+        commit(pending)
+        withAnimation(.easeIn(duration: 0.2).speed(motionSpeed)) { stockEffect.glow = 0 }
+        try await pause(0.2)
     }
 
     /// Always `try await`: a cancelled driver must never fall through to a commit.

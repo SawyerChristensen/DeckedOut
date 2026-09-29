@@ -16,6 +16,8 @@ struct WhotOpponentsView: View {
 
     let width: CGFloat
     let scale: CGFloat
+    var hiddenFromEnd: [Int: Int] = [:]   // seat → cards at the end of its hand fan that are in flight (W5c)
+    var flashingSeats: Set<Int> = []      // seats a `.skipped` step is flashing (W5c)
     let onAnchor: (WhotFrameSlot, CribbageCardAnchor) -> Void
 
     private var seats: [Int] { game.opponentSeats }
@@ -65,6 +67,7 @@ struct WhotOpponentsView: View {
                 availableWidth: width / CGFloat(seats.count <= 3 ? max(seats.count, 1) : 2) - 16,
                 rotation: tilt,
                 seat: seat,
+                hiddenFromEnd: hiddenFromEnd[seat] ?? 0,
                 onAnchor: onAnchor
             )
             .frame(height: 150 * fanScale + 14)
@@ -75,9 +78,14 @@ struct WhotOpponentsView: View {
         .padding(.top, 4)
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.lossRed.opacity(flashingSeats.contains(seat) ? 0.35 : 0)) //`.skipped` flash (W5c)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(Color.white.opacity(isToAct ? 0.55 : 0), lineWidth: 1.5) //whose turn it is
         )
         .animation(.easeInOut(duration: 0.25), value: isToAct)
+        .animation(.easeInOut(duration: 0.15), value: flashingSeats)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: WhotManager.cardsLabel(game.seatName(seat), hand.count)))
     }
@@ -118,6 +126,7 @@ struct WhotFaceDownFan: View {
     let availableWidth: CGFloat
     var rotation: Double = 0
     var seat: Int? = nil           // set where a flight can launch from this fan
+    var hiddenFromEnd: Int = 0     // cards at the end of the fan that are in flight (W5c)
     var onAnchor: ((WhotFrameSlot, CribbageCardAnchor) -> Void)? = nil
 
     static let visualCap = 8
@@ -147,6 +156,7 @@ struct WhotFaceDownFan: View {
                         .frame(width: cardWidth, height: cardHeight)
                         .rotationEffect(angle)
                         .shadow(color: .black.opacity(0.25), radius: 6)
+                        .opacity(index >= visibleCount - hiddenFromEnd ? 0 : 1)
                         .reportsCribbageAnchor(angle: angle, height: cardHeight) { anchor in
                             if let seat { onAnchor?(.opponentSlot(seat: seat, index: index), anchor) }
                         }

@@ -13,6 +13,7 @@ struct WhotTableView: View {
     @EnvironmentObject var game: WhotManager
 
     let cardHeight: CGFloat
+    var stockEffect: WhotStockEffect = WhotStockEffect()  // `.marketReshuffled`'s shimmer (W5c)
     let onAnchor: (WhotFrameSlot, CribbageCardAnchor) -> Void
 
     private var cardWidth: CGFloat { cardHeight * 0.7 }
@@ -35,6 +36,7 @@ struct WhotTableView: View {
                     .opacity(table.stock.isEmpty ? 0 : 1)
             }
         }
+        .brightness(stockEffect.glow * 0.4)
         .reportsCribbageAnchor(height: cardHeight * 0.9) { onAnchor(.stock, $0) }
         .overlay(alignment: .bottom) {
             Text(verbatim: "\(table.stock.count)")

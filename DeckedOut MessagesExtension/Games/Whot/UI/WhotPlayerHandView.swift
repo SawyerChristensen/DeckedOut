@@ -19,6 +19,7 @@ struct WhotPlayerHandView: View {
     let availableWidth: CGFloat
     let dimmedCardIDs: Set<Int>  // can't be played right now
     var selectedCardIDs: Set<Int> = [] // raised to play
+    var hiddenCardIDs: Set<Int> = []   // in flight (W5c)
     let onAnchor: (Int, CribbageCardAnchor) -> Void
     let onTap: (WhotCard) -> Void
 
