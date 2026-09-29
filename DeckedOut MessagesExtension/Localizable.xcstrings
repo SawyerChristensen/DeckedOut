@@ -5631,6 +5631,137 @@
         }
       }
     },
+    "After each round score 1 point each for the most cards, the most diamonds (coins), the 7 of diamonds, and the best primiera (highest cards across all four suits), plus each scopa. First to 11 wins. With 4 players you play in teams of two." : {
+      "comment" : "Scopa rules page: the four round-end points (cards, coins, settebello, primiera) plus scopas, win condition, 4p teams",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efter hver runde gives 1 point hver for flest kort, flest ruder (mønter), 7 ruder og bedste primiera (højeste kort i alle fire farver), plus 1 for hver scopa. Først til 11 vinder. Med 4 spillere spiller du i par."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach jeder Runde gibt es je 1 Punkt für die meisten Karten, die meisten Karos (Münzen), die 7 Karo und die beste Primiera (höchste Karten in allen vier Farben), plus 1 pro Scopa. Wer als Erster 11 Punkte hat, gewinnt. Mit 4 Spielern spielt man zu zweit im Team."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach jeder Runde gibt es je 1 Punkt für die meisten Karten, die meisten Karos (Münzen), die 7 Karo und die beste Primiera (höchste Karten in allen vier Farben), plus 1 pro Scopa. Wer als Erster 11 Punkte hat, gewinnt. Mit 4 Spielern spielt man zu zweit im Team."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al final de cada ronda se da 1 punto por tener más cartas, más oros (monedas), el 7 de oros y la mejor primiera (las cartas más altas de los cuatro palos), además de 1 por cada scopa. Gana quien llegue primero a 11. Con 4 jugadores se juega por parejas."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunkin kierroksen jälkeen annetaan 1 piste eniten kortteja saaneelle, eniten ruutuja (kolikoita) saaneelle, ruutuseiskan saaneelle ja parhaan primieran (korkeimmat kortit kaikissa neljässä maassa) saaneelle, sekä 1 piste per scopa. Ensimmäinen 11 pisteeseen voittaa. Neljän pelaajan peleissä pelataan pareittain."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après chaque manche, 1 point est attribué pour le plus de cartes, le plus de carreaux (deniers), le 7 de carreau et la meilleure primera (les cartes les plus hautes dans les quatre couleurs), plus 1 par scopa. Le premier à 11 points gagne. À 4 joueurs, on joue en équipes de deux."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर राउंड के बाद सबसे ज़्यादा कार्ड, सबसे ज़्यादा ईंट (सिक्के), 7 ईंट, और सबसे अच्छी primiera (सभी चार सूट में सबसे ऊँचे कार्ड) के लिए 1-1 अंक मिलता है, साथ ही हर scopa के लिए 1 अंक। पहले 11 अंक तक पहुँचने वाला जीतता है। 4 खिलाड़ियों में जोड़ी बनाकर खेला जाता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo ogni round si dà 1 punto ciascuno per più carte, più denari, il 7 di denari e la primiera migliore (le carte più alte in tutti e quattro i semi), più 1 per ogni scopa. Vince chi arriva primo a 11. Con 4 giocatori si gioca in coppie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各ラウンドの終わりに、カード枚数最多、ダイヤ（コイン）最多、ダイヤの7、そして最高のプリメーラ（4スートすべての最高カード）にそれぞれ1点、さらにスコーパごとに1点が入ります。先に11点に達したら勝利です。4人プレイではペアを組んで対戦します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 라운드가 끝나면 카드 최다, 다이아(코인) 최다, 다이아 7, 그리고 최고의 프리메라(네 무늬 모두에서 가장 높은 카드)에 각각 1점씩, 그리고 스코파마다 1점이 주어집니다. 먼저 11점에 도달하면 승리합니다. 4명일 때는 두 명씩 팀을 이뤄 플레이합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etter hver runde gis 1 poeng hver for flest kort, flest ruter (mynter), 7 ruter og beste primiera (høyeste kort i alle fire fargene), pluss 1 per scopa. Først til 11 vinner. Med 4 spillere spiller du i lag på to."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na elke ronde krijg je 1 punt voor de meeste kaarten, de meeste ruiten (munten), de 7 ruiten en de beste primiera (de hoogste kaarten in alle vier de kleuren), plus 1 per scopa. Wie eerst 11 punten heeft, wint. Met 4 spelers speel je in teams van twee."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po każdej rundzie przyznaje się 1 punkt za najwięcej kart, najwięcej kar (monet), 7 kar i najlepszą primierę (najwyższe karty we wszystkich czterech kolorach), plus 1 za każdą scopę. Wygrywa ten, kto pierwszy zdobędzie 11 punktów. Przy 4 graczach gra się w parach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois de cada rodada, dá-se 1 ponto por ter mais cartas, mais ouros (moedas), o 7 de ouros e a melhor primiera (as cartas mais altas nos quatro naipes), mais 1 por cada scopa. Vence quem chegar primeiro a 11. Com 4 jogadores, joga-se em duplas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois de cada ronda, dá-se 1 ponto por ter mais cartas, mais ouros (moedas), o 7 de ouros e a melhor primiera (as cartas mais altas nos quatro naipes), mais 1 por cada scopa. Vence quem chegar primeiro a 11. Com 4 jogadores, joga-se em duplas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После каждого раунда даётся по 1 очку за больше всего карт, больше всего бубен (монет), 7 бубен и лучшую примьеру (старшие карты во всех четырёх мастях), плюс 1 очко за каждую скопу. Первый, кто набрал 11 очков, побеждает. При 4 игроках играют парами."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efter varje runda ges 1 poäng var för flest kort, flest rutor (mynt), 7 rutor och bästa primiera (högsta korten i alla fyra färger), plus 1 per scopa. Först till 11 vinner. Med 4 spelare spelar man i par."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her turdan sonra en çok kart, en çok karo (para), karo 7 ve en iyi primiera (dört türde de en yüksek kartlar) için 1'er puan, ayrıca her scopa için 1 puan verilir. İlk 11 puana ulaşan kazanır. 4 oyuncuyla ikili takımlar halinde oynanır."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sau mỗi vòng, mỗi người được 1 điểm cho việc có nhiều lá nhất, nhiều lá Rô (tiền xu) nhất, lá 7 Rô, và bộ primiera tốt nhất (lá cao nhất ở cả bốn chất), cộng thêm 1 điểm cho mỗi scopa. Ai đạt 11 điểm trước sẽ thắng. Chơi 4 người thì chia thành hai đội."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每轮结束后，牌数最多、方块（钱币）最多、方块 7、以及最佳 primiera（四种花色中最高的牌）各得 1 分，另外每次 scopa 得 1 分。先达到 11 分者获胜。4 人时分两队对战。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每輪結束後，牌數最多、方塊（錢幣）最多、方塊 7、以及最佳 primiera（四種花色中最高的牌）各得 1 分，另外每次 scopa 得 1 分。先達到 11 分者獲勝。4 人時分兩隊對戰。"
+          }
+        }
+      }
+    },
     "Alone" : {
       "comment" : "Euchre badge on the player who named trump and is playing without their partner / Voice Control input label",
       "localizations" : {
@@ -22112,6 +22243,137 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他所有人 +26"
+          }
+        }
+      }
+    },
+    "Everyone gets 3 cards and 4 cards go face-up on the table. Cards are dealt again, 3 at a time, until the deck runs out. Aces are 1, and the jack, queen and king are 8, 9 and 10." : {
+      "comment" : "Scopa rules page: the deal (3 to hand, 4 to the table, redealt 3 at a time) and card values",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle får 3 kort, og 4 kort lægges med billedsiden op på bordet. Der deles igen, 3 kort ad gangen, indtil kortene slipper op. Es er 1, og knægt, dame og konge er 8, 9 og 10."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle bekommen 3 Karten, und 4 Karten kommen offen auf den Tisch. Es wird erneut ausgeteilt, jeweils 3 Karten, bis der Stapel leer ist. Ass zählt 1, Bube, Dame und König zählen 8, 9 und 10."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle bekommen 3 Karten, und 4 Karten kommen offen auf den Tisch. Es wird erneut ausgeteilt, jeweils 3 Karten, bis der Stapel leer ist. Ass zählt 1, Bube, Dame und König zählen 8, 9 und 10."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos reciben 3 cartas y 4 cartas van boca arriba a la mesa. Se reparte de nuevo, 3 cartas a la vez, hasta que se acabe la baraja. El as vale 1, y la sota, el caballo y el rey valen 8, 9 y 10."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jokainen saa 3 korttia, ja 4 korttia asetetaan kuvapuoli ylöspäin pöydälle. Kortteja jaetaan uudestaan, 3 kerrallaan, kunnes pakka loppuu. Ässä on 1, ja sotamies, kuningatar ja kuningas ovat 8, 9 ja 10."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chacun reçoit 3 cartes et 4 cartes sont posées face visible sur la table. On redistribue ensuite, 3 cartes à la fois, jusqu'à épuisement du paquet. L'as vaut 1, et le valet, la dame et le roi valent 8, 9 et 10."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी को 3 कार्ड मिलते हैं और मेज़ पर 4 कार्ड सीधे रखे जाते हैं। डेक खत्म होने तक बार-बार 3-3 कार्ड बांटे जाते हैं। इक्का 1 का होता है, और गुलाम, रानी और राजा 8, 9 और 10 के होते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ognuno riceve 3 carte e 4 carte vengono messe scoperte sul tavolo. Si continua a distribuire, 3 carte alla volta, finché il mazzo non finisce. L'asso vale 1, e fante, cavallo e re valgono 8, 9 e 10."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各プレイヤーに3枚配られ、さらに4枚が表向きでテーブルに置かれます。山札がなくなるまで3枚ずつ配り直します。エースは1、ジャック、クイーン、キングは8、9、10として数えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 플레이어에게 3장씩 나눠지고, 테이블에는 4장이 앞면으로 놓입니다. 덱이 다 떨어질 때까지 3장씩 다시 나눠줍니다. 에이스는 1, 잭·퀸·킹은 각각 8, 9, 10입니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle får 3 kort, og 4 kort legges med bildesiden opp på bordet. Det deles på nytt, 3 kort om gangen, til kortstokken tar slutt. Ess er 1, og knekt, dame og konge er 8, 9 og 10."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iedereen krijgt 3 kaarten en 4 kaarten gaan open op tafel. Er wordt opnieuw gedeeld, 3 kaarten per keer, tot de stapel leeg is. Aas is 1, en boer, vrouw en koning zijn 8, 9 en 10."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każdy dostaje 3 karty, a 4 karty kładzie się odkryte na stole. Rozdaje się ponownie, po 3 karty, aż talia się skończy. As jest wart 1, a walet, dama i król są warte 8, 9 i 10."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos recebem 3 cartas e 4 cartas vão viradas para cima na mesa. As cartas são distribuídas de novo, 3 por vez, até o baralho acabar. O ás vale 1, e o valete, a dama e o rei valem 8, 9 e 10."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos recebem 3 cartas e 4 cartas vão viradas para cima na mesa. As cartas são distribuídas de novo, 3 de cada vez, até o baralho acabar. O ás vale 1, e o valete, a dama e o rei valem 8, 9 e 10."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждому раздают по 3 карты, и 4 карты кладут открытыми на стол. Затем сдают снова, по 3 карты, пока колода не закончится. Туз стоит 1, а валет, дама и король — 8, 9 и 10."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alla får 3 kort, och 4 kort läggs med framsidan upp på bordet. Det delas igen, 3 kort i taget, tills leken tar slut. Ess är 1, och knekt, dam och kung är 8, 9 och 10."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herkese 3 kart verilir ve masaya açık 4 kart konur. Deste bitene kadar 3'er kart olacak şekilde tekrar dağıtılır. As 1 değerindedir, vale, kız ve papaz ise 8, 9 ve 10 değerindedir."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mọi người nhận 3 lá, và 4 lá được đặt ngửa trên bàn. Bài được chia lại, mỗi lần 3 lá, cho đến khi hết bộ bài. Lá Át tính là 1, còn Bồi, Đầm và Già tính là 8, 9 và 10."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每人发 3 张牌，桌上亮出 4 张牌。之后每次再发 3 张，直到牌堆用完。A 算 1 点，J、Q、K 分别算 8、9、10 点。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每人發 3 張牌，桌上亮出 4 張牌。之後每次再發 3 張，直到牌堆用完。A 算 1 點，J、Q、K 分別算 8、9、10 點。"
           }
         }
       }
@@ -44132,6 +44394,137 @@
         }
       }
     },
+    "Play one card. If a table card has the same value, you must take it. Otherwise you may take any cards that add up to your card's value. If you can't take anything, your card stays on the table." : {
+      "comment" : "Scopa rules page: matching capture, sum capture, otherwise trail",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spil et kort. Har et kort på bordet samme værdi, skal du tage det. Ellers kan du tage kort, der lagt sammen giver dit korts værdi. Kan du ikke tage noget, bliver dit kort liggende på bordet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiele eine Karte. Hat eine Tischkarte den gleichen Wert, musst du sie nehmen. Sonst darfst du Karten nehmen, die zusammen den Wert deiner Karte ergeben. Kannst du nichts nehmen, bleibt deine Karte liegen."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiele eine Karte. Hat eine Tischkarte den gleichen Wert, musst du sie nehmen. Sonst darfst du Karten nehmen, die zusammen den Wert deiner Karte ergeben. Kannst du nichts nehmen, bleibt deine Karte liegen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juega una carta. Si una carta de la mesa tiene el mismo valor, debes tomarla. Si no, puedes tomar cartas que sumen el valor de tu carta. Si no puedes tomar nada, tu carta se queda en la mesa."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pelaa yksi kortti. Jos pöydällä on samanarvoinen kortti, sinun on otettava se. Muuten voit ottaa kortteja, joiden summa vastaa korttisi arvoa. Jos et voi ottaa mitään, korttisi jää pöydälle."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jouez une carte. Si une carte de la table a la même valeur, vous devez la prendre. Sinon, vous pouvez prendre des cartes dont la somme égale la valeur de votre carte. Si vous ne pouvez rien prendre, votre carte reste sur la table."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक कार्ड चलें। अगर मेज़ पर किसी कार्ड की वैल्यू बराबर है, तो आपको उसे लेना ही होगा। नहीं तो आप ऐसे कार्ड ले सकते हैं जिनका जोड़ आपके कार्ड की वैल्यू के बराबर हो। कुछ न ले सकें तो आपका कार्ड मेज़ पर ही रह जाता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gioca una carta. Se una carta sul tavolo ha lo stesso valore, devi prenderla. Altrimenti puoi prendere carte che, insieme, valgono quanto la tua. Se non puoi prendere nulla, la tua carta resta sul tavolo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カードを1枚出します。テーブルに同じ値のカードがあれば、必ず取らなければなりません。なければ、合計が自分のカードの値になる組み合わせを取れます。何も取れなければ、そのカードはテーブルに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드 한 장을 냅니다. 테이블에 같은 숫자의 카드가 있으면 반드시 가져와야 합니다. 없으면 합이 낸 카드의 숫자와 같아지는 카드들을 가져올 수 있습니다. 아무것도 가져올 수 없으면 카드는 테이블에 남습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spill ett kort. Har et kort på bordet samme verdi, må du ta det. Ellers kan du ta kort som sammen gir verdien til kortet ditt. Kan du ikke ta noe, blir kortet liggende på bordet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speel één kaart. Heeft een tafelkaart dezelfde waarde, dan moet je die pakken. Anders mag je kaarten pakken die samen de waarde van jouw kaart vormen. Kun je niets pakken, dan blijft je kaart op tafel liggen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zagraj jedną kartę. Jeśli karta na stole ma tę samą wartość, musisz ją zabrać. W innym razie możesz zabrać karty, których suma równa się wartości twojej karty. Jeśli nie możesz nic zabrać, twoja karta zostaje na stole."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jogue uma carta. Se uma carta da mesa tiver o mesmo valor, você deve pegá-la. Senão, você pode pegar cartas cuja soma seja igual ao valor da sua carta. Se não puder pegar nada, sua carta fica na mesa."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joga uma carta. Se uma carta da mesa tiver o mesmo valor, tens de a apanhar. Caso contrário, podes apanhar cartas cuja soma seja igual ao valor da tua carta. Se não puderes apanhar nada, a tua carta fica na mesa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сыграйте одну карту. Если на столе есть карта такого же достоинства, вы обязаны её взять. Иначе можно взять карты, сумма которых равна достоинству вашей карты. Если взять нечего, ваша карта остаётся на столе."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spela ett kort. Har ett kort på bordet samma valör, måste du ta det. Annars får du ta kort som tillsammans ger valören på ditt kort. Kan du inte ta något, ligger kortet kvar på bordet."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir kart oyna. Masada aynı değerde bir kart varsa onu almak zorundasın. Yoksa, toplamı kartının değerine eşit olan kartları alabilirsin. Hiçbir şey alamıyorsan kartın masada kalır."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đánh một lá. Nếu một lá trên bàn có cùng giá trị, bạn phải lấy nó. Nếu không, bạn có thể lấy các lá cộng lại bằng giá trị lá của bạn. Nếu không lấy được gì, lá bài của bạn nằm lại trên bàn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打出一张牌。如果桌上有点数相同的牌，你必须拿走它。否则可以拿走点数总和等于你这张牌点数的牌。如果什么都拿不了，你的牌就留在桌上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打出一張牌。如果桌上有點數相同的牌，你必須拿走它。否則可以拿走點數總和等於你這張牌點數的牌。如果什麼都拿不了，你的牌就留在桌上。"
+          }
+        }
+      }
+    },
     "Play one or more cards of the same rank that are equal to or higher than the top of the pile. If you can't, pick up the whole pile. Keep 3 cards in hand while there are cards left to draw." : {
       "comment" : "Idiot rules page: play equal-or-higher cards of one rank, otherwise pick up the pile; refill the hand to 3 while drawing",
       "localizations" : {
@@ -48236,6 +48629,137 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scopa 邀請"
+          }
+        }
+      }
+    },
+    "Scopa Rules" : {
+      "comment" : "Rules screen title for Scopa",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa-regler"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa-Regeln"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa-Regeln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reglas de la Scopa"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopan säännöt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règles de la Scopa"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa के नियम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regole della Scopa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopaのルール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa 규칙"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa-regler"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelregels Scopa"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zasady Scopy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras do Scopa"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras do Scopa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правила Scopa"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regler för Scopa"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa Kuralları"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luật Chơi Scopa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa 规则"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa 規則"
           }
         }
       }
@@ -55225,6 +55749,137 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輪流出牌，但不能讓計數超過 31。湊成 15 或 31 得 2 分，對子和順子另有加分。如果無牌可出，則為過牌，最後一位出牌的玩家得 1 分。"
+          }
+        }
+      }
+    },
+    "Taking every card on the table is a scopa and scores 1 point, except on the last play of the round. Whoever captured last takes the leftover cards." : {
+      "comment" : "Scopa rules page: clearing the table scores a scopa, except on the round's last play; leftover cards go to the last capturer",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At tage alle kortene på bordet er en scopa og giver 1 point, undtagen ved rundens sidste træk. Den, der senest tog kort, får resten af bordet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimmst du alle Karten vom Tisch, ist das eine Scopa und zählt 1 Punkt – außer beim letzten Zug der Runde. Wer zuletzt genommen hat, bekommt die restlichen Karten."
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimmst du alle Karten vom Tisch, ist das eine Scopa und zählt 1 Punkt – ausser beim letzten Zug der Runde. Wer zuletzt genommen hat, bekommt die restlichen Karten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomar todas las cartas de la mesa es una scopa y vale 1 punto, salvo en la última jugada de la ronda. Quien capturó por última vez se lleva las cartas que quedan."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaikkien pöydän korttien ottaminen on scopa ja se antaa 1 pisteen, paitsi kierroksen viimeisellä pelivuorolla. Viimeksi ottanut pelaaja saa jäljelle jääneet kortit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prendre toutes les cartes de la table est une scopa et vaut 1 point, sauf lors du dernier coup de la manche. Celui qui a capturé en dernier récupère les cartes restantes."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेज़ के सभी कार्ड ले लेना scopa कहलाता है और 1 अंक देता है, सिवाय राउंड की आख़िरी बारी के। जिसने सबसे आख़िर में कार्ड लिए हों, उसे बाकी बचे कार्ड मिल जाते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prendere tutte le carte dal tavolo è una scopa e vale 1 punto, tranne all'ultima giocata del round. Chi ha catturato per ultimo prende le carte rimaste."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テーブルのカードをすべて取るとスコーパとなり1点になりますが、ラウンドの最後のプレイでは例外です。最後に取った人がテーブルに残ったカードを取ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테이블의 카드를 모두 가져오면 스코파가 되어 1점을 얻지만, 라운드의 마지막 차례에는 예외입니다. 마지막으로 카드를 가져온 사람이 남은 카드를 모두 가져갑니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Å ta alle kortene på bordet er en scopa og gir 1 poeng, unntatt på rundens siste trekk. Den som tok kort sist, får kortene som er igjen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle kaarten van tafel pakken is een scopa en telt voor 1 punt, behalve bij de laatste beurt van de ronde. Wie het laatst heeft gepakt, krijgt de overgebleven kaarten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zebranie wszystkich kart ze stołu to scopa i daje 1 punkt, z wyjątkiem ostatniego zagrania w rundzie. Kto zebrał karty jako ostatni, dostaje karty, które zostały na stole."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar todas as cartas da mesa é uma scopa e vale 1 ponto, exceto na última jogada da rodada. Quem capturou por último fica com as cartas restantes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apanhar todas as cartas da mesa é uma scopa e vale 1 ponto, exceto na última jogada da ronda. Quem capturou por último fica com as cartas restantes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Взять все карты со стола — это скопа, за неё дают 1 очко, кроме последнего хода раунда. Оставшиеся карты забирает тот, кто брал последним."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Att ta alla korten på bordet är en scopa och ger 1 poäng, förutom vid rundans sista drag. Den som tog kort sist får de kort som blir kvar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masadaki tüm kartları almak scopa'dır ve 1 puan verir, turun son hamlesi hariç. Son alan kişi masada kalan kartları alır."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lấy hết các lá trên bàn là một scopa và được 1 điểm, trừ lượt đánh cuối cùng của vòng. Người bắt bài lần cuối sẽ nhận các lá còn sót lại trên bàn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拿走桌上所有的牌算一次 scopa，得 1 分，但本轮最后一次出牌不算。最后拿牌的人会拿走桌上剩下的牌。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拿走桌上所有的牌算一次 scopa，得 1 分，但本輪最後一次出牌不算。最後拿牌的人會拿走桌上剩下的牌。"
           }
         }
       }

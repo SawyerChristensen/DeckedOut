@@ -132,17 +132,17 @@ enum DeckInviteChant {
         "ru": ChantForm(lead: ["ДАВАЙ", "ИГРАЙ"],
                         golf: ["ГОЛЬФ"], gin: ["ДЖИН"], crazy8s: ["ВОСЬ", "МЁРКИ"], // "Восьмёрки" split 4,5
                         cribbage: [" КРИБ", " БИДЖ"],                              // "Криббидж" split 4,4, centred in the 5-wide fan
-                        spades: [" ПИКИ"], hearts: ["ЧЕРВЫ"], idiot: ["ИДИОТ"]),
+                        spades: [" ПИКИ"], hearts: ["ЧЕРВЫ"], idiot: ["ИДИОТ"], scopa: ["СКОПА"]),  // "Скопа" transliterated, 5 wide
         "ja": ChantForm(lead: ["みんなで", "あそぼう"],
                         golf: ["ゴルフ"], gin: ["ジンラミー"], crazy8s: ["クレイジー", " エイト"], // " エイト" centres in the 5-wide fan
-                        cribbage: ["クリベッジ"], spades: ["スペード"], hearts: ["ハート"], euchre: ["ユーカー"], idiot: ["イディ", "オット"]),  // "イディオット" split 3,3
+                        cribbage: ["クリベッジ"], spades: ["スペード"], hearts: ["ハート"], euchre: ["ユーカー"], idiot: ["イディ", "オット"], scopa: ["スコーパ"]),  // "イディオット" split 3,3; "スコーパ" transliterated, 4 wide
         "ko": ChantForm(lead: ["같이", "즐겨요"],
                         golf: ["골프"], gin: ["진러미"], crazy8s: ["크레", "이지8"],  // "크레이지 8" split to hold the fan at 3
                         cribbage: ["크리", "비지"],                                  // "크리비지" split 2,2
-                        spades: ["스페", "이드"], hearts: ["하트"], euchre: ["유커"], idiot: ["이디엇"]),  // "스페이드" split 2,2; "이디엇" fits the 2,3 lead
+                        spades: ["스페", "이드"], hearts: ["하트"], euchre: ["유커"], idiot: ["이디엇"], scopa: ["스코파"]),  // "스페이드" split 2,2; "이디엇"/"스코파" fit the 2,3 lead
         "zh-Hant": ChantForm(lead: ["讓我們", "一起玩"],
-                             golf: ["高爾夫"], gin: ["金拉米"], crazy8s: ["瘋狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 紅心"], euchre: ["尤克牌"], idiot: [" 傻瓜"]),
+                             golf: ["高爾夫"], gin: ["金拉米"], crazy8s: ["瘋狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 紅心"], euchre: ["尤克牌"], idiot: [" 傻瓜"], scopa: ["斯科帕"]),  // "斯科帕" transliterated, 3 wide
         "zh-Hans": ChantForm(lead: ["让我们", "一起玩"],
-                             golf: ["高尔夫"], gin: ["金拉米"], crazy8s: ["疯狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 红桃"], euchre: ["尤克牌"], idiot: [" 傻瓜"]),
+                             golf: ["高尔夫"], gin: ["金拉米"], crazy8s: ["疯狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 红桃"], euchre: ["尤克牌"], idiot: [" 傻瓜"], scopa: ["斯科帕"]),
     ]
 }
