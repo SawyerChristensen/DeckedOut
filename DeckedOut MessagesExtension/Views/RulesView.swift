@@ -127,7 +127,8 @@ struct RulesView: View {
         case .euchre:   return "Euchre Rules"
         case .idiot:    return "Idiot Rules"
         case .scopa:    return "Scopa Rules"
-        case .whot, .unknown: return "Rules" //Whot's real title/pages arrive at W7
+        case .whot:     return "Whot Rules"
+        case .unknown:  return "Rules"
         }
     }
     
@@ -226,7 +227,15 @@ struct RulesView: View {
                 (.system("list.number"), "Scoring", "After each round score 1 point each for the most cards, the most diamonds (coins), the 7 of diamonds, and the best primiera (highest cards across all four suits), plus each scopa. First to 11 wins. With 4 players you play in teams of two.")
             ]
 
-        case .whot, .unknown: //Whot's real pages arrive at W7
+        case .whot:
+            return [
+                (.custom("colored.square.stack.3d.up"), "The Deal", "Everyone gets 6 cards from a 54-card Whot deck: five shapes — circles, triangles, crosses, squares and stars — plus five wild Whot cards. Match the shape or the number of the last card played, or play a Whot card on anything."),
+                (.system("hand.point.up.left.fill"), "Special Cards", "1 holds your turn for another go. 2 makes the next player pick up two cards (or play another 2). 5 does the same with three cards. 8 skips the next player — a Star 8 skips two. 14 makes everyone else pick up a card. A Whot card lets you name the next shape."),
+                (.system("xmark"), "Can't Play?", "If you have no legal card, draw one from the market. If you owe a pick-two or pick-three, draw that many instead — unless you can play another matching card to pass it on."),
+                (.system("crown.fill"), "How to Win", "The first player to play their last card wins.")
+            ]
+
+        case .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]
