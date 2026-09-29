@@ -53,7 +53,8 @@ struct MainMenuView: View {
         MenuGame(type: .hearts, title: "Hearts"),
         MenuGame(type: .euchre, title: "Euchre"),
         MenuGame(type: .idiot, title: "Idiot"),
-        MenuGame(type: .scopa, title: "Scopa")
+        MenuGame(type: .scopa, title: "Scopa"),
+        MenuGame(type: .whot, title: "Whot")
     ]
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
@@ -183,6 +184,8 @@ struct MainMenuView: View {
                 idiotSubmenuView
             case .scopa:
                 scopaSubmenuView
+            case .whot:
+                whotSubmenuView
             default:
                 EmptyView()
             }
@@ -1434,6 +1437,14 @@ struct MainMenuView: View {
     }
 
 
+    // MARK: - Whot Submenu
+    // Same upright deck stack as the other seat-count games: 2-5 players come from the chat, and
+    // the hand size is fixed, so there's nothing to pick.
+    private var whotSubmenuView: some View {
+        cribbageSubmenuView
+    }
+
+
     // MARK: - Golf Submenu
     private var golfSubmenuView: some View {
         ZStack {
@@ -1636,7 +1647,7 @@ struct MainMenuView: View {
             .scaleEffect(isBubblePulsating ? 1.05 : 1.0)
             .onChange(of: cardsAnimatedAway) { _, newValue in
                 if newValue == 7 {
-                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades || activeSubmenu == .hearts || activeSubmenu == .euchre || activeSubmenu == .idiot || activeSubmenu == .scopa) {
+                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades || activeSubmenu == .hearts || activeSubmenu == .euchre || activeSubmenu == .idiot || activeSubmenu == .scopa || activeSubmenu == .whot) {
                         withAnimation(.easeInOut(duration: 0.8).speed(motionSpeed).repeatForever(autoreverses: true)) {
                             isBubblePulsating = true
                         }
