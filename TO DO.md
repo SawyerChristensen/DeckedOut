@@ -29,7 +29,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [~] Idiot — 🤖 agent · 👤 human
 - [~] Vändtia — 🤖 agent · 👤 human
 - [~] Scopa? — 👤 human
-- [ ] Whot?
+- [~] Whot? — 🤖 agent · 👤 human
 - [ ] Yaniv?
 
 ## 🌍 Localization

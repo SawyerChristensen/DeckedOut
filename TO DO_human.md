@@ -42,6 +42,12 @@ Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done an
 - [ ] Decide two Scopa calls: the game target (default 11 points, roughly 110-180 iMessage messages for two players; a shorter target is one constant) and whether French-suited cards are acceptable with ♦ standing in for coins (the alternative is Italian-suited card art, which is a bigger art job).
 - [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for SC9's play-through.
 
+## Whot
+- [ ] Decide whether `WhotCardFaceView`'s programmatic card faces (a drawn suit glyph + number, no raster art) should become the permanent style or be replaced by illustrated/licensed Whot card art. Nothing else is blocked on this.
+- [ ] Replace the placeholder Whot menu art, title text, and transcript template (`whotArt`, `whotTitleText`, `WhotDefault`) with final artwork once they exist. Also add zh/ko/ru title-text variants like Cribbage's.
+- [ ] Create the `deckedout.first_win.whot` (10 pts) achievement in App Store Connect and `GameCenterResources.gamekit` once the code side lands; it does nothing until the achievement exists (Game Center is unsupported in iMessage for now, so low priority).
+- [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for W9's play-through.
+
 ## Verify shared IAP entitlements
 - [ ] Sandbox-purchase an IAP and confirm the shared entitlement unlocks correctly in both the app and the extension.
 

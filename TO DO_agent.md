@@ -461,6 +461,29 @@ Notes:
     - `StoreManager.swift` still has the same stray uncommitted `consumableHandler` WIP noted in Idiot I5b–SC7; left untouched and uncommitted again.
 - [ ] SC9: Simulator play-through verification — invite, joins at 2-4 seats, a match capture, a sum capture, a trail, a scopa, round results, next round, win screen (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
 
+## Whot
+Notes:
+- Spec: `docs/whot/SPEC.md` (v1). Human vs human only, no AI. **2-5 players**, everyone for themselves, shedding game on a non-standard 54-card Whot deck (5 shape-suits + 5 wild cards) researched from Pagat (`pagat.com/com/whot.html`) and Wikipedia. **V2-only, no V1 payload.** Single round, first to empty their hand wins (the classic multi-round penalty-point/elimination meta-game is explicitly cut from v1, see SPEC §0).
+- **Whot does not use the shared `Card`/`Suit`/`Rank` model** (`Utility/CardDef.swift`) at all — it's the first game here that needs its own card type (`WhotCard`/`WhotSuit`, SPEC §2.1) and its own card-face rendering (`WhotCardFaceView`, SPEC §5 — drawn programmatically, no raster imageset, a deliberate v1 choice explained in SPEC §7.3). Don't copy `CardDef.swift`-based patterns (e.g. a shared `CardView`) without checking whether they assume the standard 52-card model.
+- Closest sibling for the app-shape/manager pattern is Idiot (`Games/Idiot/...`, V2-only, 2-5 seats, no partnerships); closest sibling for the *rules family* (shedding, special cards, a market/stock) is Crazy 8s, but Crazy 8s uses the shared `Card` model and has both V1 and V2 payloads — Whot follows Idiot's V2-only shape, not Crazy 8s' V1/V2 split.
+- Placeholders needed: `whotArt`, `whotTitleText`, `WhotDefault` (PIL, like Idiot I7/I4a) — but not card faces, see above.
+- W-tasks follow the project rules' new-game recipe, adapted per SPEC:
+- [x] W1: Researched Whot's rules (Pagat + Wikipedia), decided v1 scope, and wrote `docs/whot/SPEC.md`
+- [ ] W2: Pure engine `WhotCardDef.swift` + `WhotEngine.swift` (`Games/Whot/Logic/`) per SPEC §2, verified by a standalone harness under `docs/whot/tools/engine-harness/` (model: `docs/idiot/tools/engine-harness/`) — named scenarios and invariants per SPEC §2.5, fuzz ≥2000 games per player count 2-5, determinism, JSON round trip, replay equality
+- [ ] W3: V2 payload (`WhotV2GameState`, `WhotGameState.swift`) and `WhotManager` (`WhotGameManager.swift`) per SPEC §3 — resolve the `V2GameState` protocol's `deck`/`discardPile`/`hands` typing question flagged in SPEC §3.1 first (check whichever existing `V2GameState` conformance, e.g. `IdiotV2GameState`, declares the protocol against)
+- [ ] W4: App integration per SPEC §4 — compiling placeholder views with final init signatures
+  - [ ] W4a: Non-menu sites — `presentGameView` branch, `WhotRootView`/`WhotGameView` placeholders (`Games/Whot/UI/`), `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinWhot` + sync + `reportWin`, `DeckInviteChantGame.whot`, placeholder `WhotDefault` transcript image
+  - [ ] W4b: Menu sites in `MainMenuView` (`availableGames`, submenu case, pulse/send-reminder gates)
+- [ ] W5: Game UI (`Games/Whot/UI/`) per SPEC §5 — split into ordered subtasks:
+  - [ ] W5a: `WhotCardFaceView` (programmatic card rendering, SPEC §7.3) plus the static table — `WhotGameView` layout, `WhotOpponentsView`, `WhotTableView`, `WhotPlayerHandView`, `WhotText`, `WhotViewComponents`, rules/skip buttons, waiting/update/win overlays, a minimal step driver
+  - [ ] W5b: Selection + the Whot suit picker — `WhotSuitPickerView`, `WhotModeBarView`, hand tap handling, Draw button
+  - [ ] W5c: Step animations per SPEC §5's duration table (`.played`, `.skipped`, `.generalMarketDrawn`, `.drew`, `.marketReshuffled`)
+  - [ ] W5d: Plain win screen (no results panel — SPEC §5)
+- [ ] W6: Transcripts + invite chant (`Games/Whot/TranscriptViews/`) per SPEC §6
+- [ ] W7: Menu card/submenu + rules pages per SPEC §7 — placeholder `whotArt`/`whotTitleText`/`WhotDefault` assets (final art and the card-face style question are HUMAN decisions)
+- [ ] W8: Localization across 21 languages per SPEC §8, using `docs/cribbage/tools/l10n/` — split into ordered subtasks (translate a batch, merge with `merge_strings.py`, rebuild) once the actual key list is known from W2-W7
+- [ ] W9: Simulator play-through verification (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.
