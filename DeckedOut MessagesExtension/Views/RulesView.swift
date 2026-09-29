@@ -127,7 +127,7 @@ struct RulesView: View {
         case .euchre:   return "Euchre Rules"
         case .idiot:    return "Idiot Rules"
         case .scopa:    return "Scopa Rules"
-        case .unknown:  return "Rules"
+        case .whot, .unknown: return "Rules" //Whot's real title/pages arrive at W7
         }
     }
     
@@ -226,7 +226,7 @@ struct RulesView: View {
                 (.system("list.number"), "Scoring", "After each round score 1 point each for the most cards, the most diamonds (coins), the 7 of diamonds, and the best primiera (highest cards across all four suits), plus each scopa. First to 11 wins. With 4 players you play in teams of two.")
             ]
 
-        case .unknown:
+        case .whot, .unknown: //Whot's real pages arrive at W7
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]

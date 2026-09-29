@@ -517,6 +517,9 @@ class MessagesViewController: MSMessagesAppViewController {
                 Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
                     .padding()
             }
+        case .whot: //placeholder until W6 wires the real transcript views
+            Text("Error loading match data.")
+                .padding()
         case .unknown:
             Text("New game! \nUpdate your app to play!")
                 .font(.system(.headline, design: .serif, weight: .semibold))
@@ -679,6 +682,10 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = ScopaManager.shared
             templateLayout.image = UIImage(named: "ScopaDefault")
             templateLayout.caption = NSLocalizedString("Let's Play Scopa!", comment: "Scopa invite caption/summary")
+        case .whot: //always a 2-5 seat lobby, so no 1v1 gate
+            self.activeGameEngine = WhotManager.shared
+            templateLayout.image = UIImage(named: "WhotDefault")
+            templateLayout.caption = NSLocalizedString("Let's Play Whot!", comment: "Whot invite caption/summary")
         case .unknown:
             fatalError("Cannot create a game with an unknown type")
         }
@@ -804,6 +811,12 @@ class MessagesViewController: MSMessagesAppViewController {
                 } else {
                     templateLayout.caption = NSLocalizedString("You won in Scopa!", comment: "Scopa template win caption/summary")
                 }
+            case .whot:
+                if activeGameEngine?.playerHasWon == true {
+                    templateLayout.caption = NSLocalizedString("I won in Whot!", comment: "Whot template win caption/summary")
+                } else {
+                    templateLayout.caption = NSLocalizedString("You won in Whot!", comment: "Whot template win caption/summary")
+                }
             case .unknown:
                 templateLayout.caption = NSLocalizedString("I won!", comment: "Default template win caption/summary")
             }
@@ -841,6 +854,9 @@ class MessagesViewController: MSMessagesAppViewController {
             case .scopa:
                 templateLayout.image = UIImage(named: "ScopaDefault")
                 templateLayout.caption = NSLocalizedString("Your turn in Scopa!", comment: "Scopa template message caption")
+            case .whot:
+                templateLayout.image = UIImage(named: "WhotDefault")
+                templateLayout.caption = NSLocalizedString("Your turn in Whot!", comment: "Whot template message caption")
             case .unknown:
                 templateLayout.caption = NSLocalizedString("Your turn!", comment: "Default template message caption (never gets shown)")
             }
@@ -918,6 +934,9 @@ class MessagesViewController: MSMessagesAppViewController {
         case .scopa:
             templateLayout.image = UIImage(named: "ScopaDefault")
             templateLayout.caption = NSLocalizedString("Joined Scopa!", comment: "Scopa join caption/summary")
+        case .whot:
+            templateLayout.image = UIImage(named: "WhotDefault")
+            templateLayout.caption = NSLocalizedString("Joined Whot!", comment: "Whot join caption/summary")
         default:
             templateLayout.image = UIImage(named: "CardGamesDefault")
             templateLayout.caption = NSLocalizedString("Joined the game!", comment: "Default join caption/summary (Placeholder, should never show)")
@@ -1013,6 +1032,8 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = IdiotManager.shared
         case .scopa:
             self.activeGameEngine = ScopaManager.shared
+        case .whot:
+            self.activeGameEngine = WhotManager.shared
         case .unknown:
             print("Received unsupported or unknown game type")
             return
@@ -1058,6 +1079,7 @@ enum GameType: String, Codable {
     case euchre
     case idiot
     case scopa
+    case whot
     case unknown
 }
 
