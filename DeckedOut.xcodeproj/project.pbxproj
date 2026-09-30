@@ -187,6 +187,7 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
 				fr,
 				de,
 				"de-CH",
