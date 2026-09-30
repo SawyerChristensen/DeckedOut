@@ -10799,6 +10799,12 @@
     "Choose 1 card for the dealer's crib" : {
       "comment" : "Cribbage hint while discarding in a group game when an opponent deals",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر بطاقة واحدة لكريب الموزّع"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10930,6 +10936,12 @@
     "Choose 1 card for your crib" : {
       "comment" : "Cribbage hint while discarding in a group game when the player deals",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر بطاقة واحدة لكريبك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11061,6 +11073,12 @@
     "Choose 1 card for your partner's crib" : {
       "comment" : "Cribbage hint while discarding in a 4-player game when the player's partner deals",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر بطاقة واحدة لكريب شريكك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11192,6 +11210,12 @@
     "Choose 2 cards for your crib" : {
       "comment" : "Cribbage hint while discarding in 1v1 when the player deals and the crib is theirs",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر بطاقتين لكريبك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11323,6 +11347,12 @@
     "Choose 2 cards for your opponent's crib" : {
       "comment" : "Cribbage hint while discarding in 1v1 when the opponent deals and the crib is theirs",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر بطاقتين لكريب خصمك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15026,6 +15056,12 @@
     "Crib" : {
       "comment" : "Cribbage button that puts the selected cards into the crib (the dealer's bonus hand)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الكريب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15157,6 +15193,12 @@
     "Cribbage" : {
       "comment" : "Cribbage game name — main menu title and VoiceOver label for game transcripts",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كريبيج"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15288,6 +15330,12 @@
     "Cribbage card game" : {
       "comment" : "Voice Control input label – Cribbage game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق كريبيج"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15419,6 +15467,12 @@
     "Cribbage game" : {
       "comment" : "Voice Control input label – Cribbage game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة كريبيج"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15550,6 +15604,12 @@
     "Cribbage Game Invite" : {
       "comment" : "Voice Control input label – Cribbage game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة كريبيج"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15681,6 +15741,12 @@
     "Cribbage Invite" : {
       "comment" : "Voice Control input label – Cribbage game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة كريبيج"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15813,6 +15879,12 @@
       "comment" : "Title of the Cribbage rules page in the main menu",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد كريبيج"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16343,6 +16415,12 @@
     "Cycles between the original order, sorted by suit and rank, and sorted by rank." : {
       "comment" : "VoiceOver hint for the sort button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتنقل بين الترتيب الأصلي، والترتيب حسب النوع والرتبة، والترتيب حسب الرتبة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -16743,6 +16821,12 @@
     "Dealt order" : {
       "comment" : "Cribbage VoiceOver value for the sort button: the hand is in the order it was dealt",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترتيب التوزيع"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18084,6 +18168,12 @@
     "Discard to crib" : {
       "comment" : "Voice Control input label – Cribbage Crib button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الرمي إلى الكريب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19019,6 +19109,12 @@
     "Double skunk!" : {
       "comment" : "Cribbage win screen: the loser finished with 60 points or fewer (a 'double skunk', a crushing win)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كسح تام!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31569,6 +31665,12 @@
       "comment" : "Cribbage template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في كريبيج!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35161,6 +35263,12 @@
       "comment" : "Cribbage join caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى كريبيج!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38368,6 +38476,12 @@
     "Left Opponent's Crib" : {
       "comment" : "Cribbage: the crib when the left opponent is the dealer",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كريب الخصم الأيسر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38499,6 +38613,12 @@
     "Left Opponent's Hand" : {
       "comment" : "Cribbage show panel title while the left opponent's hand is counted",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يد الخصم الأيسر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38768,6 +38888,12 @@
       "comment" : "Cribbage invite transcript caption text",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب كريبيج!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43135,6 +43261,12 @@
     "No points" : {
       "comment" : "Cribbage show panel when a hand or crib scores nothing",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدون نقاط"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45012,6 +45144,12 @@
     "Opponent's Crib" : {
       "comment" : "Cribbage: the crib when the opponent is the dealer (1v1)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كريب الخصم"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45143,6 +45281,12 @@
     "Opponent's Hand" : {
       "comment" : "Cribbage show panel title while the opponent's hand is counted (1v1)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يد الخصم"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46472,6 +46616,12 @@
     "Partner's Crib" : {
       "comment" : "Cribbage: the crib when the player's partner is the dealer (4-player partnerships)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كريب الشريك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46603,6 +46753,12 @@
     "Partner's Hand" : {
       "comment" : "Cribbage show panel title while the partner's hand is counted (4-player partnerships)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يد الشريك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49664,6 +49820,12 @@
     "Player %lld's Crib" : {
       "comment" : "Cribbage: the crib for a watcher. %lld is the dealer's seat number",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كريب اللاعب %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49795,6 +49957,12 @@
     "Player %lld's Hand" : {
       "comment" : "Cribbage show panel title for a watcher. %lld is the seat number",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يد اللاعب %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50995,6 +51163,12 @@
       "comment" : "A label for the rank of a card.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الرتبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -51663,6 +51837,12 @@
     "Right Opponent's Crib" : {
       "comment" : "Cribbage: the crib when the right opponent is the dealer",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كريب الخصم الأيمن"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51794,6 +51974,12 @@
     "Right Opponent's Hand" : {
       "comment" : "Cribbage show panel title while the right opponent's hand is counted",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يد الخصم الأيمن"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56072,6 +56258,12 @@
     "Send to crib" : {
       "comment" : "Voice Control input label – Cribbage Crib button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإرسال إلى الكريب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57013,6 +57205,12 @@
     "Skunk!" : {
       "comment" : "Cribbage win screen: the loser finished with 90 points or fewer (a 'skunk', a lopsided win)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فوز ساحق!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57144,6 +57342,12 @@
     "Sort" : {
       "comment" : "Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فرز"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -57275,6 +57479,12 @@
     "Sort cards" : {
       "comment" : "Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فرز البطاقات"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -57406,6 +57616,12 @@
     "Sort hand" : {
       "comment" : "Voice Control input label\nVoice Control label for sorting the player's hand",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فرز اليد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -57537,6 +57753,12 @@
     "Sorted by rank" : {
       "comment" : "Cribbage VoiceOver value for the sort button: the hand is sorted by rank",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرتبة حسب الرتبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57668,6 +57890,12 @@
     "Sorted by suit and rank" : {
       "comment" : "Cribbage VoiceOver value for the sort button: the hand is sorted by suit, then rank",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرتبة حسب النوع والرتبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -59529,6 +59757,12 @@
     "Starter" : {
       "comment" : "Cribbage show panel label under the starter card (the card cut from the deck, which counts with every hand)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البادئة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -59923,6 +60157,12 @@
       "comment" : "A label for the sort button.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النوع/الرتبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -63393,6 +63633,12 @@
       "comment" : "Cribbage rules page title: the pegging/play phase",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرحلة اللعب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -63794,6 +64040,12 @@
       "comment" : "Cribbage rules page title: the scoring/show phase",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كشف الأوراق"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69646,6 +69898,12 @@
       "comment" : "Cribbage template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد فزت في كريبيج!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -71238,6 +71496,12 @@
     "Your Crib" : {
       "comment" : "Cribbage: the crib (the dealer's bonus hand made of discards) when the player is the dealer",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كريبك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -71369,6 +71633,12 @@
     "Your Hand" : {
       "comment" : "Cribbage show panel title while the player's own hand is counted",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يدك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -72181,6 +72451,12 @@
       "comment" : "Cribbage template message caption",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في كريبيج!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
