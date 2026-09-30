@@ -36,7 +36,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [x] Dialects of existing languages (if neccesary)
 - [x] Polish
 - [x] Finnish
-- [ ] Arabic (RTL) (requires verifying the UI still functions correctly)
+- [~] Arabic (RTL) (requires verifying the UI still functions correctly) — 🤖 agent
 - [ ] Hebrew (RTL) (requires verifying the UI still functions correctly)
 - [ ] Bengali
 - [ ] More flags (Belgium, Ukraine, Pakistan, Nepal, Bangladesh, …)

@@ -675,6 +675,29 @@ Notes:
 - No equivalent measurement exists for `fr` vs a hypothetical `fr-CA` (Québécois), but Francophone Canada is a much smaller slice of the App Store/iMessage market than the France+rest-of-Francophonie `fr` already covers, and the well-known fr-FR/fr-CA vocabulary splits (fin de semaine/weekend, courriel/email, etc.) don't appear in this catalog either.
 - [-] Evaluate whether an existing language needs a dialect split, and add it if the evidence supports one (dropped: measured against the precedent set by the existing de/de-CH and pt-BR/pt-PT splits, es and fr show negligible dialect-specific divergence in this catalog's actual vocabulary — not enough to justify the added App Store locale + l10n-tooling overhead right now. No code changed. Revisit if the owner hears real complaints from a specific region, or wants a specific dialect added regardless.)
 
+## Arabic (RTL) (requires verifying the UI still functions correctly)
+Notes:
+- Full plan: `docs/localization/arabic-rtl/SPEC.md`. Adds a brand-new language (`ar`) to the whole catalog (556 keys, none yet have an `ar` localization) plus an RTL layout audit — a different shape of feature from a new game (no engine, no menu integration). Hebrew (`## Hebrew (RTL)`, not yet started) is a separate future feature that should reuse every decision and tool built here.
+- Key decisions (§0 of the SPEC): `ar` only, no regional split; register `ar` in `project.pbxproj`'s `knownRegions`; digits stay Western Arabic in every interpolation; every per-game view tree (the card table itself — seats, hands, piles, animated frame-slot anchors) stays pinned `.environment(\.layoutDirection, .leftToRight)` since those are spatial diagrams built on absolute geometry that would scramble under auto-mirroring, while all other chrome (menus, rules, transcripts, shop, settings) mirrors normally.
+- This feature has **no human-blocked tasks** — unlike every game, its final RTL check is a static visual pass doable in Simulator via Scheme → Run → Options → App Language → Right-to-Left Pseudolanguage, no iMessage send needed. Don't add `(needs 👤: …)` to any task below.
+- [x] AR1: Write `docs/localization/arabic-rtl/SPEC.md` — RTL layout-direction decision, translation batching plan (11 batches by source area), tooling plan, verification plan
+- [ ] AR2: Register `ar` in `DeckedOut.xcodeproj/project.pbxproj`'s `knownRegions`; build `docs/localization/arabic-rtl/tools/add_language.py` (`--list-missing [N]` and a `merge_strings.py`-style single-language merge mode, both described in SPEC §2); verify `--list-missing` reports all ~556 keys with 0 errors
+- [ ] AR3: Translate + merge batch 1 — shared/menu/general UI keys
+- [ ] AR4: Translate + merge batch 2 — Cribbage keys
+- [ ] AR5: Translate + merge batch 3 — Spades keys
+- [ ] AR6: Translate + merge batch 4 — Hearts keys
+- [ ] AR7: Translate + merge batch 5 — Euchre keys
+- [ ] AR8: Translate + merge batch 6 — Idiot keys
+- [ ] AR9: Translate + merge batch 7 — Scopa keys
+- [ ] AR10: Translate + merge batch 8 — Whot keys
+- [ ] AR11: Translate + merge batch 9 — Yaniv keys
+- [ ] AR12: Translate + merge batch 10 — Golf / Gin Rummy / Crazy 8s keys
+- [ ] AR13: Translate + merge batch 11 — rules pages + any remaining stragglers; re-run `--list-missing` until it reports 0 (split into AR13b/c if a real leftover count needs it)
+- [ ] AR14: Size an Arabic `DeckInviteChantGame` form per lead width for every game (same treatment every other language's l10n step got)
+- [ ] AR15: Implement the §0 layout-direction pin on every `<Game>GameView`/`<Game>RootView` root (grep first for any existing `layoutDirection` handling); note the new standing rule in this file's "Adding a new card game" project rule
+- [ ] AR16: RTL visual pass — walk every non-game screen (main menu, submenus, rules pages, shop, settings, transcripts, alerts) under Simulator's Right-to-Left Pseudolanguage; fix mirroring bugs found
+- [ ] AR17: Final validation — `--list-missing` reports 0, spot-check one key per batch, confirm the full project build is clean with zero warnings
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.
