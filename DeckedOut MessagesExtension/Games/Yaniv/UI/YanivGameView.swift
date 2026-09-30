@@ -7,8 +7,7 @@
 
 import SwiftUI
 
-/// Orchestrator: layout, frame registry, the step driver. The driver only commits each step after its SPEC §5.3
-/// dwell (no flying cards yet — Y5c adds those).
+/// Orchestrator: layout, frame registry, the step driver, and the flying-card animations (SPEC §5.3).
 struct YanivGameView: View {
     @EnvironmentObject var game: YanivManager
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
@@ -23,8 +22,11 @@ struct YanivGameView: View {
     @State private var stepTask: Task<Void, Never>? = nil
     @State private var driverToken: Int = 0
 
-    // Card anchors and in-flight hiding: measured/plumbed now, used once Y5c adds flights.
+    // Card flights (SPEC §5.3): anchors are measured in `CribbageSpace`, the overlay layer draws in the same space
     @State private var anchors: [YanivFrameSlot: CribbageCardAnchor] = [:]
+    @State private var flyingCards: [YanivFlyingCard] = []
+    @State private var transientID: Int = 0
+    @State private var stockEffect: YanivStockEffect = YanivStockEffect()
     @State private var hiddenPlayerCardIDs: Set<Int> = []
     @State private var hiddenDiscardCardIDs: Set<Int> = []
     @State private var hiddenSeatCards: [Int: Int] = [:]
@@ -48,7 +50,7 @@ struct YanivGameView: View {
                     Spacer(minLength: 4)
                     roundInfo
                     Spacer(minLength: 4)
-                    YanivDiscardView(maxCardHeight: 84 * scale, hiddenCardIDs: hiddenDiscardCardIDs, onAnchor: recordAnchor)
+                    YanivDiscardView(maxCardHeight: 84 * scale, hiddenCardIDs: hiddenDiscardCardIDs, stockEffect: stockEffect, onAnchor: recordAnchor)
                         .frame(height: 120 * scale)
                         .padding(.horizontal, 16)
                         .zIndex(1)
@@ -60,6 +62,8 @@ struct YanivGameView: View {
                 }
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                flyingCardLayer
             }
             .coordinateSpace(.named(CribbageSpace.name))
             .onAppear { viewSize = proxy.size }
@@ -177,6 +181,24 @@ struct YanivGameView: View {
             withAnimation(.linear(duration: 0.33).speed(motionSpeed)) { handShadowRadius = hasWon ? 15 : 5 }
         }
         .zIndex(1)
+    }
+
+    private var flyingCardLayer: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(flyingCards) { flying in
+                CardView(frontImage: flying.card.imageName, backImageName: flying.backName, cardHeight: flying.height, rotation: flying.flip)
+                    .frame(width: flying.height * 0.7, height: flying.height)
+                    .rotationEffect(flying.angle)
+                    .shadow(color: .black.opacity(0.3), radius: 8)
+                    .opacity(flying.opacity)
+                    .position(flying.center)
+                    .transition(.identity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .zIndex(4)
     }
 
     /// A card that, added to the current selection, would no longer form a valid combo (SPEC §5).
@@ -352,6 +374,8 @@ struct YanivGameView: View {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
+            flyingCards = []
+            stockEffect = YanivStockEffect()
             hiddenPlayerCardIDs = []
             hiddenDiscardCardIDs = []
             hiddenSeatCards = [:]
@@ -372,22 +396,20 @@ struct YanivGameView: View {
         game.revealGameEndIfNeeded()
     }
 
-    /// No flights yet (Y5c adds them): every step commits the moment it happens, then dwells per SPEC §5's table.
+    /// Cards fly to where the step puts them, then the step is committed (SPEC §5's duration table). `.roundScored`
+    /// and `.gameOver` have no flights yet (Y5d adds the results panel).
     @MainActor
     private func animate(_ pending: YanivManager.PendingStep) async throws {
         switch pending.step.event {
         case .roundBegan:
-            commit(pending)
+            commit(pending) //the hands and the starting discard card deal in via their own staggered entrances
             try await pause(0.9)
-        case .discarded(_, let cards):
-            commit(pending)
-            try await pause(0.4 + 0.1 * Double(max(0, cards.count - 1)))
-        case .drew:
-            commit(pending)
-            try await pause(0.4)
+        case .discarded(let seat, let cards):
+            try await flyDiscard(cards, from: seat, pending: pending)
+        case .drew(let seat, let source, let card):
+            try await flyDraw(seat: seat, source: source, card: card, pending: pending)
         case .stockReshuffled:
-            commit(pending)
-            try await pause(0.4)
+            try await reshuffleStock(pending)
         case .roundScored:
             commit(pending) //the scoreboard ticks; Y5d adds the results panel
             try await pause(1.2)
@@ -395,6 +417,124 @@ struct YanivGameView: View {
             commit(pending)
             try await pause(0.2)
         }
+    }
+
+    /// The combo leaves the hand (or an opponent's fan) for the discard fan, landing at the grid's freshly laid-out
+    /// positions (SPEC §5: 0.4 + 0.1 per extra card). Those slots don't exist until the commit replaces the
+    /// previous play with this one, so — like Scopa's `flyToTable` — this commits first, with the new slots
+    /// hidden, then reads the anchor and flies there.
+    private func flyDiscard(_ cards: [YanivCard], from seat: Int, pending: YanivManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        let isMine = seat == game.mySeat
+        let handCount = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
+        let flights = cards.enumerated().map { index, card -> YanivFlyingCard in
+            let launch = isMine ? anchors[.handCard(card.id)] : fanSlot(seat: seat, handCount: handCount, fromEnd: cards.count - 1 - index)
+            return newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: launch ?? fallbackAnchor(), faceUp: true)
+        }
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed)) {
+            flyingCards += flights //the cards leave their source in this commit, so the flights take over from the same spot
+            hiddenDiscardCardIDs.formUnion(cards.map(\.id))
+            game.commitStep(id: pending.id)
+        }
+        try await pause(0.05) //the discard fan lays out the new play
+        for (index, flight) in flights.enumerated() {
+            guard let target = anchors[.discardCard(cards[index].id)] else { continue }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85).speed(motionSpeed)) {
+                updateFlyingCard(flight.id) {
+                    $0.center = target.center
+                    $0.angle = target.angle
+                    $0.height = target.height
+                    $0.flip = 0
+                }
+            }
+        }
+        try await pause(0.35 + 0.1 * Double(max(0, cards.count - 1)))
+        let flightIDs = Set(flights.map(\.id))
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards.removeAll { flightIDs.contains($0.id) }
+            hiddenDiscardCardIDs.subtract(cards.map(\.id))
+        }
+    }
+
+    /// The drawn card flies to the acting seat's hand: from the stock, face down until it lands in the viewer's own
+    /// hand (SPEC's `.drew` (stock)), or from the discard fan's picked end card, already face up (SPEC's `.drew`
+    /// (pickup)) — by the time this runs, `.discarded` already buried the previous play, so a pickup's origin is
+    /// the anchor last reported for that card while it was still on screen. Either way, 0.4.
+    private func flyDraw(seat: Int, source: YanivDrawSource, card: YanivCard, pending: YanivManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        let isMine = seat == game.mySeat
+        let handCount = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
+        let origin: CribbageCardAnchor
+        let originFaceUp: Bool
+        switch source {
+        case .stock:
+            origin = anchors[.stock] ?? fallbackAnchor()
+            originFaceUp = false
+        case .pickupFirst, .pickupLast:
+            origin = anchors[.discardCard(card.id)] ?? anchors[.stock] ?? fallbackAnchor()
+            originFaceUp = true
+        }
+        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: origin, faceUp: originFaceUp)
+
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed)) {
+            flyingCards.append(flight) //the card lands in this commit, so the flight takes over from the same spot
+            if isMine { hiddenPlayerCardIDs.insert(card.id) }
+            else { hiddenSeatCards[seat] = min(handCount + 1, (hiddenSeatCards[seat] ?? 0) + 1) }
+            game.commitStep(id: pending.id)
+        }
+        try await pause(0.05) //the hand has re-laid out around the new card
+        let target = isMine ? anchors[.handCard(card.id)] : fanSlot(seat: seat, handCount: handCount + 1, fromEnd: 0)
+        if let target {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85).speed(motionSpeed)) {
+                updateFlyingCard(flight.id) {
+                    $0.center = target.center
+                    $0.angle = target.angle
+                    $0.height = target.height
+                    $0.flip = isMine ? 0 : 180
+                }
+            }
+        }
+        try await pause(0.32)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flyingCards.removeAll { $0.id == flight.id }
+            if isMine { hiddenPlayerCardIDs.remove(card.id) }
+            else { hiddenSeatCards[seat] = max(0, (hiddenSeatCards[seat] ?? 0) - 1) }
+        }
+    }
+
+    /// No cards to move (the fan only ever shows the current play, not the buried history) — just a shimmer on the
+    /// stock badge while the history becomes the new stock (SPEC: 0.4).
+    private func reshuffleStock(_ pending: YanivManager.PendingStep) async throws {
+        withAnimation(.easeOut(duration: 0.18).speed(motionSpeed)) { stockEffect.glow = 1 }
+        try await pause(0.2)
+        commit(pending)
+        withAnimation(.easeIn(duration: 0.2).speed(motionSpeed)) { stockEffect.glow = 0 }
+        try await pause(0.2)
+    }
+
+    private func newFlyingCard(_ card: YanivCard, backName: String?, from anchor: CribbageCardAnchor, faceUp: Bool) -> YanivFlyingCard {
+        transientID += 1
+        return YanivFlyingCard(id: transientID, card: card, backName: backName, center: anchor.center, angle: anchor.angle, height: anchor.height, flip: faceUp ? 0 : 180)
+    }
+
+    private func updateFlyingCard(_ id: Int, _ change: (inout YanivFlyingCard) -> Void) {
+        guard let index = flyingCards.firstIndex(where: { $0.id == id }) else { return }
+        change(&flyingCards[index])
+    }
+
+    /// A face-down fan only draws its last `visualCap` cards, so slot indices count within those, from the fan's end.
+    private func fanSlot(seat: Int, handCount: Int, fromEnd: Int) -> CribbageCardAnchor? {
+        let visible = min(handCount, YanivFaceDownFan.visualCap)
+        return anchors[.opponentSlot(seat: seat, index: max(visible - 1 - fromEnd, 0))]
+    }
+
+    /// Where a flight launches or lands when no real anchor is on screen for it.
+    private func fallbackAnchor() -> CribbageCardAnchor {
+        CribbageCardAnchor(center: CGPoint(x: viewSize.width / 2, y: viewSize.height - 60), height: 100)
     }
 
     private func commit(_ pending: YanivManager.PendingStep, alongside changes: () -> Void = {}) {

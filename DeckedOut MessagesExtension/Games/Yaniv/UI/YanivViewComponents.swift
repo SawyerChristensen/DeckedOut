@@ -16,6 +16,23 @@ enum YanivFrameSlot: Hashable {
     case stock
 }
 
+/// A card travelling between two anchors in the game view's top overlay layer (SPEC §5.3).
+struct YanivFlyingCard: Identifiable {
+    let id: Int
+    let card: YanivCard
+    let backName: String? // nil = the local player's own deck
+    var center: CGPoint
+    var angle: Angle
+    var height: CGFloat
+    var flip: Double      // 0 face up, 180 face down
+    var opacity: Double = 1
+}
+
+/// The stock badge's shimmer while `.stockReshuffled` moves the buried discard history back into it.
+struct YanivStockEffect: Equatable {
+    var glow: Double = 0
+}
+
 /// The dimmed tag a seat's plate shows once its score has crossed 200 (SPEC §0); the plate stays visible in the
 /// fixed opponent layout rather than being removed.
 struct YanivEliminatedBadge: View {

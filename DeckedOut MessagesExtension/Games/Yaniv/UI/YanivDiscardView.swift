@@ -14,6 +14,7 @@ struct YanivDiscardView: View {
 
     let maxCardHeight: CGFloat
     var hiddenCardIDs: Set<Int> = []  // in flight
+    var stockEffect: YanivStockEffect = YanivStockEffect()  // `.stockReshuffled`'s shimmer
     let onAnchor: (YanivFrameSlot, CribbageCardAnchor) -> Void
 
     private var table: YanivTable { game.displayTable }
@@ -52,6 +53,7 @@ struct YanivDiscardView: View {
                     .zIndex(Double(index))
                     .reportsCribbageAnchor(height: maxCardHeight) { onAnchor(.discardCard(card.id), $0) }
                     .transition(.identity) //a flying card is already on this spot when it lands
+                    .modifier(CribbageDealEntrance(index: index)) //the round's starting discard card deals in staggered with the hands
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: YanivManager.cardName(card)))
             }
@@ -85,6 +87,7 @@ struct YanivDiscardView: View {
                     .frame(width: cardWidth, height: cardHeight)
                     .reportsCribbageAnchor(height: cardHeight) { onAnchor(.stock, $0) }
             }
+            .brightness(stockEffect.glow * 0.4)
             .frame(width: cardWidth + 8, height: cardHeight + 8)
 
             Text(verbatim: "\(count)")
