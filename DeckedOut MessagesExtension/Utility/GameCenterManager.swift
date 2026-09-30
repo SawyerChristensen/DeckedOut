@@ -36,6 +36,7 @@ final class GameCenterManager {
         case firstWinIdiot   = "deckedout.first_win.idiot"  /// 10 pts
         case firstWinScopa   = "deckedout.first_win.scopa"  /// 10 pts
         case firstWinWhot    = "deckedout.first_win.whot"   /// 10 pts
+        case firstWinYaniv   = "deckedout.first_win.yaniv"  /// 10 pts
 
         // Cumulative win milestones (progress-based, 0–100%)
         case firstWinEver     = "deckedout.wins.total.1"    /// 10 pts
@@ -228,7 +229,8 @@ final class GameCenterManager {
             let idiotWins   = WinTracker.shared.getWinCount(for: "Idiot")
             let scopaWins   = WinTracker.shared.getWinCount(for: "Scopa")
             let whotWins    = WinTracker.shared.getWinCount(for: "Whot")
-            let total = Double(ginWins + crazy8sWins + golfWins + spadesWins + heartsWins + euchreWins + idiotWins + scopaWins + whotWins)
+            let yanivWins   = WinTracker.shared.getWinCount(for: "Yaniv")
+            let total = Double(ginWins + crazy8sWins + golfWins + spadesWins + heartsWins + euchreWins + idiotWins + scopaWins + whotWins + yanivWins)
 
             await MainActor.run {
                 if ginWins     > 0 { self.report(.firstWinGin) }
@@ -240,6 +242,7 @@ final class GameCenterManager {
                 if idiotWins   > 0 { self.report(.firstWinIdiot) }
                 if scopaWins   > 0 { self.report(.firstWinScopa) }
                 if whotWins    > 0 { self.report(.firstWinWhot) }
+                if yanivWins   > 0 { self.report(.firstWinYaniv) }
 
                 self.report(.firstWinEver,     percentComplete: min(total * 100, 100))
                 self.report(.twoWinsTotal,     percentComplete: min(total * 50,  100))

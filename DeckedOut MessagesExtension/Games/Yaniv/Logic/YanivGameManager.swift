@@ -251,7 +251,7 @@ class YanivManager: ObservableObject, GameEngine, GroupChatCapable {
         SoundManager.instance.playGameEnd(didWin: didWin)
         if didWin, let sessionID {
             WinTracker.shared.recordWinOnce(for: "Yaniv", sessionID: sessionID)
-            // GameCenterManager.shared.reportWin(firstWin: .firstWinYaniv) — wired at Y4a once the achievement case exists
+            GameCenterManager.shared.reportWin(firstWin: .firstWinYaniv)
         }
     }
 
