@@ -1089,6 +1089,12 @@
     "%@ of %@" : {
       "comment" : "Voice Control card name, e.g. Queen of Hearts",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ من %2$@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2076,6 +2082,12 @@
     "%@: %@" : {
       "comment" : "Cribbage VoiceOver announcement joining a name and what happened, e.g. 'Opponent: Go' or 'Your Hand: Total: 12'",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2213,6 +2225,12 @@
     "%@. Cards: %lld" : {
       "comment" : "Cribbage VoiceOver label for a face-down hand or the crib. %@ is whose it is (e.g. Opponent, Your Crib), %lld how many cards it holds",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. البطاقات: %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9714,6 +9732,12 @@
     "Can't play this card" : {
       "comment" : "Spades VoiceOver value for a card in hand that isn't allowed on the current trick",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن لعب هذه البطاقة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10376,6 +10400,12 @@
     "Card Game" : {
       "comment" : "Voice Control input label – generic phrase for a card game",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13143,6 +13173,12 @@
     "Confirm" : {
       "comment" : "Spades Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأكيد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17911,6 +17947,12 @@
     "Discard pile" : {
       "comment" : "Voice Control input label\nVoice Control label for drawing a card from the discard pile",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كومة الرمي"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26904,6 +26946,12 @@
     "Game rules" : {
       "comment" : "Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد اللعبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38183,6 +38231,12 @@
     "Left Opponent" : {
       "comment" : "Cribbage seat name for the opponent on the player's left (next to play after them)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخصم الأيسر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42158,6 +42212,12 @@
     "Next" : {
       "comment" : "Cribbage show panel button (shown with VoiceOver) that moves on to the next hand being counted",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التالي"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44404,6 +44464,12 @@
     "Open card game" : {
       "comment" : "Voice Control input label – open the card game from the transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح لعبة الورق"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44809,6 +44875,12 @@
     "Opponent" : {
       "comment" : "Cribbage seat name for the other player in a 1v1 game, used on the score board and in VoiceOver announcements",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخصم"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45202,6 +45274,12 @@
     "Opponents" : {
       "comment" : "Cribbage score board lane for the other partnership (4-player game)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخصوم"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46257,6 +46335,12 @@
     "Partner" : {
       "comment" : "Cribbage seat name for the teammate sitting across the table in a 4-player partnership game",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الشريك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48502,6 +48586,12 @@
     "Play" : {
       "comment" : "Voice Control input label – new game button shorthand",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49437,6 +49527,12 @@
     "Player %lld" : {
       "comment" : "Cribbage seat name shown to a group member watching a game they have no seat in. %lld is the seat number",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اللاعب %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51430,6 +51526,12 @@
     "Right Opponent" : {
       "comment" : "Cribbage seat name for the opponent on the player's right (plays just before them)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخصم الأيمن"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52228,6 +52330,12 @@
     "Rules" : {
       "comment" : "Voice Control input label\nVoice Control label for opening the rules\nVoiceOver accessibility label – opens the rules of the selected game",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "القواعد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -53944,6 +54052,12 @@
     "Score" : {
       "comment" : "Cribbage VoiceOver label for the 121-point score board",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النتيجة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55279,6 +55393,12 @@
     "Selected" : {
       "comment" : "Euchre VoiceOver value for the card picked to discard",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "محددة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56345,6 +56465,12 @@
     "Show game rules" : {
       "comment" : "Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عرض قواعد اللعبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56476,6 +56602,12 @@
     "Show rules" : {
       "comment" : "Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عرض القواعد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56607,6 +56739,12 @@
     "Skip" : {
       "comment" : "Cribbage button that skips the rest of the animations",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تخطي"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56738,6 +56876,12 @@
     "Skips to the end of the animations." : {
       "comment" : "VoiceOver hint for the Cribbage Skip button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ينتقل إلى نهاية الرسوم المتحركة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -61648,6 +61792,12 @@
     "Team %lld" : {
       "comment" : "Cribbage score board lane for a partnership, shown to a watcher. %lld is 1 or 2",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الفريق %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -61916,6 +62066,12 @@
     "the %@" : {
       "comment" : "Voice Control input label for a card in hand prefixed with the article 'the', e.g. 'the Queen of Hearts'\nVoice Control input label for a card prefixed with the article 'the', e.g. 'the Queen of Hearts'",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -63500,6 +63656,12 @@
     "the rules" : {
       "comment" : "Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "القواعد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -65621,6 +65783,12 @@
     "Update the app to keep playing" : {
       "comment" : "Cribbage notice when a game message came from a newer version of the app",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حدّث تطبيقك لمواصلة اللعب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -65890,6 +66058,12 @@
     "Waiting for %@…" : {
       "comment" : "Idiot note in the utility row while another seat is swapping or playing. %@ is that seat's name, e.g. Left Opponent",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في انتظار %@…"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -68667,6 +68841,12 @@
     "You" : {
       "comment" : "Cribbage seat name for the local player, used on the score board and in VoiceOver announcements",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أنت"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -71458,6 +71638,12 @@
     "Your Team" : {
       "comment" : "Cribbage score board lane for the player's partnership (4-player game)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فريقك"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
