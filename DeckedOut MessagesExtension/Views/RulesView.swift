@@ -128,7 +128,8 @@ struct RulesView: View {
         case .idiot:    return "Idiot Rules"
         case .scopa:    return "Scopa Rules"
         case .whot:     return "Whot Rules"
-        case .yaniv, .unknown: return "Rules" //Yaniv's real title/pages arrive at Y7
+        case .yaniv:    return "Yaniv Rules"
+        case .unknown:  return "Rules"
         }
     }
     
@@ -235,7 +236,15 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "The first player to play their last card wins.")
             ]
 
-        case .yaniv, .unknown: //Yaniv's real pages arrive at Y7
+        case .yaniv:
+            return [
+                (.custom("colored.square.stack.3d.up"), "The Deal", "Everyone gets 5 cards from a 54-card deck (a standard deck plus 2 jokers). Aces count 1, face cards count 10, jokers count 0 — keep your hand's total low."),
+                (.system("hand.point.up.left.fill"), "Your Turn", "Discard a single card, a group of matching cards, or a run of consecutive cards in one suit — jokers count as any card you need — then draw one card from the deck or take the first or last card the previous player just discarded."),
+                (.system("suit.spade.fill"), "Calling Yaniv", "Once your hand totals 5 points or less, you may call Yaniv instead of taking a turn. If nobody else has an equal or lower total, you score 0 and everyone else scores their hand. If someone ties or beats you, you score your hand plus a 30-point penalty instead."),
+                (.system("trophy.fill"), "How to Win", "Scores add up across rounds. Landing on exactly 100 or 200 cuts your score in half; going over 200 eliminates you. The last player left wins.")
+            ]
+
+        case .unknown:
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]
