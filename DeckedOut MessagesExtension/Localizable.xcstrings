@@ -553,6 +553,12 @@
     "%@ + Nil" : {
       "comment" : "Spades score board: a team's tricks line when one partner also bid Nil. %@ is the tricks line, e.g. 3/5",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ + صفر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3927,6 +3933,12 @@
     "%lld to %lld" : {
       "comment" : "Spades win screen score line: the winning team's score, then the losing team's",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld مقابل %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4412,6 +4424,12 @@
     "%lld/%lld" : {
       "comment" : "Spades score board: tricks a team has taken so far this hand over its team bid, e.g. 3/5",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4549,6 +4567,12 @@
     "+%lld bags" : {
       "comment" : "Spades hand results: overtricks that each score a point and go into the team's sandbag count. %lld is how many",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld زوائد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7913,6 +7937,12 @@
     "Bags reset, %@" : {
       "comment" : "Spades hand results: ten sandbags were reached, which costs the team points. %@ is the signed penalty, e.g. -100",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تصفير الزوائد، %@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8044,6 +8074,12 @@
     "Bags: %lld" : {
       "comment" : "Spades: how many sandbags a team is carrying",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الزوائد: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8438,6 +8474,12 @@
     "Bid" : {
       "comment" : "Spades button that confirms the selected bid / Spades Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المزايدة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8569,6 +8611,12 @@
     "Bid %lld" : {
       "comment" : "Spades label for what a seat bid this hand. %lld is the number of tricks, 1 to 13",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مزايدة %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8700,6 +8748,12 @@
     "Bid %lld · Took %lld" : {
       "comment" : "Spades hand results: a team's bid and the tricks it took. First %lld is the team bid, second the tricks taken",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مزايدة %1$lld · أخذات %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8837,6 +8891,12 @@
     "Bidding" : {
       "comment" : "Spades rules page title: the phase where each player says how many tricks they will take",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المزايدة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13382,6 +13442,12 @@
     "Confirm bid" : {
       "comment" : "Spades Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأكيد المزايدة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13775,6 +13841,12 @@
     "Confirms your bid." : {
       "comment" : "Spades VoiceOver hint for the confirm bid button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يؤكد مزايدتك."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16338,6 +16410,12 @@
     "Current trick" : {
       "comment" : "Spades VoiceOver label for the cards played to the trick in progress",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأخذة الحالية"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21544,6 +21622,12 @@
     "Each of the 4 players is dealt 13 cards. You and the player across from you are partners." : {
       "comment" : "Spades rules page: the deal and partnerships",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل كل من اللاعبين الأربعة على 13 بطاقة. أنت واللاعب الجالس أمامك شريكان."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21675,6 +21759,12 @@
     "Each player bids how many tricks they'll take, or bids Nil to try for zero. Your team's bid is the sum of you and your partner's numbered bids." : {
       "comment" : "Spades rules page: bidding, including Nil and the team bid",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يزايد كل لاعب بعدد الأخذات التي سيحققها، أو يعلن الصفر في محاولة لعدم أخذ أي أخذة. مزايدة فريقك هي مجموع مزايدتك ومزايدة شريكك."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26714,6 +26804,12 @@
     "Follow the suit that was led if you can. Highest card of that suit wins the trick, unless a spade was played, then the highest spade wins. Spades can't be led until one has been played." : {
       "comment" : "Spades rules page: following suit, trumping with spades, and the rule that spades can't be led first",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتبع نوع البطاقة التي بدأت بها الأخذة إن استطعت. تفوز أعلى بطاقة من ذلك النوع بالأخذة، إلا إذا لُعبت بطاقة بستوني فتفوز أعلى بطاقة بستوني. لا يمكن البدء ببطاقة بستوني قبل أن تُلعب واحدة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32683,6 +32779,12 @@
       "comment" : "Spades template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في البستوني!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36281,6 +36383,12 @@
       "comment" : "Spades join caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى البستوني!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39912,6 +40020,12 @@
       "comment" : "Spades invite transcript caption text",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب البستوني!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40438,6 +40552,12 @@
     "Made %lld, %@" : {
       "comment" : "Spades hand results: a team took at least as many tricks as it bid. First %lld is the team bid, second is the signed points, e.g. +50",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نجاح مزايدة %1$lld، %2$@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40706,6 +40826,12 @@
     "Make your bid for 10 points per trick bid, plus 1 for every extra trick. Miss your bid and lose 10 points per trick bid. Making Nil is worth 100 points; breaking it costs 100. First team to 500 wins!" : {
       "comment" : "Spades rules page: scoring and the winning score",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حقّق مزايدتك لتحصل على 10 نقاط عن كل أخذة أعلنتها، بالإضافة إلى نقطة واحدة عن كل أخذة زائدة. إذا لم تحقق مزايدتك تخسر 10 نقاط عن كل أخذة أعلنتها. يمنحك تحقيق الصفر 100 نقطة، ويكلفك فشله 100 نقطة. أول فريق يصل إلى 500 نقطة يفوز!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42577,6 +42703,12 @@
     "Nil" : {
       "comment" : "Spades: a bid to take no tricks at all",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صفر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42708,6 +42840,12 @@
     "Nil broken, %@" : {
       "comment" : "Spades hand results: a player who bid Nil took a trick. %@ is the signed penalty, e.g. -100",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فشل الصفر، %@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42839,6 +42977,12 @@
     "Nil made, %@" : {
       "comment" : "Spades hand results: a player who bid Nil took no tricks. %@ is the signed bonus, e.g. +100",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نجاح الصفر، %@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43232,6 +43376,12 @@
     "No cards played" : {
       "comment" : "Spades VoiceOver value for an empty trick",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد بطاقات ملعوبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56551,6 +56701,12 @@
     "Set, %@" : {
       "comment" : "Spades hand results: a team took fewer tricks than it bid. %@ is the signed points lost, e.g. -60",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فشل المزايدة، %@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -58320,6 +58476,12 @@
     "Spades card game" : {
       "comment" : "Voice Control input label – Spades game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق البستوني"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -58451,6 +58613,12 @@
     "Spades game" : {
       "comment" : "Voice Control input label – Spades game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة البستوني"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -58582,6 +58750,12 @@
     "Spades Game Invite" : {
       "comment" : "Voice Control input label – Spades game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة البستوني"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -58713,6 +58887,12 @@
     "Spades Invite" : {
       "comment" : "Voice Control input label – Spades game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة البستوني"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -58844,6 +59024,12 @@
     "Spades Rules" : {
       "comment" : "Rules screen title for Spades",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد البستوني"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -62331,6 +62517,12 @@
     "Team %lld %lld · Team %lld %lld" : {
       "comment" : "Spades transcript score line for a watcher. The first %lld is a team number, then its score, then the other team's number and score",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فريق %1$lld %2$lld · فريق %3$lld %4$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70875,6 +71067,12 @@
       "comment" : "Spades template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد فزت في البستوني!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -72225,6 +72423,12 @@
     "Your Team %lld · Opponents %lld" : {
       "comment" : "Spades transcript score line. The first %lld is the viewer's team score, the second is the opponents' score",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فريقك %1$lld · الخصوم %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -73559,6 +73763,12 @@
       "comment" : "Spades template message caption",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في البستوني!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
