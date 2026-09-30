@@ -958,6 +958,12 @@
     "%@ discarded to the crib." : {
       "comment" : "Cribbage VoiceOver announcement: another player put cards in the crib. %@ is their seat name, e.g. Opponent",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ رمى بطاقات إلى الكريب."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1369,6 +1375,12 @@
     "%@ played %@. Count %lld." : {
       "comment" : "Cribbage VoiceOver announcement. The first %@ is the seat name, the second the card, %lld the running count after it",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ لعب %2$@. العدّ %3$lld."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4942,6 +4954,12 @@
     "3 of a kind for 6" : {
       "comment" : "Cribbage callout: three cards of the same rank in a row during the play, worth 6 points",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ثلاثية مقابل 6"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5073,6 +5091,12 @@
     "4 of a kind for 12" : {
       "comment" : "Cribbage callout: four cards of the same rank in a row during the play, worth 12 points",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رباعية مقابل 12"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5204,6 +5228,12 @@
     "15 for 2" : {
       "comment" : "Cribbage callout: the running count reached exactly 15, worth 2 points",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 مقابل 2"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5335,6 +5365,12 @@
     "31 for 2" : {
       "comment" : "Cribbage callout: the running count reached exactly 31, worth 2 points",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "31 مقابل 2"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9869,6 +9905,12 @@
     "Can't play, the count would go over 31" : {
       "comment" : "Cribbage VoiceOver value for a card in hand that can't be played on the current count",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن اللعب، سيتجاوز العدّ 31"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13864,6 +13906,12 @@
     "Count %lld." : {
       "comment" : "Cribbage VoiceOver label for the empty pegging pile. %lld is the running count",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العدّ %lld."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13995,6 +14043,12 @@
     "Count %lld. Last card: %@." : {
       "comment" : "Cribbage VoiceOver label for the pegging pile. %lld is the running count, %@ the most recent card",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العدّ %1$lld. آخر بطاقة: %2$@."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18448,6 +18502,12 @@
     "Discarded to the crib" : {
       "comment" : "Cribbage message summary after throwing cards into the crib (the dealer's bonus hand)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رمي البطاقات إلى الكريب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25980,6 +26040,12 @@
     "Fifteens: %lld" : {
       "comment" : "Cribbage show breakdown: points from combinations of cards adding up to 15",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخمسة عشرات: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26380,6 +26446,12 @@
     "Flush: %lld" : {
       "comment" : "Cribbage show breakdown: points from a flush (cards of one suit)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الفلاش: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28764,6 +28836,12 @@
     "Go" : {
       "comment" : "Cribbage callout: this player can't play without the count passing 31 (the traditional call is 'Go')",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرور"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29026,6 +29104,12 @@
     "Go for 1" : {
       "comment" : "Cribbage callout: nobody else could play, so the last player to lay a card scores 1 point",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرور مقابل 1"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31004,6 +31088,12 @@
     "His heels for 2" : {
       "comment" : "Cribbage callout: the starter card is a Jack, so the dealer scores 2 points (traditionally called 'his heels')",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ولد البادئة مقابل 2"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37940,6 +38030,12 @@
     "Last card for 1" : {
       "comment" : "Cribbage callout: 1 point for laying the final card of the play",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آخر بطاقة مقابل 1"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42207,6 +42303,12 @@
     "New hand: %@" : {
       "comment" : "Cribbage VoiceOver announcement when a new hand is dealt. %@ names whose crib it is, e.g. Your Crib",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يد جديدة: %@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43528,6 +43630,12 @@
     "Nobs: %lld" : {
       "comment" : "Cribbage show breakdown: 1 point for holding the Jack of the starter card's suit (traditionally called 'nobs')",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الولد المطابق: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46217,6 +46325,12 @@
     "Pair for 2" : {
       "comment" : "Cribbage callout: the card pairs the one before it, worth 2 points",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "زوج مقابل 2"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46348,6 +46462,12 @@
     "Pairs: %lld" : {
       "comment" : "Cribbage show breakdown: points from pairs of the same rank",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأزواج: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49546,6 +49666,12 @@
     "Played %@ of %@" : {
       "comment" : "Cribbage message summary after laying a card during the play. The first %@ is the rank, the second the suit, e.g. Played Queen of Hearts",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعب %1$@ من %2$@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50094,6 +50220,12 @@
     "Plays the raised card." : {
       "comment" : "Cribbage VoiceOver hint on the pegging pile when a card is raised to be played",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يلعب البطاقة المرفوعة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50894,6 +51026,12 @@
     "Puts the selected cards in the crib." : {
       "comment" : "VoiceOver hint for the Cribbage Crib button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يضع البطاقات المحددة في الكريب."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52653,6 +52791,12 @@
     "Run of %lld for %lld" : {
       "comment" : "Cribbage callout: the last cards played form a sequence (a run). The first %lld is how many cards, the second the points (the same number)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتابع من %1$lld مقابل %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52790,6 +52934,12 @@
     "Runs: %lld" : {
       "comment" : "Cribbage show breakdown: points from runs (sequences of consecutive ranks)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التتابعات: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54506,6 +54656,12 @@
     "Scored %lld in the show" : {
       "comment" : "Cribbage message summary after a hand is counted. %lld is the points the sender's hand (and crib, if they dealt) scored in the show",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل %lld في كشف الأوراق"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -59894,6 +60050,12 @@
     "Starter: %@." : {
       "comment" : "Cribbage VoiceOver: the starter card (cut from the deck, it counts with every hand). %@ is the card, e.g. Queen of Hearts",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البادئة: %@."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64850,6 +65012,12 @@
     "Total: %lld" : {
       "comment" : "Cribbage show panel: total points for the hand or crib being counted",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإجمالي: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69367,6 +69535,12 @@
     "You discarded to the crib." : {
       "comment" : "Cribbage VoiceOver announcement: the player put cards in the crib",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد رميت البطاقات إلى الكريب."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69629,6 +69803,12 @@
     "You played %@. Count %lld." : {
       "comment" : "Cribbage VoiceOver announcement. %@ is the card, %lld the running count after it",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد لعبت %1$@. العدّ %2$lld."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
