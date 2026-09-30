@@ -19,10 +19,16 @@ extension YanivManager {
     /// players the two seats that aren't an immediate neighbor have no directional name, so they fall back to
     /// `Player %lld` even though they're seated (not just watching).
     func seatName(_ seat: Int) -> String {
-        guard mySeat != nil else {
+        Self.seatName(seat, playerCount: playerCount, viewerSeat: mySeat)
+    }
+
+    /// `viewerSeat` is nil for a group member watching without a seat. Static so a transcript bubble (which has no
+    /// `YanivManager` instance bound to its own `YanivV2GameState`) can share the exact same naming, like Scopa's/Whot's.
+    static func seatName(_ seat: Int, playerCount: Int, viewerSeat: Int?) -> String {
+        guard let viewerSeat else {
             return String(localized: "Player \(seat + 1)", comment: "Yaniv seat name shown to a group member watching a game they have no seat in. %lld is the seat number")
         }
-        let relative = relativeSeat(of: seat)
+        let relative = (seat - viewerSeat + playerCount) % playerCount
         if relative == 0 { return String(localized: "You", comment: "Yaniv seat name for the local player") }
         switch playerCount {
         case 2:
