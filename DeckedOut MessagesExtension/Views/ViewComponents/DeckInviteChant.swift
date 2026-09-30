@@ -96,7 +96,7 @@ enum DeckInviteChant {
         var idiot   = ["IDIOT"]         // 5 wide fits the 5-wide leads; 4,4 leads and the non-Latin locales below override it
         var scopa   = ["SCOPA"]         // 5 wide fits the 5-wide leads; 4,4 leads and the non-Latin locales below override it (SC8 sizes each)
         var whot    = [" WHOT"]         // 4-letter name centred in a 5-wide fan; 4,4 leads below take the bare 4-wide form, non-Latin locales sized below (ru/ja/ko/zh)
-        var yaniv   = ["YANIV"]         // 5 wide, matches the common Latin lead width; non-Latin locales sized in Y8
+        var yaniv   = ["YANIV"]         // 5 wide, matches the common Latin lead width; non-Latin locales sized below (ru/ja/ko/zh)
     }
 
     private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"], spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"], euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"], whot: ["WHOT"], yaniv: ["YANIV"])
@@ -136,17 +136,17 @@ enum DeckInviteChant {
         "ru": ChantForm(lead: ["ДАВАЙ", "ИГРАЙ"],
                         golf: ["ГОЛЬФ"], gin: ["ДЖИН"], crazy8s: ["ВОСЬ", "МЁРКИ"], // "Восьмёрки" split 4,5
                         cribbage: [" КРИБ", " БИДЖ"],                              // "Криббидж" split 4,4, centred in the 5-wide fan
-                        spades: [" ПИКИ"], hearts: ["ЧЕРВЫ"], idiot: ["ИДИОТ"], scopa: ["СКОПА"], whot: [" ВОТ "]),  // "Скопа" transliterated, 5 wide; "Вот" (phonetic, W→V as in "Ватт") centred in the 5-wide fan
+                        spades: [" ПИКИ"], hearts: ["ЧЕРВЫ"], idiot: ["ИДИОТ"], scopa: ["СКОПА"], whot: [" ВОТ "], yaniv: [" ЯНИВ"]),  // "Скопа" transliterated, 5 wide; "Вот" (phonetic, W→V as in "Ватт") centred in the 5-wide fan; "Янив" transliterated, 4 wide, centred with a leading space
         "ja": ChantForm(lead: ["みんなで", "あそぼう"],
                         golf: ["ゴルフ"], gin: ["ジンラミー"], crazy8s: ["クレイジー", " エイト"], // " エイト" centres in the 5-wide fan
-                        cribbage: ["クリベッジ"], spades: ["スペード"], hearts: ["ハート"], euchre: ["ユーカー"], idiot: ["イディ", "オット"], scopa: ["スコーパ"], whot: ["ウォット"]),  // "イディオット" split 3,3; "スコーパ" transliterated, 4 wide; "ウォット" transliterated, 4 wide
+                        cribbage: ["クリベッジ"], spades: ["スペード"], hearts: ["ハート"], euchre: ["ユーカー"], idiot: ["イディ", "オット"], scopa: ["スコーパ"], whot: ["ウォット"], yaniv: ["ヤニヴ"]),  // "イディオット" split 3,3; "スコーパ" transliterated, 4 wide; "ウォット" transliterated, 4 wide; "ヤニヴ" transliterated, 3 wide (within 1 of the 4-wide lead)
         "ko": ChantForm(lead: ["같이", "즐겨요"],
                         golf: ["골프"], gin: ["진러미"], crazy8s: ["크레", "이지8"],  // "크레이지 8" split to hold the fan at 3
                         cribbage: ["크리", "비지"],                                  // "크리비지" split 2,2
-                        spades: ["스페", "이드"], hearts: ["하트"], euchre: ["유커"], idiot: ["이디엇"], scopa: ["스코파"], whot: ["워트"]),  // "스페이드" split 2,2; "이디엇"/"스코파" fit the 2,3 lead; "워트" transliterated, 2 wide
+                        spades: ["스페", "이드"], hearts: ["하트"], euchre: ["유커"], idiot: ["이디엇"], scopa: ["스코파"], whot: ["워트"], yaniv: ["야니브"]),  // "스페이드" split 2,2; "이디엇"/"스코파" fit the 2,3 lead; "워트" transliterated, 2 wide; "야니브" transliterated, 3 wide
         "zh-Hant": ChantForm(lead: ["讓我們", "一起玩"],
-                             golf: ["高爾夫"], gin: ["金拉米"], crazy8s: ["瘋狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 紅心"], euchre: ["尤克牌"], idiot: [" 傻瓜"], scopa: ["斯科帕"], whot: [" 沃特"]),  // "斯科帕" transliterated, 3 wide; "沃特" transliterated, centred in the 3-wide fan
+                             golf: ["高爾夫"], gin: ["金拉米"], crazy8s: ["瘋狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 紅心"], euchre: ["尤克牌"], idiot: [" 傻瓜"], scopa: ["斯科帕"], whot: [" 沃特"], yaniv: ["亞尼夫"]),  // "斯科帕" transliterated, 3 wide; "沃特" transliterated, centred in the 3-wide fan; "亞尼夫" transliterated, 3 wide
         "zh-Hans": ChantForm(lead: ["让我们", "一起玩"],
-                             golf: ["高尔夫"], gin: ["金拉米"], crazy8s: ["疯狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 红桃"], euchre: ["尤克牌"], idiot: [" 傻瓜"], scopa: ["斯科帕"], whot: [" 沃特"]),
+                             golf: ["高尔夫"], gin: ["金拉米"], crazy8s: ["疯狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 红桃"], euchre: ["尤克牌"], idiot: [" 傻瓜"], scopa: ["斯科帕"], whot: [" 沃特"], yaniv: ["亚尼夫"]),  // "亚尼夫" transliterated, 3 wide
     ]
 }
