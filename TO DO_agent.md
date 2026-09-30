@@ -559,6 +559,35 @@ Notes:
     - `DeckedOut MessagesExtension/Themes/StoreManager.swift`'s stray uncommitted `consumableHandler` WIP (noted since Idiot I5b, through every game since) and the uncommitted `Assets.xcassets/CardBacks/` PNG resaves (noted since Whot W2) are still present and still left untouched/uncommitted this run.
 - [ ] W9: Simulator play-through verification (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
 
+## Yaniv?
+Notes:
+- Spec: `docs/yaniv/SPEC.md` (v1). Human vs human only, no AI. **2-5 players**, everyone for themselves, multi-round draw/discard game with a running score and mid-game elimination — the first game here with that shape; closest sibling is Scopa (round-based, V2-only) for the app plumbing, but nothing else has elimination. **V2-only, no V1 payload**, even for a 1v1 chat.
+- Card model reuses the shared `Card`/`Suit`/`Rank` for all 52 non-joker cards plus a small new `YanivCard` wrapper (`Games/Yaniv/Logic/YanivCardDef.swift`) adding the 2 jokers. No new card-face art needed anywhere — even the jokers already have themed imagesets (`jokerRed`/`jokerBlack` + America/Enchanted variants) sitting unused in the asset catalog since some earlier theme work; every other theme falls back to the base joker art automatically via the existing `CurrentTheme` fallback logic. This is the first game needing zero placeholder card art.
+- The trickiest engine piece: discard combos (single card, same-rank set, same-suit run) with jokers as wildcards, precisely defined in SPEC §0/§2.5's invariants — read that section closely before starting Y2, especially the run's "span fits in 0...12" boundary condition and the "at least one non-joker anchor" rule.
+- The Asaf scoring rule (SPEC §0) deliberately follows Pagat's more literal wording (nobody but the caller gets a special 0) over the more commonly repeated paraphrase; flagged in SPEC's closing Notes as the first thing to revisit if real play feels wrong.
+- Message volume is a real open question (SPEC §3.3) — measure with Y2's fuzz harness; flag a shorter elimination target (200 is the hardcoded default) as a HUMAN tuning decision if it comes back very large, same pattern as Hearts'/Scopa's/Euchre's length dials.
+- Y-tasks follow the project rules' new-game recipe, adapted per SPEC:
+- [x] Y1: Researched Yaniv's rules (Pagat + Wikipedia), decided v1 scope, and wrote `docs/yaniv/SPEC.md`
+  - Notes:
+    - Confirmed via a second, more targeted Pagat fetch that the Asaf scoring text literally says "the other players score whatever they had in their hands as points" — i.e. every non-caller scores their own hand total in both the success and Asaf cases, only the caller's own score differs (0 vs. hand+30). This is a real point of variance between sources online (many paraphrases claim the Asaf "winner" scores 0); SPEC §0 documents the choice and cites the exact quote.
+    - Also confirmed from Pagat: the next round's starter is "the player with the lowest total," ties broken clockwise from the caller's left — this doubles as the only "dealer" rotation the engine needs (SPEC §2.3 deliberately has no independent dealer field).
+    - Verified the existing asset catalog already has joker art (`Assets.xcassets/jokerCards/`) wired into the America/Enchanted themes' partial front-theming (`DeckTheme.swift`'s `fronts` comment literally says "only the jokers & ace of spades is themed" for America) but unused by any game logic yet — confirmed `CurrentTheme.themedFrontName(for:)` falls back to the un-themed base name when a theme has no joker variant, so no HUMAN art task is needed for jokers at all, unlike every other placeholder-art task in this file.
+    - Confirmed the shared `Card`/`Suit`/`Rank` model (`Utility/CardDef.swift`) has no joker representation and no other game's logic references "Joker" (`Localizable.xcstrings`/`MainMenuView.swift`'s existing `Joker` string is for the unrelated "Joker win screen" QOL idea, not a card) — Yaniv is the first to actually need one.
+- [ ] Y2: Pure engine `YanivCardDef.swift` + `YanivEngine.swift` (`Games/Yaniv/Logic/`) per SPEC §2, verified by a standalone harness under `docs/yaniv/tools/engine-harness/` (model: `docs/scopa/tools/engine-harness/`) — named scenarios and invariants per SPEC §2.5, fuzz ≥2000 games per player count 2-5 (biased toward low-value discards so Yaniv calls and eliminations actually occur), determinism, JSON round trip, replay equality
+- [ ] Y3: V2 payload (`YanivV2GameState`, `YanivGameState.swift`) and `YanivManager` (`YanivGameManager.swift`) per SPEC §3, payload-size measured (2-5 seats), plus the `GameType.yaniv` sites that compile without new views
+- [ ] Y4: App integration per SPEC §4 — compiling placeholder views with final init signatures
+  - [ ] Y4a: Non-menu sites — `presentGameView` branch, `YanivRootView`/`YanivGameView` placeholders (`Games/Yaniv/UI/`), `WinTracker.totalWins`, `GameCenterManager.Achievement.firstWinYaniv` + sync + `reportWin`, `DeckInviteChantGame.yaniv`, placeholder `YanivDefault` transcript image
+  - [ ] Y4b: Menu sites in `MainMenuView` (`availableGames`, submenu case, pulse/send-reminder gates)
+- [ ] Y5: Game UI (`Games/Yaniv/UI/`) per SPEC §5 — split into ordered subtasks:
+  - [ ] Y5a: Static table — `YanivGameView` layout, `YanivOpponentsView` (score + eliminated badge), `YanivDiscardView` (fanned `lastPlay`, not just a top card), `YanivPlayerHandView` (multi-select), `YanivText`, `YanivViewComponents`, rules/skip buttons, waiting/update/win overlays, a minimal step driver
+  - [ ] Y5b: Combo selection + draw-source flow — `YanivModeBarView`, hand multi-select wired to `toggleSelection`, the Stock/Take-first/Take-last picker, the Yaniv! call button
+  - [ ] Y5c: Step animations per SPEC §5's duration table (`.roundBegan`, `.discarded`, `.drew` from stock and from pickup, `.stockReshuffled`)
+  - [ ] Y5d: Round-results panel (`YanivResultsOverlay`) per SPEC §5 and the final win screen (including the no-winner edge case's neutral line)
+- [ ] Y6: Transcripts + invite chant (`Games/Yaniv/TranscriptViews/`) per SPEC §6
+- [ ] Y7: Menu card/submenu + rules pages per SPEC §7 — placeholder `yanivArt`/`yanivTitleText`/`YanivDefault` assets (no card-face art needed, see SPEC §7.3/Y1 notes)
+- [ ] Y8: Localization across 21 languages per SPEC §8, using `docs/cribbage/tools/l10n/` — split into ordered subtasks (translate a batch, merge with `merge_strings.py`, rebuild): captions/Voice-Control labels, game-term keys (including deciding "Asaf" vs "Assaf" spelling and whether the call words stay loanwords per language), rules-page keys
+- [ ] Y9: Simulator play-through verification per SPEC §9 (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.

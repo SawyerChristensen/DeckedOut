@@ -30,7 +30,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [~] Vändtia — 🤖 agent · 👤 human
 - [~] Scopa? — 🤖 agent · 👤 human
 - [~] Whot? — 🤖 agent · 👤 human
-- [ ] Yaniv?
+- [~] Yaniv? — 🤖 agent
 
 ## 🌍 Localization
 - [ ] Dialects of existing languages (if neccesary)
