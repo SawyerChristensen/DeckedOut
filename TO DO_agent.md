@@ -667,6 +667,14 @@ Notes:
       - The stray uncommitted `StoreManager.swift` `consumableHandler` WIP and the uncommitted `Assets.xcassets/CardBacks/` PNG resaves (noted since Idiot I5b / Whot W2) are still present; left untouched and uncommitted again this run — unrelated to Yaniv.
 - [ ] Y9: Simulator play-through verification per SPEC §9 (needs 👤: Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage's T4b-e/T5/T8)
 
+## Dialects of existing languages
+Notes:
+- Researched whether any language already in `LANGS` (`docs/cribbage/tools/l10n/merge_strings.py`: da, de, de-CH, es, fi, fr, hi, it, ja, ko, nb, nl, pl, pt-BR, pt-PT, ru, sv, tr, vi, zh-Hans, zh-Hant) needs a further dialect split, given the ROADMAP line's own "(if necessary)" hedge.
+- Measured the three dialect splits already in the catalog (`DeckedOut MessagesExtension/Localizable.xcstrings`, 556 keys) to find the bar for "necessary": de vs de-CH differ in only 18/551 shared keys, every one a pure ß→ss spelling swap (Swiss German drops ß) — a scripted transform, not independent translation. pt-BR vs pt-PT differ in 125/545 keys, mostly the tu/você formality register plus a handful of vocabulary swaps (rodada/ronda, jogar/joga-se, etc.) — still rule-based, not a from-scratch retranslation. zh-Hans/zh-Hant is a full script conversion (simplified vs traditional characters), the one case that's necessarily a distinct dataset.
+- Checked whether `es` (Spain-flavored Spanish by default in most projects) actually carries Spain-only grammar a Latin American split (`es-419`) would need to fix: only 1 of ~551 keys uses `vosotros`-register grammar (the rest already use the `tú` singular shared by Spain and Latin America), and none of the classic Spain-vs-LatAm vocabulary pairs (ordenador/computadora, coger/agarrar, móvil/celular) appear anywhere in this card-game vocabulary. `es` already reads as neutral to both regions.
+- No equivalent measurement exists for `fr` vs a hypothetical `fr-CA` (Québécois), but Francophone Canada is a much smaller slice of the App Store/iMessage market than the France+rest-of-Francophonie `fr` already covers, and the well-known fr-FR/fr-CA vocabulary splits (fin de semaine/weekend, courriel/email, etc.) don't appear in this catalog either.
+- [-] Evaluate whether an existing language needs a dialect split, and add it if the evidence supports one (dropped: measured against the precedent set by the existing de/de-CH and pt-BR/pt-PT splits, es and fr show negligible dialect-specific divergence in this catalog's actual vocabulary — not enough to justify the added App Store locale + l10n-tooling overhead right now. No code changed. Revisit if the owner hears real complaints from a specific region, or wants a specific dialect added regardless.)
+
 ## Verify shared IAP entitlements
 Notes:
 - Human verification only.

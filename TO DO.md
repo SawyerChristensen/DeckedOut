@@ -33,7 +33,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [~] Yaniv? — 🤖 agent · 👤 human
 
 ## 🌍 Localization
-- [ ] Dialects of existing languages (if neccesary)
+- [x] Dialects of existing languages (if neccesary)
 - [x] Polish
 - [x] Finnish
 - [ ] Arabic (RTL) (requires verifying the UI still functions correctly)
