@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// Orchestrator: layout, frame registry, the step driver. Y5a's driver only commits each step after its SPEC §5.3
-/// dwell (no flying cards yet — Y5c adds those); the utility row's mode bar and hand/discard tap wiring are Y5b.
+/// Orchestrator: layout, frame registry, the step driver. The driver only commits each step after its SPEC §5.3
+/// dwell (no flying cards yet — Y5c adds those).
 struct YanivGameView: View {
     @EnvironmentObject var game: YanivManager
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
@@ -131,7 +131,7 @@ struct YanivGameView: View {
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            Spacer(minLength: 0) //YanivModeBarView goes here (Y5b)
+            YanivModeBarView()
             if game.phase == .animationPhase {
                 skipButton
                     .transition(.opacity)
@@ -154,7 +154,7 @@ struct YanivGameView: View {
                     hiddenCardIDs: hiddenPlayerCardIDs,
                     selectedCardIDs: Set(game.selectedCardIDs),
                     onAnchor: { cardID, anchor in anchors[.handCard(cardID)] = anchor },
-                    onTap: { _ in } //wired to game.toggleSelection in Y5b
+                    onTap: game.toggleSelection
                 )
             } else { //a watcher sits "in" seat 0, whose cards stay face down
                 YanivFaceDownFan(

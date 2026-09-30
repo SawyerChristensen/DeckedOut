@@ -7,9 +7,9 @@
 
 import SwiftUI
 
-/// The viewer's hand fan, always sorted (SPEC §5). A tap toggles a card's membership in the combo being built;
-/// raised cards make up the current selection (wired to `toggleSelection` in Y5b). A card that would break the
-/// selection's combo validity if added is dimmed but still tappable, so it answers with error feedback.
+/// The viewer's hand fan, always sorted (SPEC §5). A tap toggles a card's membership in the combo being built via
+/// `toggleSelection`; raised cards make up the current selection. A card that would break the selection's combo
+/// validity if added is dimmed but still tappable, so it answers with error feedback.
 struct YanivPlayerHandView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
