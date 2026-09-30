@@ -545,6 +545,9 @@ class MessagesViewController: MSMessagesAppViewController {
                 Text("Error loading match data.")  // Fallback UI in case the data is corrupted or decoding fails (should never trigger)
                     .padding()
             }
+        case .yaniv: //placeholder until Y6 wires the real transcript views
+            Text("Error loading match data.")
+                .padding()
         case .unknown:
             Text("New game! \nUpdate your app to play!")
                 .font(.system(.headline, design: .serif, weight: .semibold))
@@ -715,6 +718,10 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = WhotManager.shared
             templateLayout.image = UIImage(named: "WhotDefault")
             templateLayout.caption = NSLocalizedString("Let's Play Whot!", comment: "Whot invite caption/summary")
+        case .yaniv: //always a 2-5 seat lobby, so no 1v1 gate
+            self.activeGameEngine = YanivManager.shared
+            templateLayout.image = UIImage(named: "YanivDefault")
+            templateLayout.caption = NSLocalizedString("Let's Play Yaniv!", comment: "Yaniv invite caption/summary")
         case .unknown:
             fatalError("Cannot create a game with an unknown type")
         }
@@ -846,6 +853,12 @@ class MessagesViewController: MSMessagesAppViewController {
                 } else {
                     templateLayout.caption = NSLocalizedString("You won in Whot!", comment: "Whot template win caption/summary")
                 }
+            case .yaniv:
+                if activeGameEngine?.playerHasWon == true {
+                    templateLayout.caption = NSLocalizedString("I won in Yaniv!", comment: "Yaniv template win caption/summary")
+                } else {
+                    templateLayout.caption = NSLocalizedString("You won in Yaniv!", comment: "Yaniv template win caption/summary")
+                }
             case .unknown:
                 templateLayout.caption = NSLocalizedString("I won!", comment: "Default template win caption/summary")
             }
@@ -886,6 +899,9 @@ class MessagesViewController: MSMessagesAppViewController {
             case .whot:
                 templateLayout.image = UIImage(named: "WhotDefault")
                 templateLayout.caption = NSLocalizedString("Your turn in Whot!", comment: "Whot template message caption")
+            case .yaniv:
+                templateLayout.image = UIImage(named: "YanivDefault")
+                templateLayout.caption = NSLocalizedString("Your turn in Yaniv!", comment: "Yaniv template message caption")
             case .unknown:
                 templateLayout.caption = NSLocalizedString("Your turn!", comment: "Default template message caption (never gets shown)")
             }
@@ -966,6 +982,9 @@ class MessagesViewController: MSMessagesAppViewController {
         case .whot:
             templateLayout.image = UIImage(named: "WhotDefault")
             templateLayout.caption = NSLocalizedString("Joined Whot!", comment: "Whot join caption/summary")
+        case .yaniv:
+            templateLayout.image = UIImage(named: "YanivDefault")
+            templateLayout.caption = NSLocalizedString("Joined Yaniv!", comment: "Yaniv join caption/summary")
         default:
             templateLayout.image = UIImage(named: "CardGamesDefault")
             templateLayout.caption = NSLocalizedString("Joined the game!", comment: "Default join caption/summary (Placeholder, should never show)")
@@ -1063,6 +1082,8 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = ScopaManager.shared
         case .whot:
             self.activeGameEngine = WhotManager.shared
+        case .yaniv:
+            self.activeGameEngine = YanivManager.shared
         case .unknown:
             print("Received unsupported or unknown game type")
             return
@@ -1109,6 +1130,7 @@ enum GameType: String, Codable {
     case idiot
     case scopa
     case whot
+    case yaniv
     case unknown
 }
 

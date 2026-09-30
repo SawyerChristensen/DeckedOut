@@ -128,7 +128,7 @@ struct RulesView: View {
         case .idiot:    return "Idiot Rules"
         case .scopa:    return "Scopa Rules"
         case .whot:     return "Whot Rules"
-        case .unknown:  return "Rules"
+        case .yaniv, .unknown: return "Rules" //Yaniv's real title/pages arrive at Y7
         }
     }
     
@@ -235,7 +235,7 @@ struct RulesView: View {
                 (.system("crown.fill"), "How to Win", "The first player to play their last card wins.")
             ]
 
-        case .unknown:
+        case .yaniv, .unknown: //Yaniv's real pages arrive at Y7
             return [
                 (.system("questionmark"), "Unknown Game", "No rules available for this game.")
             ]
