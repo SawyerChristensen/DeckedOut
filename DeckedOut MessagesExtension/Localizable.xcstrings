@@ -1792,6 +1792,12 @@
     "%@ shot the moon!" : {
       "comment" : "Hearts hand results headline: one seat captured every penalty point. %@ is the seat name, e.g. You or Left Opponent",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أطلق %@ القمر!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3540,6 +3546,12 @@
     "%lld of 3 selected" : {
       "comment" : "Hearts VoiceOver value for the pass button. First %lld is how many cards are raised for the pass, the number 3 is how many are needed",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld من 3 محددة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3802,6 +3814,12 @@
     "%lld points" : {
       "comment" : "Hearts hand results: the penalty points a seat captured in the hand, before any moon adjustment. %lld is how many / Hearts win screen score line when the player won: their final total",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld نقطة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13710,6 +13728,12 @@
     "Confirm pass" : {
       "comment" : "Hearts Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأكيد التمرير"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21491,6 +21515,12 @@
     "Each of the 4 players is dealt 13 cards. Everyone plays for themselves — the goal is to take as few points as possible." : {
       "comment" : "Hearts rules page: the deal and the goal (no partnerships)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل كل من اللاعبين الأربعة على 13 بطاقة. يلعب كل لاعب لنفسه — والهدف هو جمع أقل عدد ممكن من النقاط."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24677,6 +24707,12 @@
     "Every heart is 1 point and the Queen of Spades is 13. Take all of them and you 'shoot the moon': you score 0 and everyone else gets 26. When someone reaches 100, the lowest score wins!" : {
       "comment" : "Hearts rules page: point values, shooting the moon, and the lowest-score-wins ending",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كل بطاقة كبة تساوي نقطة واحدة، وملكة البستوني تساوي 13 نقطة. إذا أخذتها جميعًا فقد 'أطلقت القمر': تسجّل 0 ويحصل كل الآخرين على 26 نقطة. وعندما يصل أحدهم إلى 100 نقطة، يفوز صاحب أقل نتيجة!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24808,6 +24844,12 @@
     "Everyone else +26" : {
       "comment" : "Hearts hand results: the penalty every seat except the moon shooter receives",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جميع الآخرين +26"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30529,6 +30571,12 @@
     "Hearts card game" : {
       "comment" : "Voice Control input label – Hearts game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق الكبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30660,6 +30708,12 @@
     "Hearts game" : {
       "comment" : "Voice Control input label – Hearts game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة الكبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30791,6 +30845,12 @@
     "Hearts Game Invite" : {
       "comment" : "Voice Control input label – Hearts game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة الكبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30922,6 +30982,12 @@
     "Hearts Invite" : {
       "comment" : "Voice Control input label – Hearts game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة الكبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31053,6 +31119,12 @@
     "Hearts Rules" : {
       "comment" : "Rules screen title for Hearts",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد الكبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32383,6 +32455,12 @@
       "comment" : "Hearts template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في الكبة!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35987,6 +36065,12 @@
       "comment" : "Hearts join caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى الكبة!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39624,6 +39708,12 @@
       "comment" : "Hearts invite caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب الكبة!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40421,6 +40511,12 @@
     "Low %lld" : {
       "comment" : "Hearts transcript score line for a watcher. The %lld is the lowest score at the table",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأدنى %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47160,6 +47256,12 @@
     "Pass" : {
       "comment" : "Hearts button that confirms the 3 cards picked to pass / Hearts Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تمرير"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47291,6 +47393,12 @@
     "Pass 3 cards across" : {
       "comment" : "Hearts prompt: choose 3 cards to pass to the player across the table",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرر 3 بطاقات للمقابل"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47422,6 +47530,12 @@
     "Pass 3 cards left" : {
       "comment" : "Hearts prompt: choose 3 cards to pass to the player on your left",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرر 3 بطاقات لليسار"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47553,6 +47667,12 @@
     "Pass 3 cards right" : {
       "comment" : "Hearts prompt: choose 3 cards to pass to the player on your right",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرر 3 بطاقات لليمين"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47684,6 +47804,12 @@
     "Passes the selected cards." : {
       "comment" : "Hearts VoiceOver hint for the confirm pass button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمرر البطاقات المحددة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47815,6 +47941,12 @@
     "Passing" : {
       "comment" : "Hearts rules page title: the phase where each player hands 3 cards to another player before play",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التمرير"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48089,6 +48221,12 @@
     "Pick 3 cards to pass to another player. You pass left, then right, then across, and then hold and keep your hand." : {
       "comment" : "Hearts rules page: the 4-hand passing cycle (left, right, across, hold)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر 3 بطاقات لتمريرها إلى لاعب آخر. مرر لليسار، ثم لليمين، ثم للمقابل، ثم احتفظ بيدك دون تمرير."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50638,6 +50776,12 @@
     "Points this hand: %lld" : {
       "comment" : "Hearts VoiceOver: how many penalty points a seat has captured so far in the hand being played",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقاط هذه اليد: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51719,6 +51863,12 @@
     "Received in the pass" : {
       "comment" : "Hearts VoiceOver value for a card in hand that came from another player in the pass",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مستلمة في التمرير"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56296,6 +56446,12 @@
     "Selected to pass" : {
       "comment" : "Hearts VoiceOver value for a card in hand that is raised to be passed to another player",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "محددة للتمرير"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -63071,6 +63227,12 @@
     "The 2 of clubs leads. Follow the suit led if you can; the highest card of that suit wins the trick. Hearts can't be led until one has been played." : {
       "comment" : "Hearts rules page: the 2 of clubs leads, following suit, and hearts can't be led until broken",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبدأ الجولة الأولى ببطاقة 2 من السبيتي. اتبع نوع البطاقة التي بدأت بها الأخذة إن استطعت؛ تفوز أعلى بطاقة من ذلك النوع بالأخذة. لا يمكن البدء ببطاقة كبة قبل أن تُلعب واحدة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67081,6 +67243,12 @@
     "Waiting to pass…" : {
       "comment" : "Hearts status shown while the other players choose their 3 cards to pass",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في انتظار التمرير…"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69590,6 +69758,12 @@
     "You %lld · Low %lld" : {
       "comment" : "Hearts transcript score line. The first %lld is the viewer's total, the second is the lowest total at the table",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أنت %1$lld · الأدنى %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70671,6 +70845,12 @@
       "comment" : "Hearts template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد فزت في الكبة!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -73367,6 +73547,12 @@
       "comment" : "Hearts template message caption",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في الكبة!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
