@@ -31,6 +31,11 @@ struct YanivGameView: View {
     @State private var hiddenDiscardCardIDs: Set<Int> = []
     @State private var hiddenSeatCards: [Int: Int] = [:]
 
+    // The round-results panel (SPEC §5.4)
+    @State private var shownResults: YanivResultsContent? = nil
+    @State private var resultsAdvanceRequested: Bool = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
     // Interaction
     @State private var showRules: Bool = false
     @State private var handShadowRadius: CGFloat = 5
@@ -63,6 +68,7 @@ struct YanivGameView: View {
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
+                resultsPanelLayer
                 flyingCardLayer
             }
             .coordinateSpace(.named(CribbageSpace.name))
@@ -181,6 +187,17 @@ struct YanivGameView: View {
             withAnimation(.linear(duration: 0.33).speed(motionSpeed)) { handShadowRadius = hasWon ? 15 : 5 }
         }
         .zIndex(1)
+    }
+
+    @ViewBuilder
+    private var resultsPanelLayer: some View {
+        if let content = shownResults {
+            YanivResultsOverlay(content: content, waitsForNext: voiceOverEnabled, onAdvance: { resultsAdvanceRequested = true })
+                .padding(.horizontal, 16)
+                .id(content.id)
+                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                .zIndex(3)
+        }
     }
 
     private var flyingCardLayer: some View {
@@ -379,6 +396,8 @@ struct YanivGameView: View {
             hiddenPlayerCardIDs = []
             hiddenDiscardCardIDs = []
             hiddenSeatCards = [:]
+            shownResults = nil
+            resultsAdvanceRequested = false
         }
     }
 
@@ -396,13 +415,12 @@ struct YanivGameView: View {
         game.revealGameEndIfNeeded()
     }
 
-    /// Cards fly to where the step puts them, then the step is committed (SPEC §5's duration table). `.roundScored`
-    /// and `.gameOver` have no flights yet (Y5d adds the results panel).
+    /// Cards fly to where the step puts them, then the step is committed (SPEC §5's duration table).
     @MainActor
     private func animate(_ pending: YanivManager.PendingStep) async throws {
         switch pending.step.event {
         case .roundBegan:
-            commit(pending) //the hands and the starting discard card deal in via their own staggered entrances
+            commit(pending) { shownResults = nil } //the hands and the starting discard card deal in via their own staggered entrances
             try await pause(0.9)
         case .discarded(let seat, let cards):
             try await flyDiscard(cards, from: seat, pending: pending)
@@ -410,13 +428,33 @@ struct YanivGameView: View {
             try await flyDraw(seat: seat, source: source, card: card, pending: pending)
         case .stockReshuffled:
             try await reshuffleStock(pending)
-        case .roundScored:
-            commit(pending) //the scoreboard ticks; Y5d adds the results panel
-            try await pause(1.2)
+        case .roundScored(let result):
+            let content = game.roundResultsContent(id: pending.id, result: result)
+            commit(pending) //the scoreboard ticks while the panel explains it
+            try await presentResults(content)
         case .gameOver:
             commit(pending)
             try await pause(0.2)
         }
+    }
+
+    /// Shows the scored round until it's tapped or its dwell ends; under VoiceOver it waits for "Next". A new round
+    /// takes the panel down itself (`.roundBegan`'s commit above); game over instead fades it here.
+    private func presentResults(_ content: YanivResultsContent) async throws {
+        resultsAdvanceRequested = false
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed)) {
+            shownResults = content
+        }
+        let dwell = voiceOverEnabled ? Double.greatestFiniteMagnitude : 2.6 / motionSpeed
+        var waited = 0.0
+        while !resultsAdvanceRequested && waited < dwell {
+            try await Task.sleep(nanoseconds: 50_000_000)
+            waited += 0.05
+        }
+        resultsAdvanceRequested = false
+
+        if case .roundBegan? = game.pendingSteps.first?.step.event { return }
+        withAnimation(.easeInOut(duration: 0.25).speed(motionSpeed)) { shownResults = nil }
     }
 
     /// The combo leaves the hand (or an opponent's fan) for the discard fan, landing at the grid's freshly laid-out

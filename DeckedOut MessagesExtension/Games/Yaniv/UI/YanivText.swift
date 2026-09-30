@@ -46,6 +46,30 @@ extension YanivManager {
         }
     }
 
+    /// The round-results panel's rows for a scored round (SPEC §5.4), the viewer's seat first (skipped if the
+    /// viewer's own seat was already eliminated entering this round). Read before the step commits.
+    func roundResultsContent(id: Int, result: YanivRoundResult) -> YanivResultsContent {
+        let rows = (0..<playerCount).compactMap { relative -> YanivResultsContent.Row? in
+            let seat = (viewerSeat + relative) % playerCount
+            guard let handTotal = result.handTotals[seat], let delta = result.deltas[seat] else { return nil }
+            var tagParts: [String] = []
+            if seat == result.callerSeat && result.isAsaf {
+                tagParts.append(String(localized: "+30 Asaf", comment: "Yaniv round results tag on the caller's row: their Yaniv call failed (someone tied or beat their hand total), so they take a 30-point penalty instead of scoring 0"))
+            }
+            if result.newlyEliminated.contains(seat) {
+                tagParts.append(String(localized: "Eliminated", comment: "Yaniv round results tag: this seat's cumulative score crossed the elimination threshold this round"))
+            }
+            return YanivResultsContent.Row(
+                id: relative,
+                label: seatName(seat),
+                handCaption: String(localized: "Hand: \(handTotal)", comment: "Yaniv round results: the point value of a seat's hand when the round ended. %lld is the total"),
+                delta: delta,
+                total: result.scoresAfter[seat],
+                tag: tagParts.isEmpty ? nil : tagParts.joined(separator: " · "))
+        }
+        return YanivResultsContent(id: id, rows: rows)
+    }
+
     /// A joker has no `Card` to name, so it gets its own fixed word.
     static func cardName(_ card: YanivCard) -> String {
         guard let base = card.card else {
