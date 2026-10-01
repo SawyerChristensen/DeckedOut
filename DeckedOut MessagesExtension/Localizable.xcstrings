@@ -6225,6 +6225,12 @@
     "After each round score 1 point each for the most cards, the most diamonds (coins), the 7 of diamonds, and the best primiera (highest cards across all four suits), plus each scopa. First to 11 wins. With 4 players you play in teams of two." : {
       "comment" : "Scopa rules page: the four round-end points (cards, coins, settebello, primiera) plus scopas, win condition, 4p teams",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بعد كل جولة تُمنح نقطة لكل من: أكثر البطاقات، أكثر الديناري، سبعة الديناري، وأفضل بريميرا (أعلى البطاقات في الأنواع الأربعة)، بالإضافة إلى نقطة لكل scopa. أول من يصل إلى 11 يفوز. مع 4 لاعبين تُلعب في فرق ثنائية."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10431,6 +10437,12 @@
     "Captured: %lld" : {
       "comment" : "Scopa VoiceOver: how many cards a seat has captured this round",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المأخوذ: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10699,6 +10711,12 @@
     "Cards" : {
       "comment" : "Scopa round results row: how many cards each team captured; the team with the most scores a point",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البطاقات"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13109,6 +13127,12 @@
     "Coins" : {
       "comment" : "Scopa round results row: how many diamonds (coins) each team captured; the team with the most scores a point",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الديناري"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25131,6 +25155,12 @@
     "Everyone gets 3 cards and 4 cards go face-up on the table. Cards are dealt again, 3 at a time, until the deck runs out. Aces are 1, and the jack, queen and king are 8, 9 and 10." : {
       "comment" : "Scopa rules page: the deal (3 to hand, 4 to the table, redealt 3 at a time) and card values",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل كل لاعب على 3 بطاقات، وتوضع 4 بطاقات مكشوفة على الطاولة. يُعاد التوزيع، 3 بطاقات في كل مرة، حتى تنتهي الورق. الآس يساوي 1، والولد والملكة والملك يساوون 8 و9 و10."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32929,6 +32959,12 @@
       "comment" : "Scopa template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في Scopa!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36587,6 +36623,12 @@
       "comment" : "Scopa join caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى Scopa!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40242,6 +40284,12 @@
       "comment" : "Scopa invite caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب Scopa!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43635,6 +43683,12 @@
     "No capture — it stays on the table" : {
       "comment" : "Scopa hint shown when the raised card matches nothing on the table and will be left there",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا أخذ — تبقى البطاقة على الطاولة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48670,6 +48724,12 @@
     "Pick a card" : {
       "comment" : "Scopa prompt shown on the player's turn before a hand card is raised",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر بطاقة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50034,6 +50094,12 @@
     "Play one card. If a table card has the same value, you must take it. Otherwise you may take any cards that add up to your card's value. If you can't take anything, your card stays on the table." : {
       "comment" : "Scopa rules page: matching capture, sum capture, otherwise trail",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العب بطاقة واحدة. إذا كانت بطاقة على الطاولة بنفس القيمة، يجب أن تأخذها. وإلا يمكنك أخذ أي بطاقات يبلغ مجموعها قيمة بطاقتك. إذا تعذر عليك أخذ أي شيء، تبقى بطاقتك على الطاولة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51543,6 +51609,12 @@
     "Primiera" : {
       "comment" : "Scopa round results row: each team's primiera sum (best card of every suit); the highest scores a point",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بريميرا"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -53040,6 +53112,12 @@
     "Round %lld · First to %lld" : {
       "comment" : "Scopa scoreboard caption. First %lld is the round number, second the score that wins the game",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الجولة %1$lld · الهدف %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -53869,6 +53947,12 @@
     "Scopa" : {
       "comment" : "Scopa VoiceOver/Voice Control name of the game (stays untranslated)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54000,6 +54084,12 @@
     "Scopa card game" : {
       "comment" : "Voice Control input label – Scopa game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق Scopa"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54131,6 +54221,12 @@
     "Scopa game" : {
       "comment" : "Voice Control input label – Scopa game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة Scopa"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54262,6 +54358,12 @@
     "Scopa Game Invite" : {
       "comment" : "Voice Control input label – Scopa game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة Scopa"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54393,6 +54495,12 @@
     "Scopa Invite" : {
       "comment" : "Voice Control input label – Scopa game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة Scopa"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54524,6 +54632,12 @@
     "Scopa Rules" : {
       "comment" : "Rules screen title for Scopa",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد Scopa"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54655,6 +54769,12 @@
     "Scopa!" : {
       "comment" : "Scopa banner shown when a capture sweeps every card off the table",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54786,6 +54906,12 @@
     "Scopas" : {
       "comment" : "Scopa round results row: how many times each team cleared the table, a point each",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54917,6 +55043,12 @@
     "Scopas: %lld" : {
       "comment" : "Scopa VoiceOver: how many scopas (table sweeps) a seat has made this round",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopa: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57354,6 +57486,12 @@
     "Seven of coins" : {
       "comment" : "Scopa round results row: which team captured the seven of diamonds, worth a point",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سبعة من الديناري"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -60895,6 +61033,12 @@
     "Stock" : {
       "comment" : "Scopa VoiceOver label for the face-down draw pile",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كومة السحب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -62116,6 +62260,12 @@
     "Take cards that add up to %lld" : {
       "comment" : "Scopa hint shown when the raised card captures table cards that add up to its value. %lld is that value",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خذ بطاقات مجموعها %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -62247,6 +62397,12 @@
     "Take the %lld" : {
       "comment" : "Scopa hint shown when the raised card must capture a table card of the same value. %lld is that value",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خذ الـ%lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -62509,6 +62665,12 @@
     "Taking every card on the table is a scopa and scores 1 point, except on the last play of the round. Whoever captured last takes the leftover cards." : {
       "comment" : "Scopa rules page: clearing the table scores a scopa, except on the round's last play; leftover cards go to the last capturer",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أخذ جميع البطاقات من الطاولة يُسمى scopa ويُسجل نقطة واحدة، إلا في آخر لعبة من الجولة. من أخذ آخرًا يحصل على البطاقات المتبقية."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -71553,6 +71715,12 @@
       "comment" : "Scopa template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد فزت في Scopa!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74273,6 +74441,12 @@
       "comment" : "Scopa template message caption",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في Scopa!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
