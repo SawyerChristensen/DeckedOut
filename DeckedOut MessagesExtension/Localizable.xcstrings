@@ -14421,6 +14421,12 @@
       "comment" : "Game title for Crazy 8s, displayed in the main menu",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الثمانيات المجنونة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14552,6 +14558,12 @@
     "Crazy 8s card game" : {
       "comment" : "Voice Control input label – Crazy 8s game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق الثمانيات المجنونة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14683,6 +14695,12 @@
     "Crazy 8s game" : {
       "comment" : "Voice Control input label – Crazy 8s game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة الثمانيات المجنونة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14814,6 +14832,12 @@
     "Crazy 8s Game Invite" : {
       "comment" : "Voice Control input label – Crazy 8s game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة الثمانيات المجنونة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14945,6 +14969,12 @@
     "Crazy 8s Invite" : {
       "comment" : "Voice Control input label – Crazy 8s game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة الثمانيات المجنونة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15076,6 +15106,12 @@
     "Crazy 8s!" : {
       "comment" : "The title of the rules section about the power of the 8 rank",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الثمانيات المجنونة!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27988,6 +28024,12 @@
     "Gin" : {
       "comment" : "Voice Control input label – Gin game transcript bubble\nVoiceOver accessibility label for the Gin game invite transcript bubble\nVoiceOver accessibility label for the Gin game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جين"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28119,6 +28161,12 @@
     "Gin card game" : {
       "comment" : "Voice Control input label – Gin game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق جين"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28250,6 +28298,12 @@
     "Gin game" : {
       "comment" : "Voice Control input label – Gin game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة جين"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28382,6 +28436,12 @@
       "comment" : "Game title for Gin Rummy, displayed in the main menu",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جين رامي"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28513,6 +28573,12 @@
     "Gin Rummy card game" : {
       "comment" : "Voice Control input label – Gin game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق جين رامي"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28644,6 +28710,12 @@
     "Gin Rummy game" : {
       "comment" : "Voice Control input label – Gin game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة جين رامي"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28775,6 +28847,12 @@
     "Gin Rummy Game Invite" : {
       "comment" : "Voice Control input label – Gin game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة جين رامي"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28906,6 +28984,12 @@
     "Gin Rummy Invite" : {
       "comment" : "Voice Control input label – Gin game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة جين رامي"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29036,6 +29120,12 @@
     },
     "Gin Rummy Rules" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد جين رامي"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29167,6 +29257,12 @@
     "Gin Rummy!" : {
       "comment" : "Win screen message for Gin Rummy",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جين رامي!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29710,6 +29806,12 @@
       "comment" : "Game title for Golf, displayed in the main menu",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الغولف"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29841,6 +29943,12 @@
     "Golf card game" : {
       "comment" : "Voice Control input label – Golf game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق الغولف"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29972,6 +30080,12 @@
     "Golf game" : {
       "comment" : "Voice Control input label – Golf game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة الغولف"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30103,6 +30217,12 @@
     "Golf Game Invite" : {
       "comment" : "Voice Control input label – Golf game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة الغولف"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30234,6 +30354,12 @@
     "Golf Invite" : {
       "comment" : "Voice Control input label – Golf game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة الغولف"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30364,6 +30490,12 @@
     },
     "Golf Rules" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد الغولف"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31996,6 +32128,12 @@
     "I won by knock in Gin!" : {
       "comment" : "Gin template win caption/summary for knocking",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت بالطرق في جين!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -32540,6 +32678,12 @@
     "I won in Gin!" : {
       "comment" : "Gin template win caption/summary",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في جين!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32671,6 +32815,12 @@
     "I won in Golf!" : {
       "comment" : "Golf template win caption/summary",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في الغولف!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33630,6 +33780,12 @@
     "I won!" : {
       "comment" : "Default template win caption/summary",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36222,6 +36378,12 @@
     "Joined Gin!" : {
       "comment" : "Gin join caption/summary",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى جين!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36353,6 +36515,12 @@
     "Joined Golf!" : {
       "comment" : "Golf join caption/summary",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى الغولف!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37036,6 +37204,12 @@
     "Joined the game!" : {
       "comment" : "Default join caption/summary (Placeholder, should never show)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى اللعبة!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38809,6 +38983,12 @@
     "Last turn in Golf!" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الدور الأخير في الغولف!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39901,6 +40081,12 @@
     "Let's Play Gin!" : {
       "comment" : "Gin invite caption/summary",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب جين!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40032,6 +40218,12 @@
     "Let's Play Golf!" : {
       "comment" : "Golf invite caption/summary",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب الغولف!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41819,6 +42011,12 @@
     "Mau-Mau" : {
       "comment" : "Game title for the German Mau-Mau variant of Crazy 8s",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mau-Mau"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -41886,6 +42084,12 @@
       "comment" : "Description of a Crazy 8s variant where the game is played with Jacks acting as \"Mau-Mau\" cards.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mau-Mau!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -48636,6 +48840,12 @@
     "Pesten" : {
       "comment" : "Game title for the Dutch Pesten variant of Crazy 8s",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesten"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -48707,6 +48917,12 @@
     },
     "Pesten!" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesten!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -62224,6 +62440,12 @@
     "Switch" : {
       "comment" : "Game title for the UK/Ireland Switch variant of Crazy 8s",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -62291,6 +62513,12 @@
       "comment" : "Description of a card game variant where Aces are wild and Twos make the next opponent draw two.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -71236,6 +71464,12 @@
     "You won by undercut in Gin!" : {
       "comment" : "Gin template win caption/summary for undercut",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت بالتفوق على الطارق في جين!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "machine_translated",
@@ -71643,6 +71877,12 @@
     "You won in Golf!" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد فزت في الغولف!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74250,6 +74490,12 @@
     "Your turn in Gin!" : {
       "comment" : "Gin Rummy template message caption",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في جين!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74381,6 +74627,12 @@
     "Your turn in Golf!" : {
       "comment" : "Golf template message caption",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في الغولف!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -75340,6 +75592,12 @@
     "Your turn!" : {
       "comment" : "Default template message caption (never gets shown)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
