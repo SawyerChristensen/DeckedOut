@@ -3689,6 +3689,12 @@
     "%lld or higher" : {
       "comment" : "Idiot pile requirement label: the minimum card strength the next play must reach. %lld is that number (3-10 for plain cards, 11-14 for Jack-Ace)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld أو أعلى"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5550,6 +5556,12 @@
     "A 2 resets the pile and can be played on anything. A 10 burns the pile and lets you go again. Four of a kind in a row also burns it." : {
       "comment" : "Idiot rules page: a 2 resets the pile, a 10 burns it and gives another turn, four of a kind in a row burns it",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعيد بطاقة الـ2 الكومة إلى الصفر ويمكن لعبها على أي بطاقة. تحرق بطاقة الـ10 الكومة وتمنحك دورًا إضافيًا. أربع بطاقات من نفس الرتبة متتالية تحرق الكومة أيضًا."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6894,6 +6906,12 @@
     "Any card" : {
       "comment" : "Idiot pile requirement label: any card may be played, either the pile is empty or a 2 was just played",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أي بطاقة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19200,6 +19218,12 @@
     "Done" : {
       "comment" : "Idiot Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20782,6 +20806,12 @@
     "Draw pile" : {
       "comment" : "Idiot VoiceOver label for the face-down stock cards are drawn from during play",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كومة السحب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23176,6 +23206,12 @@
     "Ends your swap turn." : {
       "comment" : "Idiot VoiceOver hint for the Ready button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ينهي دور التبديل الخاص بك."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25226,6 +25262,12 @@
     "Everyone gets 3 face-down cards, 3 face-up cards, and 3 cards in hand. Before play, you may swap your hand cards with your face-up cards." : {
       "comment" : "Idiot rules page: the deal (3 face-down, 3 face-up, 3 in hand) and the pre-play swap",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل كل لاعب على 3 بطاقات مقلوبة، و3 بطاقات مكشوفة، و3 بطاقات في اليد. قبل بدء اللعب، يمكنك تبديل بطاقات يدك مع بطاقاتك المكشوفة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26161,6 +26203,12 @@
     "Face-down cards" : {
       "comment" : "Idiot VoiceOver label for a seat's 3 blind cards, under its face-up cards",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البطاقات المقلوبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31531,6 +31579,12 @@
     "How to Lose" : {
       "comment" : "Idiot rules page title: being the last player holding cards",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كيف تخسر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32737,6 +32791,12 @@
       "comment" : "Idiot template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في إيديوت!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33533,6 +33593,12 @@
     "Idiot" : {
       "comment" : "Idiot VoiceOver/Voice Control name of the game (stays untranslated)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إيديوت"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33664,6 +33730,12 @@
     "Idiot card game" : {
       "comment" : "Voice Control input label – Idiot game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق إيديوت"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33795,6 +33867,12 @@
     "Idiot game" : {
       "comment" : "Voice Control input label – Idiot game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة إيديوت"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33926,6 +34004,12 @@
     "Idiot Game Invite" : {
       "comment" : "Voice Control input label – Idiot game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة إيديوت"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34057,6 +34141,12 @@
     "Idiot Invite" : {
       "comment" : "Voice Control input label – Idiot game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة إيديوت"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34188,6 +34278,12 @@
     "Idiot Rules" : {
       "comment" : "Rules screen title for Idiot",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد إيديوت"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36353,6 +36449,12 @@
       "comment" : "Idiot join caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى إيديوت!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40002,6 +40104,12 @@
       "comment" : "Idiot invite caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب إيديوت!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48824,6 +48932,12 @@
     "Pick up" : {
       "comment" : "Idiot Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الالتقاط"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48955,6 +49069,12 @@
     "Pick up the pile" : {
       "comment" : "Idiot button shown when the seat has no legal play and must take the whole pile into its hand",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التقاط الكومة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49086,6 +49206,12 @@
     "Pile %lld · Draw %lld" : {
       "comment" : "Idiot transcript line under the hand. The first %lld is how many cards are in the discard pile, the second how many are left in the face-down draw pile",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الكومة %1$lld · السحب %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49223,6 +49349,12 @@
     "Place %lld" : {
       "comment" : "Idiot finished-seat badge: the order this seat went out in, 1 = first out (Idiot's own seat is always last). %lld is the place number",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المركز %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49628,6 +49760,12 @@
     "Play %lld cards" : {
       "comment" : "Idiot button that plays the raised cards. %lld is how many cards are raised",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعب %lld بطاقات"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50027,6 +50165,12 @@
     "Play one or more cards of the same rank that are equal to or higher than the top of the pile. If you can't, pick up the whole pile. Keep 3 cards in hand while there are cards left to draw." : {
       "comment" : "Idiot rules page: play equal-or-higher cards of one rank, otherwise pick up the pile; refill the hand to 3 while drawing",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العب بطاقة واحدة أو أكثر من نفس الرتبة تساوي أو تزيد عن أعلى بطاقة في الكومة. إذا تعذر ذلك، التقط الكومة بأكملها. احتفظ بثلاث بطاقات في يدك ما دام هناك بطاقات متبقية للسحب."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50849,6 +50993,12 @@
     "Plays the raised cards." : {
       "comment" : "Idiot VoiceOver hint for the Play button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يلعب البطاقات المرفوعة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51936,6 +52086,12 @@
     "Ready" : {
       "comment" : "Idiot button that ends a seat's swap turn",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جاهز"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -59659,6 +59815,12 @@
     "Special Cards" : {
       "comment" : "Idiot rules page title: the 2 (reset) and 10 (burn) cards",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بطاقات خاصة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -61140,6 +61302,12 @@
     "Swap cards, then Ready" : {
       "comment" : "Idiot prompt shown to the seat swapping hand cards with face-up cards before play begins",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدّل البطاقات ثم اضغط جاهز"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -62609,6 +62777,12 @@
     "Tap a face-down card" : {
       "comment" : "Idiot prompt shown once the seat's hand and face-up cards are gone and it must play a face-down card blind",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر على بطاقة مقلوبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67620,6 +67794,12 @@
     "When your hand is gone, play your face-up cards, then your face-down cards blind. The last player with cards is the Idiot!" : {
       "comment" : "Idiot rules page: after the hand, play face-up then face-down cards blind; the last player holding cards is the Idiot",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عندما تنتهي بطاقات يدك، العب بطاقاتك المكشوفة، ثم بطاقاتك المقلوبة دون أن تراها. آخر لاعب يحتفظ ببطاقات هو الإيديوت!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70278,6 +70458,12 @@
     "You made it out!" : {
       "comment" : "Idiot win screen message when the local player isn't the Idiot; their finishing place shows beneath it",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد نجوت!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -71229,6 +71415,12 @@
       "comment" : "Idiot template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد فزت في إيديوت!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -72169,6 +72361,12 @@
     "You're the Idiot!" : {
       "comment" : "Idiot win screen message when the local player finished last and is the Idiot",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أنت الإيديوت!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -73937,6 +74135,12 @@
       "comment" : "Idiot template message caption",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في إيديوت!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
