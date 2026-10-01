@@ -416,6 +416,12 @@
     "%@ %lld" : {
       "comment" : "Voice Control/VoiceOver name for a Whot card, e.g. 'Circle 4'. %@ is the suit name (Circle/Triangle/Cross/Square/Star), %lld the number",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4877,6 +4883,12 @@
     "1 holds your turn for another go. 2 makes the next player pick up two cards (or play another 2). 5 does the same with three cards. 8 skips the next player — a Star 8 skips two. 14 makes everyone else pick up a card. A Whot card lets you name the next shape." : {
       "comment" : "Whot rules page: Hold On (1), Pick Two (2), Pick Three (5), Suspension (8, Star-8 doubles), General Market (14), and the wild Whot card naming a shape",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتيح لك بطاقة 1 اللعب مرة أخرى في دورك. تجعل بطاقة 2 اللاعب التالي يسحب بطاقتين (أو يلعب بطاقة 2 أخرى). تفعل بطاقة 5 الشيء نفسه بثلاث بطاقات. تُخطي بطاقة 8 اللاعب التالي — وتُخطي بطاقة 8 على شكل نجمة لاعبين اثنين. تجعل بطاقة 14 كل اللاعبين الآخرين يسحبون بطاقة واحدة. تتيح لك بطاقة Whot تسمية الشكل التالي."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10168,6 +10180,12 @@
     "Can't Play?" : {
       "comment" : "Whot rules page title: drawing from the market when you have no legal play",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكنك اللعب؟"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10848,6 +10866,12 @@
     "Cards left: %lld" : {
       "comment" : "Whot transcript: how many cards an opponent has left. %lld is the count",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البطاقات المتبقية: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12070,6 +12094,12 @@
     "Circle" : {
       "comment" : "Whot card suit: a circle shape",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دائرة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16250,6 +16280,12 @@
     "Cross" : {
       "comment" : "Whot card suit: a cross shape",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صليب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19653,6 +19689,12 @@
     "Draw" : {
       "comment" : "Whot Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سحب"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19784,6 +19826,12 @@
     "Draw %lld" : {
       "comment" : "Whot mode-bar draw button while a Pick Two/Three penalty is pending, %lld is the number of cards to draw",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19915,6 +19963,12 @@
     "Draw a card" : {
       "comment" : "Whot mode-bar button that draws one card, shown when the viewer has no legal play and no pick penalty is pending",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسحب بطاقة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21229,6 +21283,12 @@
     "Draws from the market." : {
       "comment" : "Whot VoiceOver hint for the draw button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يسحب من السوق."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22830,6 +22890,12 @@
     "Empty" : {
       "comment" : "Whot VoiceOver value for the discard pile before any card has been played",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فارغة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25560,6 +25626,12 @@
     "Everyone gets 6 cards from a 54-card Whot deck: five shapes — circles, triangles, crosses, squares and stars — plus five wild Whot cards. Match the shape or the number of the last card played, or play a Whot card on anything." : {
       "comment" : "Whot rules page: the deal (6 cards from a 54-card deck of 5 shapes + wild Whot cards) and the match rule",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل كل لاعب على 6 بطاقات من مجموعة Whot المكوّنة من 54 بطاقة: خمسة أشكال — دوائر ومثلثات وصلبان ومربعات ونجوم — بالإضافة إلى خمس بطاقات Whot البرية. طابق شكل أو رقم آخر بطاقة لُعبت، أو العب بطاقة Whot على أي بطاقة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33235,6 +33307,12 @@
       "comment" : "Whot template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في Whot!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34451,6 +34529,12 @@
     "If you have no legal card, draw one from the market. If you owe a pick-two or pick-three, draw that many instead — unless you can play another matching card to pass it on." : {
       "comment" : "Whot rules page: drawing from the market with no legal card, or paying off a pending pick-two/pick-three unless passed on",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا لم يكن لديك بطاقة قانونية، اسحب واحدة من السوق. وإذا كان عليك سحب pick-two أو pick-three، فاسحب ذلك العدد بدلاً منها — إلا إذا كان بإمكانك لعب بطاقة مطابقة أخرى لتمريرها."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37030,6 +37114,12 @@
       "comment" : "Whot join caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى Whot!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40560,6 +40650,12 @@
       "comment" : "Whot invite caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب Whot!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42189,6 +42285,12 @@
     "Name a shape" : {
       "comment" : "Whot mode-bar hint shown while a raised Whot card is waiting for its called suit",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سمِّ شكلاً"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42320,6 +42422,12 @@
     "Names this shape as the next card to match." : {
       "comment" : "Whot VoiceOver hint for a suit-picker button, shown while a raised Whot card is waiting for its called suit",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجعل هذا الشكل مطلوبًا في البطاقة التالية."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -60228,6 +60336,12 @@
     "Square" : {
       "comment" : "Whot card suit: a square shape",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مربع"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -60359,6 +60473,12 @@
     "Star" : {
       "comment" : "Whot card suit: a star shape",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نجمة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64296,6 +64416,12 @@
     "The first player to play their last card wins." : {
       "comment" : "Whot rules page: the win condition (first to empty their hand)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يفوز أول لاعب يلعب بطاقته الأخيرة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66049,6 +66175,12 @@
     "Triangle" : {
       "comment" : "Whot card suit: a triangle shape",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مثلث"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -68093,6 +68225,12 @@
     "Whot" : {
       "comment" : "VoiceOver accessibility label / Voice Control input label / card-name for a wild Whot card (the game name is not translated)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whot"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -68224,6 +68362,12 @@
     "Whot card game" : {
       "comment" : "Voice Control input label – Whot game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق Whot"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -68355,6 +68499,12 @@
     "Whot game" : {
       "comment" : "Voice Control input label – Whot game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة Whot"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -68486,6 +68636,12 @@
     "Whot Game Invite" : {
       "comment" : "Voice Control input label – Whot game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة Whot"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -68617,6 +68773,12 @@
     "Whot Invite" : {
       "comment" : "Voice Control input label – Whot game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة Whot"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -68748,6 +68910,12 @@
     "Whot Rules" : {
       "comment" : "Rules screen title for Whot",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد Whot"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -68879,6 +69047,12 @@
     "Whot!" : {
       "comment" : "Win screen headline for Whot; the 'You won!'/'Your opponent won!' line follows underneath (the game name is not translated)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whot!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -71991,6 +72165,12 @@
       "comment" : "Whot template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد فزت في Whot!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74717,6 +74897,12 @@
       "comment" : "Whot template message caption",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في Whot!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
