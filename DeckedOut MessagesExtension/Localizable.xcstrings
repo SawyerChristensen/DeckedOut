@@ -3409,6 +3409,12 @@
     "%lld of %lld" : {
       "comment" : "Euchre VoiceOver: a team's score out of the points needed to win. First %lld is the score, second the target",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld من %2$lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6338,6 +6344,12 @@
     "Alone" : {
       "comment" : "Euchre badge on the player who named trump and is playing without their partner / Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "منفرد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6469,6 +6481,12 @@
     "Alone march!" : {
       "comment" : "Euchre hand results headline: a player who went alone took all five tricks, worth four points",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "منفردًا: كل الأخذات الخمس!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7007,6 +7025,12 @@
     "Applies to your next call." : {
       "comment" : "Euchre VoiceOver hint for the go alone toggle",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ينطبق على قرارك التالي."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11604,6 +11628,12 @@
     "Choose a card to discard" : {
       "comment" : "Euchre prompt shown to the dealer after picking up the up-card",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر بطاقة لطرحها"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11867,6 +11897,12 @@
     "Choosing Trump" : {
       "comment" : "Euchre rules page title: the bidding phase where players order up or name the trump suit",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختيار الحكم"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13597,6 +13633,12 @@
     "Confirm discard" : {
       "comment" : "Euchre Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأكيد الطرح"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16846,6 +16888,12 @@
     "Dealer is discarding…" : {
       "comment" : "Euchre note shown to everyone but the dealer while the dealer picks a card to discard",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الموزّع يطرح…"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17793,6 +17841,12 @@
     "Discard" : {
       "comment" : "Euchre button that confirms the dealer's discard / Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طرح"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18741,6 +18795,12 @@
     "Discards the selected card." : {
       "comment" : "Euchre VoiceOver hint for the confirm discard button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يطرح البطاقة المحددة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22317,6 +22377,12 @@
     "Each player may order up the turned card's suit as trump or pass. If all pass, they may name a different suit. You can go alone without your partner for extra points." : {
       "comment" : "Euchre rules page: two bidding rounds (order up / pass, then name another suit) and going alone",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن لكل لاعب أن يطلب جعل نوع البطاقة المكشوفة هو الحكم، أو أن يمرّ. وإذا مرّ الجميع، يمكنهم تسمية نوع آخر حكمًا. يمكنك اللعب منفردًا دون شريكك لتحصل على نقاط إضافية."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23653,6 +23719,12 @@
     "Euchre" : {
       "comment" : "VoiceOver accessibility label for the Euchre game transcript bubble / Voice Control input label (the game name is not translated)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوكر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23784,6 +23856,12 @@
     "Euchre card game" : {
       "comment" : "Voice Control input label – Euchre game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق يوكر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23915,6 +23993,12 @@
     "Euchre game" : {
       "comment" : "Voice Control input label – Euchre game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة يوكر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24046,6 +24130,12 @@
     "Euchre Game Invite" : {
       "comment" : "Voice Control input label – Euchre game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة يوكر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24177,6 +24267,12 @@
     "Euchre Invite" : {
       "comment" : "Voice Control input label – Euchre game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة يوكر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24308,6 +24404,12 @@
     "Euchre Rules" : {
       "comment" : "Rules screen title for Euchre",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد يوكر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24439,6 +24541,12 @@
     "euchre.pass" : {
       "comment" : "Euchre: decline the up-card or the chance to name trump (button, pill, Voice Control label). English is \"Pass\"; kept apart from Hearts' \"Pass\", which hands cards over",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرور"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24576,6 +24684,12 @@
     "Euchred!" : {
       "comment" : "Euchre hand results headline: the team that named trump took fewer than three tricks, so the defenders score",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فشل!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25505,6 +25619,12 @@
     "Everyone passed" : {
       "comment" : "Euchre banner shown when every seat passed in both bidding rounds and the hand is redealt",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرّر الجميع"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26715,6 +26835,12 @@
     "Follow suit if you can. Trump beats everything, and the Jack of trump (the right bower) and the other Jack of the same color (the left bower) are the two highest trump." : {
       "comment" : "Euchre rules page: following suit, trump beats everything, and the right and left bowers",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتبع نوع البطاقة التي بدأت بها الأخذة إن استطعت. يفوز الحكم على كل شيء، وولد الحكم (الباور الأيمن) والولد الآخر من نفس اللون (الباور الأيسر) هما أعلى بطاقتين في الحكم."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26983,6 +27109,12 @@
     "Four players in two teams play with a 24-card deck (9 through Ace). Each player gets 5 cards and one card is turned face up." : {
       "comment" : "Euchre rules page: the deal, teams and the 24-card deck",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يلعب أربعة لاعبين في فريقين بمجموعة أوراق مكوّنة من 24 ورقة (من 9 إلى الآس). يحصل كل لاعب على 5 بطاقات، وتُكشف بطاقة واحدة لتظهر وجهها للأعلى."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29111,6 +29243,12 @@
     "Go alone" : {
       "comment" : "Euchre toggle: the caller plays without their partner for a bigger score / Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اللعب منفردًا"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32061,6 +32199,12 @@
       "comment" : "Euchre template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في يوكر!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35671,6 +35815,12 @@
       "comment" : "Euchre join caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى يوكر!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39314,6 +39464,12 @@
       "comment" : "Euchre invite caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب يوكر!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40791,6 +40947,12 @@
     "Made it" : {
       "comment" : "Euchre hand results headline: the team that named trump took at least three tricks",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نجح"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41059,6 +41221,12 @@
     "Makes this suit trump." : {
       "comment" : "Euchre VoiceOver hint for a button that names trump",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجعل هذا النوع هو الحكم."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41190,6 +41358,12 @@
     "March!" : {
       "comment" : "Euchre hand results headline: the team that named trump took all five tricks, worth two points",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كل الأخذات الخمس!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41722,6 +41896,12 @@
     "Name %@" : {
       "comment" : "Euchre VoiceOver label for a round 2 button that names this suit as trump. %@ is the suit",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسمية %@ كحكم"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43210,6 +43390,12 @@
     "No" : {
       "comment" : "Euchre Voice Control input label for declining (same as Pass)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45909,6 +46095,12 @@
     "Order it up" : {
       "comment" : "Euchre Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يأخذها الموزّع"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46040,6 +46232,12 @@
     "Order up" : {
       "comment" : "Euchre round 1 button that makes the up-card's suit trump and gives the dealer the card",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأخذ"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46171,6 +46369,12 @@
     "Order up %@" : {
       "comment" : "Euchre VoiceOver label for the round 1 button. %@ is the up-card's suit",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأخذ: %@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64693,6 +64897,12 @@
     "The team that picks trump needs 3 of the 5 tricks: 1 point, or 2 for all 5. If they fall short they're 'euchred' and the other team gets 2. First to 10 points wins!" : {
       "comment" : "Euchre rules page: the team that named trump needs 3 of 5 tricks; falling short is being euchred; first to 10 wins",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الفريق الذي يختار الحكم يحتاج إلى 3 من الأخذات الخمس: نقطة واحدة، أو نقطتان لأخذ الخمس جميعًا. وإذا قصّر، يُعتبر 'euchred' ويحصل الفريق الآخر على نقطتين. أول فريق يصل إلى 10 نقاط يفوز!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -65634,6 +65844,12 @@
     "Tricks: %lld" : {
       "comment" : "Euchre: how many tricks a team has won this hand (score plate and VoiceOver). %lld is the number",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأخذات: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -65765,6 +65981,12 @@
     "Trump %@" : {
       "comment" : "Euchre VoiceOver: the suit a seat named as trump. %@ is the suit",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحكم: %@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -65896,6 +66118,12 @@
     "Trump %@, alone" : {
       "comment" : "Euchre VoiceOver: the suit a seat named as trump while going alone. %@ is the suit",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحكم: %@، منفردًا"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66165,6 +66393,12 @@
     "Turned down" : {
       "comment" : "Euchre VoiceOver value for the up-card once every seat passed on it in the first bidding round",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مقلوبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66426,6 +66660,12 @@
     "Up-card" : {
       "comment" : "Euchre VoiceOver label for the face-up card the dealer may pick up during the first bidding round",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البطاقة المكشوفة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70582,6 +70822,12 @@
       "comment" : "Euchre template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد فزت في يوكر!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -73153,6 +73399,12 @@
       "comment" : "Euchre template message caption",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في يوكر!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
