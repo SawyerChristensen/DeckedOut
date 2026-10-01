@@ -4740,6 +4740,12 @@
     "+30 Asaf" : {
       "comment" : "Yaniv round results tag on the caller's row: their Yaniv call failed (someone tied or beat their hand total), so they take a 30-point penalty instead of scoring 0",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+30 Asaf"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9513,6 +9519,12 @@
     "Call Yaniv" : {
       "comment" : "Yaniv Voice Control input label",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نداء Yaniv"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9644,6 +9656,12 @@
     "Calling Yaniv" : {
       "comment" : "Yaniv rules page title: calling Yaniv to end the round",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نداء Yaniv"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9775,6 +9793,12 @@
     "Calls Yaniv, ending the round." : {
       "comment" : "Yaniv VoiceOver hint for the Yaniv! button",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُنادي بـYaniv، فينهي الجولة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18188,6 +18212,12 @@
     "Discard a single card, a group of matching cards, or a run of consecutive cards in one suit — jokers count as any card you need — then draw one card from the deck or take the first or last card the previous player just discarded." : {
       "comment" : "Yaniv rules page: discarding a combo (single/set/run, jokers wild) then drawing from the deck or the previous discard's ends",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اطرح بطاقة واحدة، أو مجموعة من البطاقات المتطابقة، أو تتابعًا من بطاقات متتالية من نوع واحد — ويُحسب الجوكر كأي بطاقة تحتاجها — ثم اسحب بطاقة واحدة من المجموعة أو خذ أول أو آخر بطاقة طرحها اللاعب السابق."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22759,6 +22789,12 @@
     "Eliminated" : {
       "comment" : "Yaniv round results tag: this seat's cumulative score crossed the elimination threshold this round",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مستبعد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25495,6 +25531,12 @@
     "Everyone gets 5 cards from a 54-card deck (a standard deck plus 2 jokers). Aces count 1, face cards count 10, jokers count 0 — keep your hand's total low." : {
       "comment" : "Yaniv rules page: the deal (5 cards from a 54-card deck) and card values",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحصل كل لاعب على 5 بطاقات من مجموعة من 54 بطاقة (مجموعة قياسية مع إضافة 2 جوكر). الآس يساوي 1، وبطاقات الصور تساوي 10، والجوكر يساوي 0 — حافظ على انخفاض إجمالي يدك."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30591,6 +30633,12 @@
     "Hand: %lld" : {
       "comment" : "Yaniv round results: the point value of a seat's hand when the round ended. %lld is the total",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اليد: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33445,6 +33493,12 @@
       "comment" : "Yaniv template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فزت في Yaniv!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37252,6 +37306,12 @@
       "comment" : "Yaniv join caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم إلى Yaniv!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37663,6 +37723,12 @@
     "Joker" : {
       "comment" : "Voice Control/VoiceOver name for a Yaniv joker card",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جوكر"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40788,6 +40854,12 @@
       "comment" : "Yaniv invite caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لنلعب Yaniv!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44607,6 +44679,12 @@
     "Not a valid combo" : {
       "comment" : "Yaniv hint shown when the raised cards don't form a single card, a matching-rank set, or a same-suit run",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تركيبة غير صالحة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45138,6 +45216,12 @@
     "Once your hand totals 5 points or less, you may call Yaniv instead of taking a turn. If nobody else has an equal or lower total, you score 0 and everyone else scores their hand. If someone ties or beats you, you score your hand plus a 30-point penalty instead." : {
       "comment" : "Yaniv rules page: calling Yaniv at 5 or fewer points, the success case (0 for the caller), and the Asaf case (30-point penalty)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عندما يصل إجمالي يدك إلى 5 نقاط أو أقل، يمكنك أن تنادي بـYaniv بدلاً من أخذ دورك. إذا لم يكن لدى أي لاعب آخر إجمالي مساوٍ أو أقل، تسجّل 0 ويسجّل كل الآخرين إجمالي يدهم. وإذا تساوى معك أحدهم أو تخطّاك، تسجّل إجمالي يدك بالإضافة إلى 30 نقطة جزائية."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48969,6 +49053,12 @@
     "Pick cards to discard" : {
       "comment" : "Yaniv prompt shown on the player's turn before any hand card is raised",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر بطاقات لطرحها"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -53089,6 +53179,12 @@
     "Round %lld" : {
       "comment" : "Yaniv caption showing the current round number, 1-based. %lld is the round",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الجولة %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55425,6 +55521,12 @@
     "Score: %lld" : {
       "comment" : "Yaniv VoiceOver value for a seat's plate: their current cumulative score",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النتيجة: %lld"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55693,6 +55795,12 @@
     "Scores add up across rounds. Landing on exactly 100 or 200 cuts your score in half; going over 200 eliminates you. The last player left wins." : {
       "comment" : "Yaniv rules page: the win condition (running score across rounds, the 100/200 half-score checkpoints, elimination over 200)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتجمّع النقاط عبر الجولات. الوصول إلى 100 أو 200 بالضبط يقسم نتيجتك إلى النصف؛ وتجاوز 200 يستبعدك من اللعب. يفوز آخر لاعب يتبقى."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -62249,6 +62357,12 @@
     "Take %@" : {
       "comment" : "Yaniv pickup button, e.g. 'Take Queen of Hearts'. %@ is the card's name",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خذ %@"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64553,6 +64667,12 @@
     "The game has ended" : {
       "comment" : "Yaniv win screen headline for the rare case where every remaining seat is eliminated in the same round and nobody wins",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتهت اللعبة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69460,6 +69580,12 @@
     "Yaniv" : {
       "comment" : "VoiceOver accessibility label / Voice Control input label for the Yaniv game (the game name is not translated)",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yaniv"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69591,6 +69717,12 @@
     "Yaniv card game" : {
       "comment" : "Voice Control input label – Yaniv game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة ورق Yaniv"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69722,6 +69854,12 @@
     "Yaniv game" : {
       "comment" : "Voice Control input label – Yaniv game transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لعبة Yaniv"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69853,6 +69991,12 @@
     "Yaniv Game Invite" : {
       "comment" : "Voice Control input label – Yaniv game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة لعبة Yaniv"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69984,6 +70128,12 @@
     "Yaniv Invite" : {
       "comment" : "Voice Control input label – Yaniv game invite transcript bubble",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دعوة Yaniv"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70115,6 +70265,12 @@
     "Yaniv Rules" : {
       "comment" : "Rules screen title for Yaniv",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قواعد Yaniv"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70246,6 +70402,12 @@
     "Yaniv!" : {
       "comment" : "Yaniv button that calls Yaniv, ending the round early once the viewer's hand is low enough",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yaniv!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -72303,6 +72465,12 @@
       "comment" : "Yaniv template win caption/summary",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد فزت في Yaniv!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -75035,6 +75203,12 @@
       "comment" : "Yaniv template message caption",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دورك في Yaniv!"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
