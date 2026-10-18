@@ -10,6 +10,7 @@ import SwiftUI
 /// The utility-row prompt that changes with the viewer's turn (SPEC §5): a swap hint + Ready button during the
 /// swap phase, a Play confirm (or a prominent Pick up button) during play, a blind-tap hint once the viewer's
 /// hand and face-up cards are gone, and a "Waiting for X" note the rest of the time the game is underway.
+/// Vändtia's play bar also offers a quieter Pick up, since taking the pile is allowed even with a card to play.
 struct IdiotModeBarView: View {
     @EnvironmentObject var game: IdiotManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -91,6 +92,9 @@ struct IdiotModeBarView: View {
 
     private var playBar: some View {
         HStack(spacing: 8) {
+            if game.canPickUp {
+                pickUpChoiceButton
+            }
             Spacer(minLength: 0)
             confirmPlayButton
         }
@@ -165,6 +169,31 @@ struct IdiotModeBarView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Pick up the pile", comment: "Idiot button shown when the seat has no legal play and must take the whole pile into its hand"))
+        .accessibilityInputLabels([
+            Text("Pick up", comment: "Idiot Voice Control input label"),
+            Text("Pick up the pile", comment: "Idiot Voice Control input label")
+        ])
+    }
+
+    /// Vändtia only: taking the pile by choice, next to Play. Quieter than the forced `pickUpButton`.
+    private var pickUpChoiceButton: some View {
+        Button(action: game.pickUp) {
+            Text("Pick up", comment: "Vändtia (Swedish Idiot) button that takes the whole pile into the hand instead of playing, even though a play is possible")
+                .font(.headline)
+                .fontWeight(.semibold)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 12)
+                .frame(minHeight: buttonHeight)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Pick up the pile", comment: "Idiot button shown when the seat has no legal play and must take the whole pile into its hand"))
+        .accessibilityHint(Text("Takes the whole pile into your hand instead of playing.", comment: "Vändtia (Swedish Idiot) VoiceOver hint for the button that picks up the pile by choice"))
         .accessibilityInputLabels([
             Text("Pick up", comment: "Idiot Voice Control input label"),
             Text("Pick up the pile", comment: "Idiot Voice Control input label")

@@ -10,8 +10,10 @@ import Combine
 
 struct IdiotTranscriptInviteHand: View {
     var cardBackName: String? = nil
+    /// The game's rules, from the payload. Drives which name is spelled across the card backs.
+    var variant: IdiotVariant = .idiot
 
-    var words: [String] { DeckInviteChant.words(for: .idiot) }
+    var words: [String] { variant.titleWords }
 
     // State to track which word index we are on
     @State private var currentWordIndex = 0

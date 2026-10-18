@@ -10,6 +10,9 @@ import SwiftUI
 /// The physical 3+3 stack (SPEC §5): three face-down cards, each with a face-up card resting on top of it. Used
 /// full-size and interactive for the viewer's own zone, and scaled down and non-interactive inside each opponent's
 /// plate. **Every seat's `faceUp` is visible; `faceDown` never shows its face (until `revealFaceDown`).**
+///
+/// Idiot centres the face-up row as it shrinks. Vändtia (`faceUpSlots`) keeps each face-up card on its own slot, since
+/// playing it turns up the card underneath, which then lies face up where it was.
 struct IdiotStacksView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 }
@@ -18,6 +21,7 @@ struct IdiotStacksView: View {
     let seat: Int
     let faceDown: [Card?]            // 3 slots; nil = that slot's card was already taken
     let faceUp: [Card]               // shrinks as they're played; up to 3
+    var faceUpSlots: [Int]? = nil    // Vändtia: the slot each face-up card sits on, parallel to `faceUp`
     let backName: String
     let cardHeight: CGFloat
     var activeZone: IdiotZone? = nil          // the zone `seat` currently plays from, highlighted
@@ -32,12 +36,22 @@ struct IdiotStacksView: View {
 
     private var cardWidth: CGFloat { cardHeight * 0.7 }
     private var slotSpacing: CGFloat { cardWidth * 0.18 }
-    private var totalWidth: CGFloat { cardWidth * 3 + slotSpacing * 2 }
+    private var totalWidth: CGFloat { cardHeight * Self.widthPerCardHeight }
+
+    /// The stack's width for each point of card height: three cards and the two gaps between them.
+    static let widthPerCardHeight: CGFloat = 0.7 * 3 + 0.7 * 0.18 * 2
+    /// How far a face-up card sits above the card under it; the face-down cards fill the frame's bottom, so the
+    /// face-up row starts at its top and nothing spills out of the frame.
+    private var coverLift: CGFloat { cardHeight * 0.12 }
 
     var body: some View {
         ZStack {
-            faceDownRow
-            faceUpRow.offset(y: -cardHeight * 0.24)
+            if let faceUpSlots {
+                slottedRow(faceUpSlots)
+            } else {
+                faceDownRow.offset(y: coverLift)
+                faceUpRow.offset(y: -coverLift)
+            }
         }
         .frame(width: totalWidth, height: cardHeight * 1.24)
         .accessibilityElement(children: .ignore)
@@ -51,6 +65,25 @@ struct IdiotStacksView: View {
                 faceDownSlot(index: index, card: card)
             }
         }
+    }
+
+    /// Vändtia: each slot is its face-down card with the face-up card that covers it, or the turned-up card lying in
+    /// the face-down card's place once its cover has been played.
+    private func slottedRow(_ slots: [Int]) -> some View {
+        HStack(spacing: slotSpacing) {
+            ForEach(0..<3, id: \.self) { slot in
+                let downCard = faceDown.indices.contains(slot) ? faceDown[slot] : nil
+                ZStack {
+                    faceDownSlot(index: slot, card: downCard)
+                        .offset(y: coverLift)
+                    if let index = slots.firstIndex(of: slot), faceUp.indices.contains(index) {
+                        faceUpCard(faceUp[index])
+                            .offset(y: downCard != nil ? -coverLift : coverLift)
+                    }
+                }
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.75).speed(motionSpeed), value: faceUp.map(\.id))
     }
 
     @ViewBuilder

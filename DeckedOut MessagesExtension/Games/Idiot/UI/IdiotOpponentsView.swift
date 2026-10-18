@@ -23,6 +23,10 @@ struct IdiotOpponentsView: View {
     private var seats: [Int] { game.opponentSeats }
     private var stackScale: CGFloat { 0.58 * scale }
     private var fanScale: CGFloat { 0.3 * scale }
+    /// Each plate's share of its row: 1-3 plates side by side, or two per row in the 2x2 grid.
+    private var plateWidth: CGFloat { width / CGFloat(seats.count <= 3 ? max(seats.count, 1) : 2) }
+    /// The 3+3 stack at its design size, shrunk until it fits the plate (three plates in a row leave little room).
+    private var stackCardHeight: CGFloat { min(150 * stackScale, (plateWidth - 16) / IdiotStacksView.widthPerCardHeight) }
 
     var body: some View {
         Group {
@@ -58,6 +62,7 @@ struct IdiotOpponentsView: View {
         let hand = table.hands.indices.contains(seat) ? table.hands[seat] : []
         let faceUp = table.faceUp.indices.contains(seat) ? table.faceUp[seat] : []
         let faceDown = table.faceDown.indices.contains(seat) ? table.faceDown[seat] : []
+        let faceUpSlots = table.faceUpSlots.flatMap { $0.indices.contains(seat) ? $0[seat] : nil }
         let relativeSeat = game.relativeSeat(of: seat)
         let isToAct = table.actor == seat
         let place = game.placeLabel(forSeat: seat)
@@ -67,7 +72,7 @@ struct IdiotOpponentsView: View {
                 cards: hand,
                 backName: game.cardBack(forSeat: seat),
                 sizeScale: fanScale,
-                availableWidth: width / CGFloat(seats.count <= 3 ? max(seats.count, 1) : 2) - 16,
+                availableWidth: plateWidth - 16,
                 rotation: tilt,
                 seat: seat,
                 hiddenFromEnd: hiddenFromEnd[seat] ?? 0,
@@ -82,8 +87,9 @@ struct IdiotOpponentsView: View {
                 seat: seat,
                 faceDown: faceDown,
                 faceUp: faceUp,
+                faceUpSlots: faceUpSlots,
                 backName: game.cardBack(forSeat: seat),
-                cardHeight: 150 * stackScale,
+                cardHeight: stackCardHeight,
                 activeZone: table.zoneInPlay(forSeat: seat),
                 revealFaceDown: game.displayIsGameOver,
                 hiddenFaceUpIDs: hiddenFaceUpIDs[seat] ?? [],

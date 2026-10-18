@@ -34,7 +34,10 @@ Each `##` heading matches a feature in `TO DO.md`. Check a box when it's done an
 - [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for I9's play-through.
 
 ## Vändtia
-- [ ] Decide what Vändtia should be in the app: the Swedish name for the existing Idiot game, a rules variant of Idiot, or a separate game. (Vändtia is the Swedish ancestor of Shithead, the game Idiot already is; see the agent file's Vändtia notes for the small rule differences.)
+- [x] Decide what Vändtia should be in the app: decided 2026-10-18, it's Idiot's regional rules variant for Sweden (like Crazy 8s' Mau-Mau/Switch/Pesten). Built in V1.
+- [ ] Replace the placeholder Vändtia menu title text (`vandtiaTitleText`, a stacked bold serif "Vändtia" like `idiotTitleText`) with final artwork. The menu art and transcript image stay Idiot's (`idiotArt`, `IdiotDefault`) unless you want Vändtia's own.
+- [ ] Optional: say whether any region besides Sweden and Åland should default to Vändtia. No source names one.
+- [ ] Set up a way to actually send iMessage games: two simulators signed into sandbox Apple IDs with iMessage, or two real devices — same blocker already logged under Cribbage. Needed for V2's play-through.
 
 ## Scopa?
 - [ ] Replace the placeholder Scopa menu art, title text, and transcript template (`scopaArt`, `scopaTitleText`, `ScopaDefault`) with final artwork once they exist (placeholders arrive in SC4a/SC7: English-only). Also add zh/ko/ru title-text variants like Cribbage's.

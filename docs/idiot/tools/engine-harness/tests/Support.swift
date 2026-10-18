@@ -44,6 +44,7 @@ func describe(_ event: IdiotEvent) -> String {
     case .playBegan(let seat):                        return "playBegan(\(seat))"
     case .played(let seat, let cards, let zone):      return "played(\(seat):\(cards.map(name).joined(separator: ","))/\(zone.rawValue))"
     case .blindFlipped(let seat, let i, let card, let legal): return "blind(\(seat):\(i):\(name(card)):\(legal ? "ok" : "bad"))"
+    case .turnedUp(let seat, let i, let card):        return "turnedUp(\(seat):\(i):\(name(card)))"
     case .drew(let seat, let count):                  return "drew(\(seat):\(count))"
     case .reset(let seat):                            return "reset(\(seat))"
     case .burned(let seat, let reason):               return "burned(\(seat):\(reason.rawValue))"
@@ -67,15 +68,17 @@ func expectEvents(_ steps: [IdiotStep], _ expected: [String], _ context: String)
 
 /// A table built directly from the memberwise init. Zone strings are per seat ("" = empty); face-down uses "-"
 /// for a taken slot. Scenarios only check events and rules, not card conservation (that's the fuzz's job).
+/// `faceUpSlots` (Vändtia) is per seat too: "0 2" puts the seat's two face-up cards on slots 0 and 2.
 func idiotTable(phase: IdiotTable.Phase = .playing, hands: [String], faceUp: [String]? = nil, faceDown: [String]? = nil,
                 stock: String = "", pile: String = "", current: Int = 0, ready: [Bool]? = nil,
-                finishOrder: [Int] = []) -> IdiotTable {
+                finishOrder: [Int] = [], variant: IdiotVariant? = nil, faceUpSlots: [String]? = nil) -> IdiotTable {
     let n = hands.count
     return IdiotTable(seed: 1, playerCount: n, phase: phase, hands: hands.map(cs),
                       faceUp: (faceUp ?? Array(repeating: "", count: n)).map(cs),
                       faceDown: (faceDown ?? Array(repeating: "", count: n)).map(slots),
                       stock: cs(stock), pile: cs(pile), ready: ready ?? Array(repeating: phase != .swapping, count: n),
-                      currentSeat: current, finishOrder: finishOrder, idiotSeat: nil)
+                      currentSeat: current, finishOrder: finishOrder, idiotSeat: nil, variant: variant,
+                      faceUpSlots: faceUpSlots?.map { $0.split(separator: " ").map { Int($0)! } })
 }
 
 func apply(_ table: inout IdiotTable, _ decision: IdiotDecision, by seat: Int, _ context: String) -> [IdiotStep] {
@@ -127,6 +130,27 @@ func checkInvariants(_ t: IdiotTable, burned: [Card], _ context: String, final: 
             check(!t.pile.suffix(4).allSatisfy { $0.rank == top }, "\(context): four of a kind rests on the pile")
         }
     }
+    // Vändtia: `faceUpSlots` runs parallel to `faceUp`, no two face-up cards share a slot, and at rest every face-down
+    // card still in play has a face-up card on it (so nothing is ever played blind); mid-decision, a `.played` snapshot
+    // legitimately shows the bare card its `.turnedUp` is about to turn. Idiot has no slots at all.
+    if t.rules.turnsUpCoveredCards {
+        if let slots = t.faceUpSlots, slots.count == n {
+            for seat in 0..<n {
+                check(slots[seat].count == t.faceUp[seat].count && Set(slots[seat]).count == slots[seat].count
+                      && slots[seat].allSatisfy { (0...2).contains($0) }, "\(context): seat \(seat) faceUpSlots \(slots[seat]) vs \(t.faceUp[seat].count) face-up")
+                guard final else { continue }
+                for slot in 0..<3 where t.faceDown[seat][slot] != nil {
+                    check(slots[seat].contains(slot), "\(context): seat \(seat) face-down slot \(slot) has nothing on it")
+                }
+                check(t.zoneInPlay(forSeat: seat) != .faceDown, "\(context): seat \(seat) would play blind in Vändtia")
+            }
+        } else {
+            check(false, "\(context): Vändtia table without per-seat faceUpSlots")
+        }
+    } else {
+        check(t.faceUpSlots == nil, "\(context): faceUpSlots on an Idiot table")
+    }
+
     check(Set(t.finishOrder).count == t.finishOrder.count, "\(context): duplicate in finishOrder")
     for seat in t.finishOrder where t.phase != .gameOver || seat != t.idiotSeat {
         check(t.isOut(seat), "\(context): seat \(seat) is in finishOrder but still has cards")

@@ -13,6 +13,8 @@ struct RulesView: View {
     /// The active Crazy 8s rule variant, so the header reads the variant's name. Defaults to the
     /// region's variant when not supplied (e.g. from the pre-game menu).
     var crazy8sVariant: Crazy8sVariant? = nil
+    /// The active Idiot rules (Idiot or Vändtia), likewise defaulting to the region's when not supplied.
+    var idiotVariant: IdiotVariant? = nil
     var isExpanded: Bool = false
     var onDismiss: () -> Void
     
@@ -125,7 +127,10 @@ struct RulesView: View {
         case .spades:   return "Spades Rules"
         case .hearts:   return "Hearts Rules"
         case .euchre:   return "Euchre Rules"
-        case .idiot:    return "Idiot Rules"
+        case .idiot:
+            let variant = idiotVariant ?? IdiotVariant.forCurrentRegion()
+            guard variant != .idiot else { return "Idiot Rules" }
+            return "\(variant.displayName) Rules" // the "%@ Rules" key, as Crazy 8s' variants use
         case .scopa:    return "Scopa Rules"
         case .whot:     return "Whot Rules"
         case .yaniv:    return "Yaniv Rules"
@@ -210,6 +215,16 @@ struct RulesView: View {
                 (.system("suit.spade.fill"), "Choosing Trump", "Each player may order up the turned card's suit as trump or pass. If all pass, they may name a different suit. You can go alone without your partner for extra points."),
                 (.system("suit.club.fill"), "The Play", "Follow suit if you can. Trump beats everything, and the Jack of trump (the right bower) and the other Jack of the same color (the left bower) are the two highest trump."),
                 (.system("crown.fill"), "How to Win", "The team that picks trump needs 3 of the 5 tricks: 1 point, or 2 for all 5. If they fall short they're 'euchred' and the other team gets 2. First to 10 points wins!")
+            ]
+
+        case .idiot where (idiotVariant ?? IdiotVariant.forCurrentRegion()) == .vandtia:
+            // Vändtia's face-down cards sit under the face-up ones and turn up instead of being played blind, and you
+            // may pick up the pile by choice; the special cards are Idiot's.
+            return [
+                (.custom("colored.square.stack.3d.up"), "The Deal", "Everyone gets 3 face-down cards, each with a face-up card on top, and 3 cards in hand. Before play, you may swap your hand cards with your face-up cards."),
+                (.system("arrow.up.circle"), "The Play", "Play one or more cards of the same rank that are equal to or higher than the top of the pile, or pick up the whole pile instead. If you can't play, you must pick it up. Keep 3 cards in hand while there are cards left to draw."),
+                (.system("flame"), "Special Cards", "A 2 resets the pile and can be played on anything. A 10 burns the pile and lets you go again. Four of a kind in a row also burns it."),
+                (.system("person.fill.xmark"), "How to Lose", "When your hand is gone, play your face-up cards. Each face-down card turns face up when the card on it is played. The last player with cards loses!")
             ]
 
         case .idiot:

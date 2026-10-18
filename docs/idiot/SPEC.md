@@ -11,7 +11,7 @@ Single-pass v1, like Spades'/Hearts'. If a later task finds a bad call, fix this
 - **iMessage-only, human vs human.** No AI opponent.
 - **2 to 5 players, everyone for themselves.** `playerCount = clamp(seats.count, 2, 5)` from the conversation's participants (`normalizedSeats`); extra group members spectate via the existing unseated path. A 1v1 chat makes a 2-seat lobby.
 - **V2-only, no V1 payload**, even for 2 players. `createNewGameState` builds a `playerCount`-seat lobby (seat 0 creator, the rest `IdiotManager.unclaimedSeat`); `is1v1` is always `false`; no `IdiotGameState` (V1), no non-V2 decode branch, no menu group-chat gate. The manager refuses to act (reports `.idlePhase`, `waitingForPlayers`) until `lobbyIsFull` (Spades §3.5). Unlike Spades/Hearts the seat count varies (2-5), so the table stores `playerCount` and every seat loop uses it; nothing hard-codes 4. Seat-relative UI (viewer at the bottom, others clockwise) is the Cribbage/Golf idiom.
-- **Rules: one fixed ruleset, no house-rule toggles.** (7-lower, 8-skip, 3-transparent, joker-wild and "must pick up voluntarily" variants are out of v1; see Notes.)
+- **Rules: one fixed ruleset per region, no house-rule toggles.** (7-lower, 8-skip, 3-transparent and joker-wild variants are out of v1; see Notes.) Sweden plays the **Vändtia** variant instead, picked by the creator's region the way Crazy 8s picks Mau-Mau/Switch/Pesten: see §10. Everything below §10 describes Idiot; §10 lists only what Vändtia changes.
   - Deck: standard 52, no jokers. Each seat is dealt **3 face-down** ("blind") cards, **3 face-up** cards, and **3 hand** cards, dealt round-robin one at a time starting at seat 1 (left of the dealer, seat 0). The rest is the **stock** (face-down draw pile). 5 players use 45 cards, so the stock is 52 - 9n cards (n = 2..5 → 34, 25, 16, 7).
   - **Rank order (low → high):** 3 4 5 6 7 8 9 J Q K A. Define `idiotStrength(_ rank:)`: 3→3 … 9→9, J→11, Q→12, K→13, A→14 (`Rank.rawValue` treats ace as low; don't use it). **2 and 10 are special and have no strength** (see below).
   - **Swap phase** (before play): each seat, one at a time in seat order 0…n-1, may swap any number of its hand cards with its face-up cards (public information: everyone sees face-up cards), then declares `.ready`. A seat's swaps plus its `.ready` are one turn (one message). Nothing is played until every seat is ready.
@@ -264,6 +264,36 @@ Same process and tooling as Spades §8 (`docs/cribbage/tools/l10n/extract_new_ke
 - Payload size check `< 4000` (§3.3).
 - `xcodebuild` Debug/iphonesimulator, `CODE_SIGNING_ALLOWED=NO`, green with no warnings.
 - Simulator play-through (I9) — blocked on the iMessage-send HUMAN task: invite → joins (2 and 4+ seats) → swaps → play with a reset, a burn and a pick-up → blind phase → game over (construct directly if a natural finish is too long).
+
+## 10. Vändtia (regional rules variant)
+
+Owner's decision (2026-10-18): Vändtia is Idiot's regional rules variant for Sweden, "similar to how we modify Crazy 8s". Vändtia is the Swedish shedding game Shithead descends from (Pagat `beating/vandtia.html`, contributed by Dan Glimne; sv/en Wikipedia). Sources disagree on the house rules, so v1 takes **Pagat's main rules** and skips its optional variations:
+
+- **Covered face-down cards, no blind play.** Each face-down card lies under a face-up card. Playing a face-up card turns the card under it face up at once; it joins the face-up cards and plays like one. Nothing is ever played blind. (sv Wikipedia lists this as one of two options; en Wikipedia as a variation.)
+- **You may pick up the pile instead of playing**, from hand or from the face-up cards, whenever the pile has cards ("if you cannot or do not want to play"). With nothing playable you still must.
+- Everything else is Idiot's: the deal, the swap phase, the lowest card leads (en/sv Wikipedia), 2 resets, 10 and four of a kind burn and replay, draw back to 3, last player holding cards loses.
+- Left out on purpose: "no 2 as your last card" (a Pagat variation that can deadlock: a seat holding only a 2 on an empty pile could neither play nor pick up), the "glass 7" and drawing from the stock before picking up (en Wikipedia only), and 6+ players with two decks.
+
+**Region:** `IdiotVariant.forCurrentRegion()` is `.vandtia` for `SE` and `AX` (Åland, Swedish-speaking), otherwise `.idiot`. No source names another country. The creator's region picks it at `createNewGameState`, and the table carries it, so every seat plays the creator's game whatever its own region.
+
+**Engine** (`IdiotEngine.swift`):
+- `enum IdiotVariant: String, Codable { case idiot, vandtia }` with `turnsUpCoveredCards` / `allowsChoosingToPickUp`.
+- `IdiotTable` gains two Optional fields (older tables still decode as Idiot): `variant: IdiotVariant?` (read through `rules`, nil = `.idiot`) and `faceUpSlots: [[Int]]?`: Vändtia only, parallel to `faceUp`, the face-down slot (0-2) each face-up card sits on. A deal puts every face-up card on its own slot (`[0, 1, 2]`); swaps trade in place, so the slots never change in the swap phase.
+- Playing face-up cards in Vändtia removes each card and its slot, then for every played card that covered a face-down card: `faceDown[slot] = nil`, the card is appended to `faceUp` with its slot, and `.turnedUp(seat:index:card:)` is emitted (after `.played`, before any reset/burn). A face-up card whose slot is already bare turns nothing up.
+- `canPickUp(forSeat:)` = `mustPickUp` or (Vändtia, pile not empty, zone is hand/face-up). `.pickUp` checks it instead of `mustPickUp`.
+- Invariant (harness): at rest, every non-nil face-down slot in a Vändtia table has a face-up card on it, so `zoneInPlay` is never `.faceDown` and `.blindFlipped` never happens. Idiot tables have no `faceUpSlots`.
+
+**Payload:** no schema bump (Idiot hasn't shipped; the new fields are Optional). Worst-case URL is 1,982 characters across 2-5 seats and both variants.
+
+**UI:**
+- `IdiotStacksView` takes `faceUpSlots`: each slot draws its face-down card with its cover on top, and a turned-up card lies face up where the face-down card was. Idiot keeps its centred face-up row.
+- `.turnedUp` animation: the uncovered face-down card flips face up in place (0.3s), then commits with no fade.
+- Mode bar: in Vändtia the play bar also shows a quieter "Pick up" button whenever `canPickUp`; the forced red "Pick up the pile" bar is unchanged.
+- Names and captions follow the payload's variant (`IdiotVariant.displayName`, `inviteCaption`, `turnCaption`, `joinCaption`, `gameOverCaption(senderWon:)`, `lastPlaceMessage`). Vändtia reuses the Crazy 8s variants' "%@" sentences (`Let's Play %@!`, `Your turn in %@!`, `Joined %@!`, `I won in %@!`). The loser sees "You finished last!" rather than "You're the Idiot!".
+- Menu: `MenuGame.displayTitle`/`titleTextName` follow the region (`vandtiaTitleText`, a placeholder stacked bold-serif "Vändtia"; art stays `idiotArt`). `RulesView` takes `idiotVariant` and shows "%@ Rules" and the Vändtia deal/play/lose pages. Win tracking and Game Center stay under "Idiot", like every Crazy 8s variant counts as Crazy 8s.
+- Invite chant (`IdiotVariant.titleWords`): `SPELA / MED / VAND / TIA` for Swedish readers, otherwise ` LETS / PLAY / VANDTIA` (unaccented; the deck fonts are ASCII-only).
+
+**Localization:** 6 new keys (`Vändtia`, `You finished last!`, the pick-up VoiceOver hint, three rules pages) in all 21 languages plus Arabic: `docs/idiot/l10n/v1_build.py` → `v1_entries.json` (merge_strings.py) and `v1_ar_entries.json` (add_language.py). No native-speaker review.
 
 ## Notes / possible later amendments
 - Out of v1: 7-lower / 8-skip / 3-transparent variants, jokers, "swap after seeing the face-down flip", a multi-game series with Idiot/Scumbag rank carry-over, an AI.

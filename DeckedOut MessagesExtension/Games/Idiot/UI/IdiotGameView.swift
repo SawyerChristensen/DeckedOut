@@ -72,7 +72,7 @@ struct IdiotGameView: View {
         .accessibilityHidden(showRules)
         .overlay {
             if showRules {
-                RulesView(gameType: .idiot, isExpanded: true, onDismiss: { showRules = false })
+                RulesView(gameType: .idiot, idiotVariant: game.variant, isExpanded: true, onDismiss: { showRules = false })
                     .frame(maxWidth: UIScreen.main.bounds.width)
                     .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
             }
@@ -135,9 +135,10 @@ struct IdiotGameView: View {
                     seat: seat,
                     faceDown: game.displayTable.faceDown[seat],
                     faceUp: game.displayTable.faceUp[seat],
+                    faceUpSlots: game.displayTable.faceUpSlots?[seat],
                     backName: game.cardBack(forSeat: seat),
                     cardHeight: stackCardHeight,
-                    activeZone: game.viewerZone,
+                    activeZone: game.phase == .swapPhase ? .faceUp : game.viewerZone, //swapping takes a tap on a face-up card while the hand is still the zone in play
                     revealFaceDown: game.displayIsGameOver,
                     selectedFaceUpIDs: selectedFaceUpCardIDs,
                     dimmedFaceUpIDs: dimmedFaceUpCardIDs,
@@ -163,6 +164,7 @@ struct IdiotGameView: View {
                     seat: game.viewerSeat,
                     faceDown: game.displayTable.faceDown[game.viewerSeat],
                     faceUp: game.displayTable.faceUp[game.viewerSeat],
+                    faceUpSlots: game.displayTable.faceUpSlots?[game.viewerSeat],
                     backName: game.cardBack(forSeat: game.viewerSeat),
                     cardHeight: stackCardHeight,
                     revealFaceDown: game.displayIsGameOver
@@ -288,7 +290,7 @@ struct IdiotGameView: View {
     /// The Idiot's own device gets the loss framing (SPEC §5.5); everyone else is told they made it out.
     private var winMessage: String {
         if game.displayOpponentHasWon { // the viewer is the Idiot
-            return String(localized: "You're the Idiot!", comment: "Idiot win screen message when the local player finished last and is the Idiot")
+            return game.variant.lastPlaceMessage
         }
         return String(localized: "You made it out!", comment: "Idiot win screen message when the local player isn't the Idiot; their finishing place shows beneath it")
     }
@@ -447,6 +449,8 @@ struct IdiotGameView: View {
             try await flyToPile(cards, from: seat, zone: zone, pending: pending)
         case .blindFlipped(let seat, let index, let card, let legal):
             try await flipBlind(seat: seat, index: index, card: card, legal: legal, pending: pending)
+        case .turnedUp(let seat, let index, let card):
+            try await turnUp(seat: seat, index: index, card: card, pending: pending)
         case .drew(let seat, _):
             try await flyIntoHand(seat: seat, from: .stock, pending: pending, dwell: 0.4)
         case .reset:
@@ -645,6 +649,36 @@ struct IdiotGameView: View {
             flyingCards.removeAll { $0.id == flight.id }
             if isMine { hiddenPlayerBlindIndices.remove(index) } else { hiddenSeatBlindIndices[seat]?.remove(index) }
         }
+    }
+
+    /// Vändtia: the face-down card whose cover was just played turns over where it lies and stays there, face up. A
+    /// watcher's own seat has no slot anchors, so it commits and dwells.
+    private func turnUp(seat: Int, index: Int, card: Card, pending: IdiotManager.PendingStep) async throws {
+        try await pause(0.016) //a frame, so anchors reflect the current layout
+        let isMine = seat == game.mySeat
+        guard let origin = anchors[isMine ? .playerBlind(index) : .opponentBlind(seat: seat, index: index)] else {
+            commit(pending)
+            try await pause(0.5)
+            return
+        }
+        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: origin, faceUp: false)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { //hide the slot in the same update that shows the flight
+            flyingCards.append(flight)
+            if isMine { hiddenPlayerBlindIndices.insert(index) } else { hiddenSeatBlindIndices[seat, default: []].insert(index) }
+        }
+        try await pause(0.02)
+        withAnimation(.easeInOut(duration: 0.3).speed(motionSpeed)) {
+            updateFlyingCard(flight.id) { $0.flip = 0 }
+        }
+        try await pause(0.32)
+        withTransaction(transaction) { //the committed card lies exactly where the flight is, so swap them without a fade
+            game.commitStep(id: pending.id)
+            flyingCards.removeAll { $0.id == flight.id }
+            if isMine { hiddenPlayerBlindIndices.remove(index) } else { hiddenSeatBlindIndices[seat]?.remove(index) }
+        }
+        try await pause(0.2)
     }
 
     /// A 2 resets the pile: it commits (the requirement label goes back to "Any card"), then the top card pulses.

@@ -1,12 +1,13 @@
 import Foundation
 
-// Engine suite for I2/I3 (docs/idiot/SPEC.md §2, §3): named scenarios, invariant fuzzing and payload size/round trips.
+// Engine suite for I2/I3 and Vändtia (docs/idiot/SPEC.md §2, §3, §10): named scenarios, invariant fuzzing and payload size/round trips.
 // usage: run.sh [--games N]   (N = fuzz games per player count and per style)
 let arguments = CommandLine.arguments
 let gamesPerCount = arguments.firstIndex(of: "--games").flatMap { $0 + 1 < arguments.count ? Int(arguments[$0 + 1]) : nil } ?? 500
 let started = Date()
 
 runScenarios()
+runVandtiaScenarios()
 runFuzz(gamesPerCount: gamesPerCount)
 runPayloadChecks()
 

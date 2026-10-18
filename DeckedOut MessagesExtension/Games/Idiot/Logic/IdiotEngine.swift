@@ -5,6 +5,29 @@
 
 import Foundation
 
+/// The rules a table plays by. Picked from the creator's region when the game is created and stored in the table, so
+/// every seat plays the same game whatever its own region (as `Crazy8sVariant` does for Crazy 8s).
+enum IdiotVariant: String, Codable {
+    case idiot    // Shithead / Palace: the face-down cards are played blind once everything else is gone
+    case vandtia  // Swedish Vändtia (Pagat, after Dan Glimne): each face-down card turns face up as soon as the face-up
+                  // card on it is played, so nothing is played blind; and you may pick up the pile instead of playing
+
+    /// Each face-down card lies under a face-up card and turns face up when that card is played (Vändtia), rather than
+    /// being played blind at the end.
+    var turnsUpCoveredCards: Bool { self == .vandtia }
+
+    /// A seat may take the pile even when it has a legal play ("if you cannot or do not want to play").
+    var allowsChoosingToPickUp: Bool { self == .vandtia }
+
+    /// The variant a newly created game uses, from the creator's region: Sweden, and Swedish-speaking Åland, play
+    /// Vändtia; everyone else plays Idiot.
+    static func forCurrentRegion() -> IdiotVariant {
+        guard let region = Locale.current.region?.identifier else { return .idiot }
+        let vandtiaRegions: Set<String> = ["SE", "AX"]
+        return vandtiaRegions.contains(region) ? .vandtia : .idiot
+    }
+}
+
 /// Which of a seat's three groups of cards it may currently play from.
 enum IdiotZone: String, Codable { case hand, faceUp, faceDown }
 
@@ -30,6 +53,7 @@ enum IdiotEvent: Equatable {
     case playBegan(startSeat: Int)                                      // swap phase over; first seat named
     case played(seat: Int, cards: [Card], zone: IdiotZone)              // hand and face-up plays (a blind card gets `blindFlipped`)
     case blindFlipped(seat: Int, index: Int, card: Card, legal: Bool)   // `after` already has the card on the pile
+    case turnedUp(seat: Int, index: Int, card: Card)                    // Vändtia: the card on face-down slot `index` was played, so it's face up now (`after` has it in `faceUp`)
     case drew(seat: Int, count: Int)                                    // stock -> hand, 1...3 cards
     case reset(seat: Int)                                               // a 2 was played
     case burned(seat: Int, reason: IdiotBurnReason)                     // the pile left the game
@@ -69,10 +93,15 @@ struct IdiotTable: Codable, Equatable {
     var currentSeat: Int          // valid while .playing (the seat to act)
     var finishOrder: [Int]        // seats in the order they went out (the Idiot last, once the game is over)
     var idiotSeat: Int?           // set with .gameOver
+    var variant: IdiotVariant?    // nil = .idiot; read it through `rules`
+    var faceUpSlots: [[Int]]?     // Vändtia only, parallel to `faceUp`: the face-down slot (0-2) each face-up card sits on
+
+    /// The rules this table plays by.
+    var rules: IdiotVariant { variant ?? .idiot }
 
     // MARK: - Setup
 
-    static func newGame(playerCount: Int, seed: UInt64) -> IdiotTable {
+    static func newGame(playerCount: Int, seed: UInt64, variant: IdiotVariant = .idiot) -> IdiotTable {
         let count = min(max(playerCount, 2), 5)
         var deck = shuffledDeck(seed: seed)
         var blind: [[Card?]] = Array(repeating: [], count: count)
@@ -92,7 +121,8 @@ struct IdiotTable: Codable, Equatable {
         }
         return IdiotTable(seed: seed, playerCount: count, phase: .swapping, hands: hands, faceUp: up, faceDown: blind,
                           stock: deck, pile: [], ready: Array(repeating: false, count: count), currentSeat: 0,
-                          finishOrder: [], idiotSeat: nil)
+                          finishOrder: [], idiotSeat: nil, variant: variant,
+                          faceUpSlots: variant.turnsUpCoveredCards ? Array(repeating: [0, 1, 2], count: count) : nil)
     }
 
     /// A 52-card deck shuffled from `seed` with our own Fisher-Yates, so every app version agrees.
@@ -165,6 +195,14 @@ struct IdiotTable: Codable, Equatable {
     func mustPickUp(forSeat seat: Int) -> Bool {
         guard let zone = zoneInPlay(forSeat: seat), zone != .faceDown else { return false }
         return legalCards(forSeat: seat).isEmpty
+    }
+
+    /// True when the seat may take the pile: whenever it must, and in Vändtia whenever there's a pile to take and the
+    /// seat plays from its hand or face-up cards.
+    func canPickUp(forSeat seat: Int) -> Bool {
+        if mustPickUp(forSeat: seat) { return true }
+        guard rules.allowsChoosingToPickUp, !pile.isEmpty, let zone = zoneInPlay(forSeat: seat) else { return false }
+        return zone != .faceDown
     }
 
     func isOut(_ seat: Int) -> Bool {
@@ -254,9 +292,26 @@ struct IdiotTable: Codable, Equatable {
             throw IdiotRuleError.illegalPlay
         }
 
-        if zone == .hand { hands[seat].removeAll { cards.contains($0) } } else { faceUp[seat].removeAll { cards.contains($0) } }
+        var uncovered: [Int] = [] //Vändtia: face-down slots whose face-up card was just played
+        if zone == .hand {
+            hands[seat].removeAll { cards.contains($0) }
+        } else {
+            for card in cards {
+                guard let index = faceUp[seat].firstIndex(of: card) else { continue }
+                faceUp[seat].remove(at: index)
+                if let slot = faceUpSlots?[seat].remove(at: index), faceDown[seat][slot] != nil { uncovered.append(slot) }
+            }
+        }
         pile.append(contentsOf: cards)
         emit(.played(seat: seat, cards: cards, zone: zone), into: &steps)
+
+        for slot in uncovered {
+            guard let card = faceDown[seat][slot] else { continue }
+            faceDown[seat][slot] = nil
+            faceUp[seat].append(card)
+            faceUpSlots?[seat].append(slot)
+            emit(.turnedUp(seat: seat, index: slot, card: card), into: &steps)
+        }
 
         if zone == .hand, !stock.isEmpty {
             let count = min(3 - hands[seat].count, stock.count)
@@ -291,7 +346,7 @@ struct IdiotTable: Codable, Equatable {
     private mutating func pickUp(by seat: Int, into steps: inout [IdiotStep]) throws {
         guard phase == .playing else { throw IdiotRuleError.wrongPhase }
         guard actor == seat else { throw IdiotRuleError.notYourTurn }
-        guard mustPickUp(forSeat: seat) else { throw IdiotRuleError.illegalPickUp }
+        guard canPickUp(forSeat: seat) else { throw IdiotRuleError.illegalPickUp }
         takePile(by: seat, into: &steps)
     }
 

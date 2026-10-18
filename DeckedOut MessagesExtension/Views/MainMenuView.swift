@@ -2000,18 +2000,19 @@ struct MenuGame: Identifiable {
     var title: String
     var wins: Int = 0
 
-    /// The player-facing title. For Crazy 8s this follows the region's rule variant
-    /// (Crazy 8s / Mau-Mau / Switch); other games resolve their localized `title`.
+    /// The player-facing title. For Crazy 8s and Idiot this follows the region's rule variant
+    /// (Crazy 8s / Mau-Mau / Switch, Idiot / Vändtia); other games resolve their localized `title`.
     var displayTitle: String {
         switch type {
         case .crazy8s: return Crazy8sVariant.forCurrentRegion().displayName
+        case .idiot:   return IdiotVariant.forCurrentRegion().displayName
         default:       return String(localized: String.LocalizationValue(title))
         }
     }
 
     /// The localized title-text overlay for this card. Localization is handled inside the asset
-    /// catalog, so the asset name is fixed per game type. Crazy 8s additionally swaps the text
-    /// image to match the region's rule variant, mirroring ``artName``.
+    /// catalog, so the asset name is fixed per game type. Crazy 8s and Idiot additionally swap the
+    /// text image to match the region's rule variant (Crazy 8s also swaps ``artName``).
     var titleTextName: String {
         switch type {
         case .ginRummy: return "ginRummyTitleText"
@@ -2020,7 +2021,7 @@ struct MenuGame: Identifiable {
         case .spades:   return "spadesTitleText"
         case .hearts:   return "heartsTitleText"
         case .euchre:   return "euchreTitleText"
-        case .idiot:    return "idiotTitleText"
+        case .idiot:    return IdiotVariant.forCurrentRegion() == .vandtia ? "vandtiaTitleText" : "idiotTitleText"
         case .scopa:    return "scopaTitleText"
         case .whot:     return "whotTitleText"
         case .yaniv:    return "yanivTitleText"

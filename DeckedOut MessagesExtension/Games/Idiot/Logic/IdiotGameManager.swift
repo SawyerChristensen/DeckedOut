@@ -117,7 +117,12 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     var mustPickUp: Bool { phase == .playPhase && displayTable.mustPickUp(forSeat: viewerSeat) }
+    /// The viewer may take the pile: whenever it must, and in Vändtia whenever there is a pile to take.
+    var canPickUp: Bool { phase == .playPhase && displayTable.canPickUp(forSeat: viewerSeat) }
     var canPlayBlind: Bool { phase == .playPhase && viewerZone == .faceDown }
+
+    /// The rules the loaded game plays by, from its payload, so every seat sees the same name and rules whatever its region.
+    var variant: IdiotVariant { table.rules }
 
     var displayIsGameOver: Bool { phase == .gameEndPhase }
     /// Everyone but the Idiot counts as a winner for tracking; the win screen shows the placings.
@@ -201,7 +206,7 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     func pickUp() {
-        guard mustPickUp else {
+        guard canPickUp else {
             HapticManager.instance.playErrorFeedback()
             return
         }
@@ -230,7 +235,7 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
         case .played, .blindFlipped:
             SoundManager.instance.playCardSlap()
             HapticManager.instance.playCardSlap()
-        case .drew, .pickedUp, .burned:
+        case .drew, .pickedUp, .burned, .turnedUp:
             SoundManager.instance.playCardDeal()
         default:
             break
@@ -556,7 +561,8 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
     // MARK: - Creating and joining
 
     /// Always a lobby of two to five seats, sized by the conversation: the creator takes seat 0 and everyone else
-    /// claims a seat by joining. Swapping stays closed until every seat is taken.
+    /// claims a seat by joining. Swapping stays closed until every seat is taken. The creator's region picks the rules
+    /// (Vändtia in Sweden), and the table carries them to every seat.
     func createNewGameState(seats: [UUID]) -> Data? {
         guard let creator = seats.first else { return nil }
         let count = min(max(seats.count, 2), 5)
@@ -570,7 +576,7 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
             turnNumber: 0,
             seats: [creator] + Array(repeating: Self.unclaimedSeat, count: count - 1),
             seatCardBacks: initialBacks,
-            table: .newGame(playerCount: count, seed: seed),
+            table: .newGame(playerCount: count, seed: seed, variant: IdiotVariant.forCurrentRegion()),
             turnStartTable: nil,
             turnDecisions: [],
             lastActorSeat: nil)

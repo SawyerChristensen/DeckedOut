@@ -735,10 +735,10 @@ class MessagesViewController: MSMessagesAppViewController {
             self.activeGameEngine = EuchreManager.shared
             templateLayout.image = UIImage(named: "EuchreDefault")
             templateLayout.caption = NSLocalizedString("Let's Play Euchre!", comment: "Euchre invite caption/summary")
-        case .idiot: //always a 2-5 seat lobby, so no 1v1 gate
+        case .idiot: //always a 2-5 seat lobby, so no 1v1 gate. The creator's region picks the rules (Vändtia in Sweden), as createNewGameState does
             self.activeGameEngine = IdiotManager.shared
             templateLayout.image = UIImage(named: "IdiotDefault")
-            templateLayout.caption = NSLocalizedString("Let's Play Idiot!", comment: "Idiot invite caption/summary")
+            templateLayout.caption = IdiotVariant.forCurrentRegion().inviteCaption
         case .scopa: //always a 2-4 seat lobby, so no 1v1 gate
             self.activeGameEngine = ScopaManager.shared
             templateLayout.image = UIImage(named: "ScopaDefault")
@@ -865,11 +865,7 @@ class MessagesViewController: MSMessagesAppViewController {
                     templateLayout.caption = NSLocalizedString("You won in Euchre!", comment: "Euchre template win caption/summary")
                 }
             case .idiot: //the seat that goes out second to last ends the game, so the sender is never the Idiot
-                if activeGameEngine?.playerHasWon == true {
-                    templateLayout.caption = NSLocalizedString("I won in Idiot!", comment: "Idiot template win caption/summary")
-                } else {
-                    templateLayout.caption = NSLocalizedString("You won in Idiot!", comment: "Idiot template win caption/summary")
-                }
+                templateLayout.caption = IdiotManager.shared.variant.gameOverCaption(senderWon: activeGameEngine?.playerHasWon == true)
             case .scopa:
                 if activeGameEngine?.playerHasWon == true {
                     templateLayout.caption = NSLocalizedString("I won in Scopa!", comment: "Scopa template win caption/summary")
@@ -921,7 +917,7 @@ class MessagesViewController: MSMessagesAppViewController {
                 templateLayout.caption = NSLocalizedString("Your turn in Euchre!", comment: "Euchre template message caption")
             case .idiot:
                 templateLayout.image = UIImage(named: "IdiotDefault")
-                templateLayout.caption = NSLocalizedString("Your turn in Idiot!", comment: "Idiot template message caption")
+                templateLayout.caption = IdiotManager.shared.variant.turnCaption
             case .scopa:
                 templateLayout.image = UIImage(named: "ScopaDefault")
                 templateLayout.caption = NSLocalizedString("Your turn in Scopa!", comment: "Scopa template message caption")
@@ -1004,7 +1000,7 @@ class MessagesViewController: MSMessagesAppViewController {
             templateLayout.caption = NSLocalizedString("Joined Euchre!", comment: "Euchre join caption/summary")
         case .idiot:
             templateLayout.image = UIImage(named: "IdiotDefault")
-            templateLayout.caption = NSLocalizedString("Joined Idiot!", comment: "Idiot join caption/summary")
+            templateLayout.caption = IdiotManager.shared.variant.joinCaption
         case .scopa:
             templateLayout.image = UIImage(named: "ScopaDefault")
             templateLayout.caption = NSLocalizedString("Joined Scopa!", comment: "Scopa join caption/summary")

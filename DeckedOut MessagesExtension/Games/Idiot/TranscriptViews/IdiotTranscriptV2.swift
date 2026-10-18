@@ -13,6 +13,7 @@ struct IdiotTranscriptV2: View {
     var onHeightChange: ((CGFloat) -> Void)? = nil
 
     private var table: IdiotTable { gameState.table }
+    private var variant: IdiotVariant { table.rules } //the name follows the payload, so every participant sees the same game
     private var viewerSeat: Int? { gameState.seats.firstIndex(of: localParticipantID) } //nil for a group member watching without a seat
     private var gameOver: Bool { table.phase == .gameOver }
     private var isMyTurn: Bool {
@@ -30,8 +31,8 @@ struct IdiotTranscriptV2: View {
     }
 
     private var gameOverCaption: String {
-        if viewerIsTheIdiot { return String(localized: "You're the Idiot!", comment: "Idiot win screen message when the local player finished last and is the Idiot") }
-        return playerWon ? "I won in Idiot!" : "You won in Idiot!"
+        if viewerIsTheIdiot { return variant.lastPlaceMessage }
+        return variant.gameOverCaption(senderWon: playerWon)
     }
 
     /// "Pile 6 · Draw 12": what's left to play on and to draw.
@@ -69,7 +70,7 @@ struct IdiotTranscriptV2: View {
                 }
             }
 
-            CaptionTextView(isWaiting: !isMyTurn, altText: gameOver ? gameOverCaption : "Your turn in Idiot!", altTextIsLocalized: viewerIsTheIdiot, isFinalOverride: gameOver ? true : nil)
+            CaptionTextView(isWaiting: !isMyTurn, altText: gameOver ? gameOverCaption : variant.turnCaption, altTextIsLocalized: true, isFinalOverride: gameOver)
         }
         .onAppear {
             if playerWon {
@@ -90,7 +91,7 @@ struct IdiotTranscriptV2: View {
         .background(FeltBackgroundView())
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(Text("Idiot", comment: "VoiceOver accessibility label for the Idiot game transcript bubble"))
+        .accessibilityLabel(Text(verbatim: variant.displayName))
         .accessibilityInputLabels([
             Text("Idiot", comment: "Voice Control input label – Idiot game transcript bubble"),
             Text("Card Game", comment: "Voice Control input label – generic phrase for a card game"),
