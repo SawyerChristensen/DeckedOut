@@ -245,7 +245,7 @@ struct GolfGameView: View {
                     .frame(width: 91, height: 130)
                     .onTapGesture { handleDiscardTap() }
             } else { // display an outline of where a discarded card *should* go
-                RoundedRectangle(cornerRadius: 8)
+                CardOutline()
                     .strokeBorder(Color.white.opacity(0.2), lineWidth: 2)
                     .frame(width: 91, height: 130)
             }

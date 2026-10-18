@@ -89,7 +89,7 @@ struct CribbageTableCenterView: View {
 
             ZStack(alignment: .topLeading) {
                 if cards.isEmpty && fadingPile.isEmpty {
-                    RoundedRectangle(cornerRadius: 8)
+                    CardOutline()
                         .strokeBorder(Color.white.opacity(pileGlows ? 0.6 : 0.2), lineWidth: 2)
                         .frame(width: cardWidth, height: cardHeight)
                         .position(slotCenter(0))
@@ -164,7 +164,7 @@ struct CribbageTableCenterView: View {
         return VStack(spacing: 4) {
             ZStack {
                 if table.crib.isEmpty {
-                    RoundedRectangle(cornerRadius: 8)
+                    CardOutline()
                         .strokeBorder(Color.white.opacity(0.2), lineWidth: 2)
                         .frame(width: cardWidth, height: cardHeight)
                 }

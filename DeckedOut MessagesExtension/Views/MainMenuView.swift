@@ -1673,6 +1673,7 @@ struct MainMenuView: View {
                 Image(cardBackSelection.selectedName)
                     .resizable()
                     .aspectRatio(0.7, contentMode: .fit)
+                    .cardFoil(cardBackSelection.selectedName)
                     .frame(height: viewModel.presentationStyle == .expanded ? 200 : 150) // Make cards bigger in expanded!
                     .rotationEffect(i >= 5 - cardsAnimatedAway ? Angle(degrees: 45) : Angle(degrees: 0))
                     .offset(x: i >= 5 - cardsAnimatedAway ? (isIpad ? 400 : 225) : CGFloat(-i) * 3,
@@ -1780,11 +1781,17 @@ struct MainMenuView: View {
         let isSelected = (handSize == selectedHandSize)
         let suit = imageName.replacingOccurrences(of: String(selectedHandSize), with: "") //for edge case accessibility addressing
         
-        Image(cardBackSelection.themedFrontName(for: imageName))
-            .resizable()
-            .aspectRatio(0.7, contentMode: .fit)
-            .frame(height: 150)
-            .cornerRadius(8)
+        Group {
+            if CardFace.drawsFronts, let card = Card(imageName: imageName) {
+                CardFace(card: card, width: 150 * 0.7, style: .of(back: cardBackSelection.selectedName))
+            } else {
+                Image(cardBackSelection.themedFrontName(for: imageName))
+                    .resizable()
+                    .aspectRatio(0.7, contentMode: .fit)
+                    .frame(height: 150)
+                    .cornerRadius(8)
+            }
+        }
             .shadow(color: isSelected ? .white.opacity(0.5) : .black.opacity(0.3), radius: isSelected ? 15 : 5)
             .rotationEffect(.degrees(tilt))
             .offset(x: tilt * -2)

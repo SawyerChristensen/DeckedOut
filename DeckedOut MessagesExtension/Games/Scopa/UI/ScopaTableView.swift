@@ -98,7 +98,7 @@ struct ScopaTableView: View {
                             .shadow(radius: layer == 0 ? 4 : 1)
                     }
                 } else {
-                    RoundedRectangle(cornerRadius: cardHeight * 0.08, style: .continuous)
+                    CardOutline()
                         .strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .frame(width: cardWidth, height: cardHeight)
                 }

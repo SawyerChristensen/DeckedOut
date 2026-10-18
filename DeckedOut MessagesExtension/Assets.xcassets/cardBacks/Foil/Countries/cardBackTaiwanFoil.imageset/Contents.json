@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "cardBackTaiwanFoil.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

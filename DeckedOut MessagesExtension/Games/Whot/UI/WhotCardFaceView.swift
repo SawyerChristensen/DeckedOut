@@ -35,9 +35,9 @@ struct WhotCardFaceView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: cardHeight * 0.08, style: .continuous)
+            CardOutline()
                 .fill(Color.white)
-            RoundedRectangle(cornerRadius: cardHeight * 0.08, style: .continuous)
+            CardOutline()
                 .stroke(accent.opacity(0.4), lineWidth: max(1, cardHeight * 0.012))
 
             if card.isWhot {
@@ -69,7 +69,7 @@ struct WhotCardFaceView: View {
             }
         }
         .frame(width: cardWidth, height: cardHeight)
-        .clipShape(RoundedRectangle(cornerRadius: cardHeight * 0.08, style: .continuous))
+        .clipShape(CardOutline())
     }
 
     private var corner: some View {

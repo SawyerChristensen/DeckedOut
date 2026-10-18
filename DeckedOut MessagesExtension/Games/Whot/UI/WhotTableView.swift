@@ -62,7 +62,7 @@ struct WhotTableView: View {
                         .shadow(color: .black.opacity(0.3), radius: 5)
                         .transition(.identity) // a flying card is already on this spot when it lands
                 } else {
-                    RoundedRectangle(cornerRadius: cardHeight * 0.08, style: .continuous)
+                    CardOutline()
                         .strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .frame(width: cardWidth, height: cardHeight)
                 }

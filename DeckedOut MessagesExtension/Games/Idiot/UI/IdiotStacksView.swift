@@ -90,7 +90,7 @@ struct IdiotStacksView: View {
     private func faceDownSlot(index: Int, card: Card?) -> some View {
         let isActive = activeZone == .faceDown && card != nil
         ZStack {
-            RoundedRectangle(cornerRadius: cardHeight * 0.08, style: .continuous)
+            CardOutline()
                 .strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 .frame(width: cardWidth, height: cardHeight)
             if let card {

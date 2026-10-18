@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "enchLargeSpades.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

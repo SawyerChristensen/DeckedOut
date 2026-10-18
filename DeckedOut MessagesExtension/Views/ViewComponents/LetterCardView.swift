@@ -195,5 +195,7 @@ struct FlipOpacity: AnimatableModifier { //also used in regular cardView
         
         content
             .opacity(isVisible ? 1 : 0)
+            // No foil on a back part way over: the turn's too quick for it to do anything but flash.
+            .hidesCardFoil(abs(rotation.remainder(dividingBy: 180)) > 0.5)
     }
 }

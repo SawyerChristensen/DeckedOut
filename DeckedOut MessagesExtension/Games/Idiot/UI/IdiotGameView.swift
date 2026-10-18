@@ -204,7 +204,7 @@ struct IdiotGameView: View {
                     .frame(width: flying.height * 0.7, height: flying.height)
                     .shadow(color: .black.opacity(0.3), radius: 8)
                     .overlay {
-                        RoundedRectangle(cornerRadius: flying.height * 0.08, style: .continuous)
+                        CardOutline()
                             .fill(Color.lossRed.opacity(0.55 * flying.redFlash))
                             .frame(width: flying.height * 0.7, height: flying.height)
                     }

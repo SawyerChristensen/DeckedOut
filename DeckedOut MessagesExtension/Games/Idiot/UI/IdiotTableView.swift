@@ -58,7 +58,7 @@ struct IdiotTableView: View {
     private var pile: some View {
         VStack(spacing: 4) {
             ZStack {
-                RoundedRectangle(cornerRadius: cardHeight * 0.08, style: .continuous)
+                CardOutline()
                     .strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .frame(width: cardWidth, height: cardHeight)
                 if let top = table.pile.last {

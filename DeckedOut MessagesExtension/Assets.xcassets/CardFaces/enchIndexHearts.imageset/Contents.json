@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "enchIndexHearts.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

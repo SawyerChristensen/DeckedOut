@@ -79,6 +79,8 @@ struct MenuFlipCard: View, Animatable {
                     .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
             }
         }
+        // No foil on a card part way over: the turn's too quick for it to do anything but flash.
+        .hidesCardFoil(abs(rotation.remainder(dividingBy: 180)) > 0.5)
         .frame(height: cardHeight)
         .rotation3DEffect(.degrees(rotation), axis: (x: 0, y: 1, z: 0))
     }
@@ -86,19 +88,22 @@ struct MenuFlipCard: View, Animatable {
     @ViewBuilder
     private func face(showsThemes: Bool, isFront: Bool) -> some View {
         if showsThemes {
-            cardImage(themeBackName)
+            // In the picker only the centre card — the theme being looked at — catches the light; on
+            // the games side the whole hand of equipped backs has its foil.
+            cardImage(themeBackName, foil: abs(spin) < 90)
         } else if isFront {
             Image(uiImage: game.logoImage)
                 .resizable()
                 .aspectRatio(0.7, contentMode: .fit)
         } else {
-            cardImage(equippedBackName)
+            cardImage(equippedBackName, foil: true)
         }
     }
 
-    private func cardImage(_ name: String) -> some View {
-        Image(name)
+    private func cardImage(_ name: String, foil: Bool) -> some View {
+        Image(name, bundle: .kit)
             .resizable()
             .aspectRatio(0.7, contentMode: .fit)
+            .cardFoil(foil ? name : nil)
     }
 }

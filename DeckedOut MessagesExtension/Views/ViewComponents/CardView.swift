@@ -33,7 +33,21 @@ struct CardView: View { //where only one side is a (letter?)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 }
 
-    /// The resolved front asset name. Themed only for actual playing cards (`themesFront`);
+    /// The playing card `frontImage` names (`aceClubs`), drawn as a table face (`CardFace`) while
+    /// `CardFace.drawsFronts` is on. Nil for anything else — a joker, a game's logo card, or any
+    /// card while it's off — which is drawn as the painted asset `resolvedFrontName` names.
+    private var playingCard: Card? {
+        CardFace.drawsFronts ? Card(imageName: frontImage) : nil
+    }
+
+    /// The deck a playing card's face is drawn in: when `backImageName` is set, the card belongs to
+    /// someone else (an opponent), so it's *that* back's deck — never the local user's equipped
+    /// one. A back this build doesn't know deals classic faces.
+    private var faceStyle: CardFace.Style {
+        .of(back: backImageName ?? cardBackSelection.selectedName)
+    }
+
+    /// The resolved painted front asset name. Themed only for actual playing cards (`themesFront`);
     /// validated with fallback only when `validatesAssetNames`.
     ///
     /// When `backImageName` is set, the card belongs to someone else's deck (opponent), so the
@@ -76,13 +90,15 @@ struct CardView: View { //where only one side is a (letter?)
                 .modifier(FlipOpacity(rotation: rotation + 180))
             
             
-            // FRONT VIEW — the front swaps instantly when `resolvedFrontName` changes (cross-fade
+            // FRONT VIEW — the front swaps instantly when the card or its deck changes (cross-fade
             // disabled for now).
             ZStack {
                 if let frontUIImage {
                     Image(uiImage: frontUIImage)
                         .resizable()
                         .aspectRatio(0.7, contentMode: .fit)
+                } else if let playingCard {
+                    CardFace(card: playingCard, width: cardHeight * 0.7, style: faceStyle)
                 } else {
                     Image(resolvedFrontName)
                         .resizable()
@@ -97,6 +113,13 @@ struct CardView: View { //where only one side is a (letter?)
             axis: (x: 0.0, y: 1.0, z: 0.0) // Rotate around Y-axis
         )
     }
+}
+
+extension CardFace {
+    /// Whether playing cards are drawn (`CardFace`, PocketPoker's look) or shown as the painted
+    /// fronts in `cardFrontsDefault` and `cardFrontsEnchanted`. The painted fronts stay in the
+    /// catalog so the two can be switched between. Jokers have no drawn face and are always painted.
+    static let drawsFronts = true
 }
 
 /// A card-back image that cross-fades when `name` changes, instead of popping instantly. Used
@@ -121,11 +144,13 @@ struct CrossfadingBackImage: View {
             Image(name)
                 .resizable()
                 .aspectRatio(0.7, contentMode: .fit)
+                .cardFoil(name)
 
             if let fadingName {
                 Image(fadingName)
                     .resizable()
                     .aspectRatio(0.7, contentMode: .fit)
+                    .cardFoil(fadingName)
                     .opacity(fadeOpacity)
             }
         }
