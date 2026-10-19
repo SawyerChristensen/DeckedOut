@@ -936,7 +936,8 @@ struct MainMenuView: View {
                 withAnimation(.spring(response: 1, dampingFraction: 0.7).speed(motionSpeed)) {
                     showingThemes = true
                 }
-                
+                Task { await store.loadProductsIfMissing() } // prices that failed to load get another try
+
             } else { // In themes mode: equip the active theme (handles win-lock, ownership, purchase, and already-selected)
                 selectTheme(at: activeThemeIndex)
             }

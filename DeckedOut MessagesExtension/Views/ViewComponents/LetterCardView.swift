@@ -61,6 +61,8 @@ struct LetterCardImage: View {
         "cardBackWeb":       CardBackStyle(fontName: "KingthingsWidow", fontSize: 42, verticalOffset: 1),
         "cardBackKoi":       CardBackStyle(fontName: "SuperShake", fontSize: 26, verticalOffset: -2),
         "cardBackEnchanted": CardBackStyle(fontName: "BoecklinsUniverse", fontSize: 32, verticalOffset: 3),
+        // Over a field of clovers: the default serif, outlined like the flags so it stands off them
+        "cardBackBeginnersLuck": CardBackStyle(strokeWidth: 2),
         "cardBackRed":       CardBackStyle(fontName: holtzschueFontName, fontSize: 33, verticalOffset: 3),
         "cardBackBlue":      CardBackStyle(fontName: holtzschueFontName, fontSize: 33, verticalOffset: 3),
         "cardBackPurple":    CardBackStyle(fontName: holtzschueFontName, fontSize: 33, verticalOffset: 3),
@@ -72,14 +74,17 @@ struct LetterCardImage: View {
         "cardBackDenmark":     CardBackStyle(verticalOffset: -15, strokeWidth: 2),
         "cardBackFinland":     CardBackStyle(verticalOffset: -19, strokeWidth: 2),
         "cardBackIndia":       CardBackStyle(strokeWidth: 2),
+        "cardBackIndonesia":   CardBackStyle(strokeWidth: 2),
         "cardBackNorway":      CardBackStyle(verticalOffset: -17, strokeWidth: 2),
         "cardBackPoland":      CardBackStyle(strokeWidth: 2),
         "cardBackPortugal":    CardBackStyle(verticalOffset: 4),
         "cardBackSpain":       CardBackStyle(verticalOffset: 5, strokeWidth: 2),
         "cardBackSweden":      CardBackStyle(verticalOffset: -17, strokeWidth: 2),
         "cardBackSwitzerland": CardBackStyle(strokeWidth: 2),
+        "cardBackTaiwan":      CardBackStyle(strokeWidth: 2),
         "cardBackTurkey":      CardBackStyle(verticalOffset: -13, strokeWidth: 2),
         "cardBackUK":          CardBackStyle(strokeWidth: 2),
+        "cardBackUkraine":     CardBackStyle(strokeWidth: 2),
         "cardBackVietnam":     CardBackStyle(strokeWidth: 2),
     ]
 

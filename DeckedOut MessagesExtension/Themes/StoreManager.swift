@@ -37,16 +37,20 @@ final class StoreManager: ObservableObject {
 
     /// Consumables sold beside the themes — PocketPoker's chip packs. Set both before `start()`.
     var consumableProductIDs: [String] = []
-    /// Handed every verified consumable transaction before it's finished: one just bought, one
-    /// that went through while the app was away (Ask to Buy, an interrupted purchase), or one
-    /// since refunded (`revocationDate` set). A consumable is gone from the App Store's ledger
-    /// once finished, so this is the only chance to pay it out. It can be handed the same
-    /// transaction more than once, and has to pay out once.
-    var consumableHandler: ((Transaction) -> Void)?
+    /// Handed every verified consumable transaction, with its signed form, before it's finished: one
+    /// just bought, one that went through while the app was away (Ask to Buy, an interrupted
+    /// purchase), or one since refunded (`revocationDate` set). Answers whether it's been paid out —
+    /// PocketPoker's server has credited it — and only then is it finished: a consumable is gone from
+    /// the App Store's ledger once finished. Until then it's handed over again, at launch and by
+    /// `retryUnfinishedConsumables()`. It can be handed the same transaction more than once, and has
+    /// to pay out once.
+    var consumableHandler: ((VerificationResult<Transaction>) async -> Bool)?
 
     private var updatesTask: Task<Void, Never>?
     private var cloudObserver: NSObjectProtocol?
     private var hasStarted = false
+    private var isRetryingConsumables = false
+    private var isLoadingProducts = false
 
     private init() {}
 
@@ -91,15 +95,35 @@ final class StoreManager: ObservableObject {
         }
     }
 
+    /// Everything the App Store sells here. A pack-exclusive theme has no product of its own, and
+    /// asking for one would leave `loadProductsIfMissing` fetching again on every activation.
+    private var productIDs: [String] {
+        DeckTheme.all.filter { !$0.isPackExclusive }.compactMap(\.productID) + consumableProductIDs
+    }
+
     func loadProducts() async {
-        let ids = DeckTheme.all.compactMap(\.productID) + consumableProductIDs
-        guard !ids.isEmpty else { return }
+        let ids = productIDs
+        guard !ids.isEmpty, !isLoadingProducts else { return }
+        isLoadingProducts = true
+        defer { isLoadingProducts = false }
         do {
             let fetched = try await Product.products(for: ids)
+            // An empty answer is a failed fetch too; keep whatever an earlier one found.
+            guard !fetched.isEmpty else { return }
             products = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0) })
         } catch {
-            // Network unavailable, sandbox not signed in, etc. UI falls back to "—".
+            // Network unavailable, sandbox not signed in, etc. UI falls back to "—" until
+            // `loadProductsIfMissing()` tries again.
         }
+    }
+
+    /// Fetches the products again if any are missing. `start()` fetches once per process, and a
+    /// Messages extension's process lives across many openings, so a fetch that failed at launch
+    /// (offline, the App Store slow to answer) would otherwise leave every paid theme at "—", with
+    /// nothing to buy, until the system killed it. Call on every activation.
+    func loadProductsIfMissing() async {
+        guard hasStarted, productIDs.contains(where: { products[$0] == nil }) else { return }
+        await loadProducts()
     }
 
     func refreshEntitlements() async {
@@ -118,6 +142,7 @@ final class StoreManager: ObservableObject {
     @discardableResult
     func purchase(_ productID: String) async -> Bool {
         if isOwned(productID) { return true }
+        if products[productID] == nil { await loadProducts() }
         guard let product = products[productID] else { return false }
 
         purchaseInFlight = productID
@@ -144,21 +169,63 @@ final class StoreManager: ObservableObject {
         }
     }
 
-    /// Buys a consumable and hands it to `consumableHandler`. True once it's been paid out.
-    /// False on cancel/pending/failure — a pending one arrives through `Transaction.updates` if
-    /// it's approved later.
+    /// How buying a consumable went, for the caller to tell the player. Everything but `paidOut` and
+    /// `cancelled` needs saying: a consumable that was paid for and not paid out is money taken with
+    /// nothing shown for it.
+    enum ConsumablePurchase: Equatable {
+        /// Bought, paid out by `consumableHandler`, and finished.
+        case paidOut
+        /// Bought and charged, but `consumableHandler` couldn't pay it out yet. It's left unfinished,
+        /// and handed over again by `retryUnfinishedConsumables()` until it is.
+        case notPaidOut
+        /// Waiting on someone's approval (Ask to Buy) or a bank's check. Arrives through
+        /// `Transaction.updates` if it goes through.
+        case pending
+        case cancelled
+        /// The App Store didn't complete it, or what came back couldn't be verified. Not charged.
+        case failed
+    }
+
+    /// Buys a consumable and hands it to `consumableHandler`, finishing it once that's paid it out.
     @discardableResult
-    func purchaseConsumable(_ productID: String) async -> Bool {
-        guard let product = products[productID], let consumableHandler else { return false }
+    func purchaseConsumable(_ productID: String) async -> ConsumablePurchase {
+        guard let product = products[productID], let consumableHandler else { return .failed }
 
         purchaseInFlight = productID
         defer { purchaseInFlight = nil }
 
-        guard let result = try? await product.purchase(),
-              case .success(.verified(let transaction)) = result else { return false }
-        consumableHandler(transaction)
-        await transaction.finish()
-        return true
+        let result: Product.PurchaseResult
+        do {
+            result = try await product.purchase()
+        } catch {
+            return .failed
+        }
+        switch result {
+        case .success(let verification):
+            guard case .verified(let transaction) = verification else { return .failed }
+            guard await consumableHandler(verification) else { return .notPaidOut }
+            await transaction.finish()
+            return .paidOut
+        case .pending:
+            return .pending
+        case .userCancelled:
+            return .cancelled
+        @unknown default:
+            return .failed
+        }
+    }
+
+    /// Hands every consumable still unfinished to `consumableHandler` again — one it couldn't pay out
+    /// before, say because the server couldn't be reached — and finishes each it pays out now. Call on
+    /// every return to the app, and whenever paying out may have become possible (signing in).
+    func retryUnfinishedConsumables() async {
+        guard let consumableHandler, !isRetryingConsumables else { return }
+        isRetryingConsumables = true
+        defer { isRetryingConsumables = false }
+        for await result in Transaction.unfinished {
+            guard case .verified(let transaction) = result, transaction.productType == .consumable else { continue }
+            if await consumableHandler(result) { await transaction.finish() }
+        }
     }
 
     /// Required for non-consumable IAPs. Wire up to a "Restore Purchases" button.
@@ -172,10 +239,11 @@ final class StoreManager: ObservableObject {
     }
 
     /// Convenience: free themes (productID == nil) always count as owned.
-    /// Owning the master-unlock IAP also counts as owning any individual paid IAP.
+    /// Owning the master-unlock IAP also counts as owning any individual paid IAP, but not a theme
+    /// that only comes with a pack (`DeckTheme.isPackExclusive`).
     func isOwned(_ productID: String?) -> Bool {
         guard let id = productID else { return true }
-        if ownsMasterUnlock { return true }
+        if ownsMasterUnlock, !DeckTheme.packExclusiveProductIDs.contains(id) { return true }
         return ownedProductIDs.contains(id)
             || sisterCanonicalIDs.contains(SharedEntitlements.canonical(id))
     }
@@ -209,8 +277,7 @@ final class StoreManager: ObservableObject {
                     // Left unfinished where nothing can pay it out — the Messages extension sees
                     // the app's transactions too — so it's still there for the process that can.
                     guard let handler = self?.consumableHandler else { continue }
-                    handler(transaction)
-                    await transaction.finish()
+                    if await handler(result) { await transaction.finish() }
                     continue
                 }
                 await transaction.finish()

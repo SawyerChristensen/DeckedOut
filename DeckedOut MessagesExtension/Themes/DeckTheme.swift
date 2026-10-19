@@ -6,6 +6,9 @@
 //
 
 import SwiftUI
+#if canImport(PocketPokerKit)
+import PocketPokerKit
+#endif
 
 struct DeckTheme: Identifiable {
     let id = UUID()
@@ -25,6 +28,10 @@ struct DeckTheme: Identifiable {
     var productID: String?
     /// Total wins (across all games) required to unlock this theme. `nil` means no win gate.
     var requiredWins: Int? = nil
+    /// Never sold on its own: no App Store product, no price in chips, and not part of the master
+    /// unlock. It comes with PocketPoker's starter pack, onto the wallet's themes, and is listed only
+    /// once the player has it (`available`), in either app. The product ID is there for ownership.
+    var isPackExclusive: Bool = false
     /// ISO 3166-1 alpha-2 country code this theme is region-gated to (e.g. `"US"`). `nil` means the
     /// theme is shown everywhere. Flag themes are only visible when the device region OR the App Store
     /// storefront matches, so players generally only see the flag of the country they're tied to.
@@ -69,6 +76,14 @@ extension DeckTheme {
                   //productID: "Sawyer.DeckedOut.Theme.OceanGradient",
                   requiredWins: 2,
                   rulesColor: Color(red: 35/255, green: 170/255, blue: 235/255)),
+        
+        // MARK: Starter Pack
+        DeckTheme(title: "Beginner's Luck", /// with PocketPoker's starter pack only
+                  logoCard: "cardBackBeginnersLuck",
+                  productID: "Sawyer.DeckedOut.Theme.BeginnersLuck",
+                  isPackExclusive: true,
+                  rulesColor: Color(red: 100/255, green: 166/255, blue: 73/255), //clover green
+                  outlineColor: Color(red: 20/255, green: 70/255, blue: 35/255)), //deep green
         
         // MARK: Custom Series
         DeckTheme(title: "Koi", /// $1
@@ -175,6 +190,14 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 6/255, green: 3/255, blue: 141/255)), //navy
 
+        DeckTheme(title: "Indonesian Flag", /// $1
+                  logoCard: "cardBackIndonesia",
+                  productID: "Sawyer.DeckedOut.Theme.IndonesianFlag",
+                  regionCode: "ID",
+                  rulesColor: Color(red: 255/255, green: 0/255, blue: 0/255), //red
+                  textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
+                  outlineColor: Color(red: 255/255, green: 0/255, blue: 0/255)), //red
+
         DeckTheme(title: "Irish Flag", /// $1
                   logoCard: "cardBackIreland",
                   productID: "Sawyer.DeckedOut.Theme.IrishFlag",
@@ -265,6 +288,14 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 255/255, green: 0/255, blue: 0/255)), //red
         
+        DeckTheme(title: "Taiwanese Flag", /// $1
+                  logoCard: "cardBackTaiwan",
+                  productID: "Sawyer.DeckedOut.Theme.TaiwaneseFlag",
+                  regionCode: "TW",
+                  rulesColor: Color(red: 254/255, green: 0/255, blue: 0/255), //red
+                  textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
+                  outlineColor: Color(red: 254/255, green: 0/255, blue: 0/255)), //red
+
         DeckTheme(title: "Turkish Flag", /// $1
                   logoCard: "cardBackTurkey",
                   productID: "Sawyer.DeckedOut.Theme.TurkishFlag",
@@ -272,6 +303,14 @@ extension DeckTheme {
                   rulesColor: Color(red: 227/255, green: 10/255, blue: 23/255), //red
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 227/255, green: 10/255, blue: 23/255)), //red
+
+        DeckTheme(title: "Ukrainian Flag", /// $1
+                  logoCard: "cardBackUkraine",
+                  productID: "Sawyer.DeckedOut.Theme.UkrainianFlag",
+                  regionCode: "UA",
+                  rulesColor: Color(red: 0/255, green: 87/255, blue: 183/255), //blue
+                  textColor: Color(red: 255/255, green: 215/255, blue: 0/255), //yellow
+                  outlineColor: Color(red: 0/255, green: 87/255, blue: 183/255)), //blue
 
         DeckTheme(title: "Vietnamese Flag", /// $1
                   logoCard: "cardBackVietnam",
@@ -299,17 +338,20 @@ extension DeckTheme {
     /// themes — when adding a new flag theme, add its alpha-3 → alpha-2 entry here too.
     private static let storefrontAlpha3ToAlpha2: [String: String] = [
         "USA": "US", "AUS": "AU", "AUT": "AT", "BRA": "BR", "GBR": "GB", "CAN": "CA",
-        "DNK": "DK", "NLD": "NL", "FIN": "FI", "FRA": "FR", "DEU": "DE", "IND": "IN",
+        "DNK": "DK", "NLD": "NL", "FIN": "FI", "FRA": "FR", "DEU": "DE", "IND": "IN", "IDN": "ID",
         "IRL": "IE", "ITA": "IT", "JPN": "JP", "KOR": "KR", "MEX": "MX", "NOR": "NO",
-        "POL": "PL", "PRT": "PT", "RUS": "RU", "ESP": "ES", "SWE": "SE", "CHE": "CH",
-        "TUR": "TR", "VNM": "VN",
+        "POL": "PL", "PRT": "PT", "RUS": "RU", "ESP": "ES", "SWE": "SE", "CHE": "CH", "TWN": "TW",
+        "TUR": "TR", "UKR": "UA", "VNM": "VN",
     ]
 
     /// Themes available to show in the menu. Region-gated themes (the country flags) are included when
     /// their `regionCode` matches EITHER the device's current region OR the App Store storefront's
     /// country — so players see the flag of the country they're tied to — OR when the player already
     /// owns that flag, so a flag purchased abroad never disappears when they travel out of that region.
-    /// Non-gated themes are always included.
+    /// A player whose region and storefront differ sees both countries' flags: they may well be
+    /// multinational and want both (the user's call, 2026-10-13), so don't narrow this to one signal.
+    /// A pack-exclusive theme (`isPackExclusive`) is included once the player owns it. Other themes are
+    /// always included.
     ///
     /// Main-actor isolated because it reads `StoreManager` state; it's only ever read from the menu UI,
     /// which already runs on the main actor.
@@ -319,6 +361,8 @@ extension DeckTheme {
         let store = StoreManager.shared
         let storeRegion = store.storefrontCountryCode.flatMap { storefrontAlpha3ToAlpha2[$0] }
         return all.filter { theme in
+            // A pack's own back is listed once the player has it, and never before.
+            if theme.isPackExclusive { return store.directlyOwns(theme.productID) }
             guard let region = theme.regionCode else { return true }
             if region == deviceRegion || region == storeRegion { return true }
             // Only a flag purchased directly follows the player out of its region. Master unlock
@@ -331,4 +375,7 @@ extension DeckTheme {
     static func theme(forLogoCard name: String) -> DeckTheme? {
         return all.first(where: { $0.logoCard == name })
     }
+
+    /// The themes nobody can buy on their own (`isPackExclusive`), by product ID.
+    static let packExclusiveProductIDs = Set(all.filter(\.isPackExclusive).compactMap(\.productID))
 }

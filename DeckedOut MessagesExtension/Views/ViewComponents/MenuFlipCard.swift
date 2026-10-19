@@ -6,6 +6,9 @@
 //
 
 import SwiftUI
+#if canImport(PocketPokerKit)
+import PocketPokerKit
+#endif
 
 /// One physical card in the main menu's hand.
 ///

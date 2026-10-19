@@ -6,6 +6,9 @@
 //
 
 import SwiftUI
+#if canImport(PocketPokerKit)
+import PocketPokerKit
+#endif
 
 final class CurrentTheme: ObservableObject {
     static let shared = CurrentTheme()
@@ -37,9 +40,10 @@ final class CurrentTheme: ObservableObject {
     /// Must be accessed from the main thread, which is the case for all SwiftUI `body` callers.
     private static var assetExistenceCache: [String: Bool] = [:]
 
+    /// Looks in the shared catalog (the backs) and in this target's own (the extension's jokers).
     static func imageExists(_ name: String) -> Bool {
         if let cached = assetExistenceCache[name] { return cached }
-        let exists = UIImage(named: name) != nil
+        let exists = UIImage(named: name, in: .kit, with: nil) != nil || UIImage(named: name) != nil
         assetExistenceCache[name] = exists
         return exists
     }

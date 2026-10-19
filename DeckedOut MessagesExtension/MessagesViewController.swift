@@ -73,6 +73,7 @@ class MessagesViewController: MSMessagesAppViewController {
         // A theme bought in the sister app on this device lands in the shared App Group silently —
         // there's no notification for it, so re-read on every activation. Must be above the guard.
         StoreManager.shared.refreshSisterEntitlements()
+        Task { await StoreManager.shared.loadProductsIfMissing() }
         guard let message = conversation.selectedMessage, // Do we have a message? Can we decode it?
             let gameInfo = extractGameInfo(from: message) else { //No message to decode, the user is opening the main menu
             if presentationStyle != .transcript && children.isEmpty {
