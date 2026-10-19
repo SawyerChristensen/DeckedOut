@@ -48,14 +48,17 @@ struct MainMenuView: View {
         MenuGame(type: .ginRummy, title: "Gin Rummy"),
         MenuGame(type: .crazy8s, title: "Crazy 8s"),
         MenuGame(type: .golf, title: "Golf"),
-        MenuGame(type: .cribbage, title: "Cribbage"),
-        MenuGame(type: .spades, title: "Spades"),
-        MenuGame(type: .hearts, title: "Hearts"),
-        MenuGame(type: .euchre, title: "Euchre"),
-        MenuGame(type: .idiot, title: "Idiot"),
-        MenuGame(type: .scopa, title: "Scopa"),
-        MenuGame(type: .whot, title: "Whot"),
-        MenuGame(type: .yaniv, title: "Yaniv")
+        // Held back from the card-edge/foil release until each has had an independent review.
+        // Everything else for them (engines, views, transcripts, rules, strings) stays in place;
+        // restoring a game is uncommenting its line here.
+        // MenuGame(type: .cribbage, title: "Cribbage"),
+        // MenuGame(type: .spades, title: "Spades"),
+        // MenuGame(type: .hearts, title: "Hearts"),
+        // MenuGame(type: .euchre, title: "Euchre"),
+        // MenuGame(type: .idiot, title: "Idiot"), // also the only way into Vändtia
+        // MenuGame(type: .scopa, title: "Scopa"),
+        // MenuGame(type: .whot, title: "Whot"),
+        // MenuGame(type: .yaniv, title: "Yaniv")
     ]
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
