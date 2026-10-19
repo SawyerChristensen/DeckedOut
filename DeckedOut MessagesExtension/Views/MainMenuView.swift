@@ -13,6 +13,7 @@ struct MainMenuView: View {
     //@Environment(\.locale) var locale //for language detection
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize //which fronts the hand-size picker deals (`CardFace.drawsFronts`)
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: MenuViewModel
     private var isExpanded: Bool { viewModel.presentationStyle == .expanded }
@@ -866,7 +867,7 @@ struct MainMenuView: View {
             }
         }) {
             HStack { // Groups the icon and text
-                let currentIcon = showingThemes ? Image(systemName: "chevron.left") : Image("colored.text.book.closed")
+                let currentIcon = showingThemes ? Image(systemName: "chevron.backward") : Image("colored.text.book.closed")
                 let iconRenderSize = scaledButtonUnit * 7 // fixed render size; scaleEffect handles compact/expanded sizing
                 currentIcon
                     .font(.system(size: iconRenderSize, weight: showingThemes ? .medium : .regular))
@@ -1643,7 +1644,7 @@ struct MainMenuView: View {
                 golfAnimationOrder = [0, 1, 2, 3, 5].shuffled() + [4]
             }
         }) {
-            Image(systemName: "chevron.left")
+            Image(systemName: "chevron.backward")
                 .font(.title3.weight(.bold))
                 .foregroundColor(.primary)
                 .padding(14)
@@ -1811,7 +1812,7 @@ struct MainMenuView: View {
         let suit = imageName.replacingOccurrences(of: String(selectedHandSize), with: "") //for edge case accessibility addressing
         
         Group {
-            if CardFace.drawsFronts, let card = Card(imageName: imageName) {
+            if CardFace.drawsFronts(at: dynamicTypeSize), let card = Card(imageName: imageName) {
                 CardFace(card: card, width: 150 * 0.7, style: .of(back: cardBackSelection.selectedName))
             } else {
                 Image(cardBackSelection.themedFrontName(for: imageName))

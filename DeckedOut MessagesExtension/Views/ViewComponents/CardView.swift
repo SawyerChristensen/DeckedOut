@@ -31,13 +31,15 @@ struct CardView: View { //where only one side is a (letter?)
 
     @ObservedObject private var cardBackSelection = CurrentTheme.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 }
 
     /// The playing card `frontImage` names (`aceClubs`), drawn as a table face (`CardFace`) while
-    /// `CardFace.drawsFronts` is on. Nil for anything else — a joker, a game's logo card, or any
-    /// card while it's off — which is drawn as the painted asset `resolvedFrontName` names.
+    /// `CardFace.drawsFronts` says to at the player's text size. Nil for anything else — a joker, a
+    /// game's logo card, or any card at a normal text size — which is shown as the painted asset
+    /// `resolvedFrontName` names.
     private var playingCard: Card? {
-        CardFace.drawsFronts ? Card(imageName: frontImage) : nil
+        CardFace.drawsFronts(at: dynamicTypeSize) ? Card(imageName: frontImage) : nil
     }
 
     /// The deck a playing card's face is drawn in: when `backImageName` is set, the card belongs to
@@ -116,10 +118,14 @@ struct CardView: View { //where only one side is a (letter?)
 }
 
 extension CardFace {
-    /// Whether playing cards are drawn (`CardFace`, PocketPoker's look) or shown as the painted
-    /// fronts in `cardFrontsDefault` and `cardFrontsEnchanted`. The painted fronts stay in the
-    /// catalog so the two can be switched between. Jokers have no drawn face and are always painted.
-    static let drawsFronts = true
+    /// Whether playing cards are drawn (`CardFace`, PocketPoker's look: the rank as big as the corner
+    /// will hold) or shown as the painted full-art fronts in `cardFrontsDefault` and
+    /// `cardFrontsEnchanted`. The painted fronts are everyone's look; the drawn ones are the help for
+    /// a player who has turned their text size up to one of iOS's accessibility sizes (Settings >
+    /// Accessibility > Display & Text Size > Larger Text > Larger Accessibility Sizes) — someone who
+    /// needs the card readable at a glance, which a painted front's small index isn't. Jokers have no
+    /// drawn face and are always painted.
+    static func drawsFronts(at size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
 }
 
 /// A card-back image that cross-fades when `name` changes, instead of popping instantly. Used

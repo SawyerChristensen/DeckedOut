@@ -18,8 +18,9 @@ import PocketPokerKit
 ///
 /// Drawn rather than painted, so it's sharp at any size. A deck with fronts of its own brings its
 /// look to the same layout (`Style.enchanted`: its hand-drawn lettering and suits), and a back with
-/// an ace of spades of its own brings that (`Style.specialAce`). Every playing card dealt is drawn
-/// this way while `CardFace.drawsFronts` is on; the painted fronts stay in the catalog for when it's off.
+/// an ace of spades of its own brings that (`Style.specialAce`). Playing cards are drawn this way
+/// only for a player with an accessibility text size on (`CardFace.drawsFronts(at:)`); everyone else
+/// is dealt the painted fronts in the catalog.
 ///
 /// Mirrored from PocketPoker, as are its drawings (`Assets.xcassets/CardFaces`).
 struct CardFace: View {
@@ -121,6 +122,9 @@ struct CardFace: View {
             art
             index
         }
+        // A card's drawing is a physical object: its corner is its top left in every language, so it
+        // doesn't follow the layout direction of the screen it's dealt onto (the menu's hand-size picker).
+        .environment(\.layoutDirection, .leftToRight)
         .frame(width: width, height: height)
         .clipShape(shape)
         .overlay { shape.strokeBorder(.black.opacity(0.14), lineWidth: max(0.5, width * 0.01)) }

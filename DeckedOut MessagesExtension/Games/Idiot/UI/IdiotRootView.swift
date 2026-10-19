@@ -28,6 +28,7 @@ struct IdiotRootView: View {
             IdiotGameView()
                 .environmentObject(game)
                 .id(game.sessionID) // Rebuild the whole game subtree when a new session loads
+                .environment(\.layoutDirection, .leftToRight) // the table is a spatial diagram (seats, hands, flights); it keeps its layout in right-to-left languages
         }
     }
 }
