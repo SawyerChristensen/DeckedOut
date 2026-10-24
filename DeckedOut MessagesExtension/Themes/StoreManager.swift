@@ -51,6 +51,12 @@ final class StoreManager: ObservableObject {
     private var hasStarted = false
     private var isRetryingConsumables = false
     private var isLoadingProducts = false
+    /// Consumables `purchaseConsumable` is paying out right now, left to it. Handed over again
+    /// meanwhile — as unfinished, say, on the return from the App Store's sheet — a purchase was
+    /// posted to the server twice, and the repeat's answer could arrive first: the chips on the
+    /// stack with nothing to say they'd just been bought, and the first answer, which had the
+    /// chips fly in, then thrown away as older.
+    private var payingOut: Set<UInt64> = []
 
     private init() {}
 
@@ -203,6 +209,8 @@ final class StoreManager: ObservableObject {
         switch result {
         case .success(let verification):
             guard case .verified(let transaction) = verification else { return .failed }
+            payingOut.insert(transaction.id)
+            defer { payingOut.remove(transaction.id) }
             guard await consumableHandler(verification) else { return .notPaidOut }
             await transaction.finish()
             return .paidOut
@@ -223,7 +231,8 @@ final class StoreManager: ObservableObject {
         isRetryingConsumables = true
         defer { isRetryingConsumables = false }
         for await result in Transaction.unfinished {
-            guard case .verified(let transaction) = result, transaction.productType == .consumable else { continue }
+            guard case .verified(let transaction) = result, transaction.productType == .consumable,
+                  !payingOut.contains(transaction.id) else { continue }
             if await consumableHandler(result) { await transaction.finish() }
         }
     }
@@ -276,7 +285,8 @@ final class StoreManager: ObservableObject {
                 if transaction.productType == .consumable {
                     // Left unfinished where nothing can pay it out — the Messages extension sees
                     // the app's transactions too — so it's still there for the process that can.
-                    guard let handler = self?.consumableHandler else { continue }
+                    guard let handler = self?.consumableHandler,
+                          self?.payingOut.contains(transaction.id) == false else { continue }
                     if await handler(result) { await transaction.finish() }
                     continue
                 }
