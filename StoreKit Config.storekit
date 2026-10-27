@@ -507,6 +507,21 @@
     {
       "displayPrice" : "1.99",
       "familyShareable" : true,
+      "internalID" : "6827360570",
+      "localizations" : [
+        {
+          "description" : "A beam of light split into a rainbow by a prism.",
+          "displayName" : "Prism Theme",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "Sawyer.DeckedOut.Theme.Prism",
+      "referenceName" : "Prism",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
       "internalID" : "6785374806",
       "localizations" : [
         {
@@ -637,6 +652,21 @@
       ],
       "productID" : "Sawyer.DeckedOut.Theme.TaiwaneseFlag",
       "referenceName" : "Taiwanese Flag",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "6827360573",
+      "localizations" : [
+        {
+          "description" : "An angel pouring water between two cups, in a wreath.",
+          "displayName" : "Tarot Theme",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "Sawyer.DeckedOut.Theme.Tarot",
+      "referenceName" : "Tarot",
       "type" : "NonConsumable"
     },
     {

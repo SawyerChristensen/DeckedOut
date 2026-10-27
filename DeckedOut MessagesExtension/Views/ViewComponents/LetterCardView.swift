@@ -63,6 +63,8 @@ struct LetterCardImage: View {
         "cardBackEnchanted": CardBackStyle(fontName: "BoecklinsUniverse", fontSize: 32, verticalOffset: 3),
         // Over a field of clovers: the default serif, outlined like the flags so it stands off them
         "cardBackBeginnersLuck": CardBackStyle(strokeWidth: 2),
+        // Over the angel's robe: the default serif in black, outlined in white like the art's halos
+        "cardBackTarot":     CardBackStyle(strokeWidth: 2),
         "cardBackRed":       CardBackStyle(fontName: holtzschueFontName, fontSize: 33, verticalOffset: 3),
         "cardBackBlue":      CardBackStyle(fontName: holtzschueFontName, fontSize: 33, verticalOffset: 3),
         "cardBackPurple":    CardBackStyle(fontName: holtzschueFontName, fontSize: 33, verticalOffset: 3),

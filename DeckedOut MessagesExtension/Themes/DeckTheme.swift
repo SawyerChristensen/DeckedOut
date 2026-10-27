@@ -98,6 +98,18 @@ extension DeckTheme {
                   productID: "Sawyer.DeckedOut.Theme.Web",
                   rulesColor: Color(red: 0.10, green: 0.10, blue: 0.10)),
         
+        DeckTheme(title: "Tarot", /// $1
+                  logoCard: "cardBackTarot",
+                  productID: "Sawyer.DeckedOut.Theme.Tarot",
+                  rulesColor: Color(red: 255/255, green: 230/255, blue: 117/255), //the angel's gold cups
+                  textColor: Color(red: 0, green: 0, blue: 0), //black, like the art's ink
+                  outlineColor: Color(red: 255/255, green: 255/255, blue: 255/255)), //white, so the letters stand off the robe's black folds
+        
+        DeckTheme(title: "Prism", /// $1
+                  logoCard: "cardBackPrism",
+                  productID: "Sawyer.DeckedOut.Theme.Prism",
+                  rulesColor: Color(red: 134/255, green: 211/255, blue: 245/255)), //the beam's light blue as it enters the prism
+        
         // MARK: Country Series
         DeckTheme(title: "American Flag", /// $1
                   logoCard: "cardBackAmerica",
