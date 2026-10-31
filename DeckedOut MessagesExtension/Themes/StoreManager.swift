@@ -13,6 +13,15 @@ final class StoreManager: ObservableObject {
     static let shared = StoreManager()
 
     @Published private(set) var products: [String: Product] = [:]
+    /// Each product's price as the App Store last gave it, kept in the App Group for every launch
+    /// after: the App Store takes seconds to answer after a launch, and until it did the Chip Bank
+    /// opened with every price blank and no Pocket Poker+ shelf, then re-laid itself out as they
+    /// arrived (docs/performance.md §2g). `displayPrice(for:)` falls back on it; a purchase waits for
+    /// the real product. Replaced wholesale by each answer, so a product no longer sold here goes
+    /// within seconds of a launch.
+    private var lastDisplayPrices: [String: String]
+    private static let lastDisplayPricesKey = "lastDisplayPrices.\(SharedEntitlements.appKey)"
+    private static var groupDefaults: UserDefaults? { UserDefaults(suiteName: SharedEntitlements.appGroupID) }
     @Published private(set) var ownedProductIDs: Set<String> = []
     @Published private(set) var purchaseInFlight: String? = nil // productID currently being purchased, if any
     /// The App Store storefront's country, as an ISO 3166-1 *alpha-3* code (e.g. `"AUS"`). `nil` until
@@ -50,7 +59,8 @@ final class StoreManager: ObservableObject {
     private var cloudObserver: NSObjectProtocol?
     private var hasStarted = false
     private var isRetryingConsumables = false
-    private var isLoadingProducts = false
+    /// The fetch under way, for a second caller to wait on rather than start another.
+    private var productsFetch: Task<Void, Never>?
     /// Consumables `purchaseConsumable` is paying out right now, left to it. Handed over again
     /// meanwhile — as unfinished, say, on the return from the App Store's sheet — a purchase was
     /// posted to the server twice, and the repeat's answer could arrive first: the chips on the
@@ -58,7 +68,9 @@ final class StoreManager: ObservableObject {
     /// chips fly in, then thrown away as older.
     private var payingOut: Set<UInt64> = []
 
-    private init() {}
+    private init() {
+        lastDisplayPrices = Self.groupDefaults?.dictionary(forKey: Self.lastDisplayPricesKey) as? [String: String] ?? [:]
+    }
 
     deinit {
         if let cloudObserver { NotificationCenter.default.removeObserver(cloudObserver) }
@@ -68,12 +80,15 @@ final class StoreManager: ObservableObject {
     func start() async {
         guard !hasStarted else { return }
         hasStarted = true
-        if let storefront = await Storefront.current {
-            storefrontCountryCode = storefront.countryCode
-        }
         observeSisterEntitlements()
         updatesTask = listenForTransactions()
+        // The products first — the Chip Bank is waiting on their prices — with the storefront asked
+        // for alongside them rather than ahead of them.
+        async let storefront = Storefront.current
         await loadProducts()
+        if let storefront = await storefront {
+            storefrontCountryCode = storefront.countryCode
+        }
         await refreshEntitlements()
     }
 
@@ -104,23 +119,30 @@ final class StoreManager: ObservableObject {
     /// Everything the App Store sells here. A pack-exclusive theme has no product of its own, and
     /// asking for one would leave `loadProductsIfMissing` fetching again on every activation.
     private var productIDs: [String] {
-        DeckTheme.all.filter { !$0.isPackExclusive }.compactMap(\.productID) + consumableProductIDs
+        DeckTheme.all.filter { !$0.isPackExclusive }.compactMap(\.productID) + consumableProductIDs + [Self.plusProductID].compactMap { $0 }
     }
 
+    /// Fetches every product. A second call while one is under way waits for that one's answer.
     func loadProducts() async {
+        if let productsFetch { return await productsFetch.value }
         let ids = productIDs
-        guard !ids.isEmpty, !isLoadingProducts else { return }
-        isLoadingProducts = true
-        defer { isLoadingProducts = false }
-        do {
-            let fetched = try await Product.products(for: ids)
-            // An empty answer is a failed fetch too; keep whatever an earlier one found.
-            guard !fetched.isEmpty else { return }
-            products = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0) })
-        } catch {
-            // Network unavailable, sandbox not signed in, etc. UI falls back to "—" until
-            // `loadProductsIfMissing()` tries again.
+        guard !ids.isEmpty else { return }
+        let fetch = Task { @MainActor [self] in
+            do {
+                let fetched = try await Product.products(for: ids)
+                // An empty answer is a failed fetch too; keep whatever an earlier one found.
+                guard !fetched.isEmpty else { return }
+                products = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0) })
+                lastDisplayPrices = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0.displayPrice) })
+                Self.groupDefaults?.set(lastDisplayPrices, forKey: Self.lastDisplayPricesKey)
+            } catch {
+                // Network unavailable, sandbox not signed in, etc. UI falls back to the last price
+                // seen, or "—", until `loadProductsIfMissing()` tries again.
+            }
         }
+        productsFetch = fetch
+        await fetch.value
+        productsFetch = nil
     }
 
     /// Fetches the products again if any are missing. `start()` fetches once per process, and a
@@ -195,6 +217,8 @@ final class StoreManager: ObservableObject {
     /// Buys a consumable and hands it to `consumableHandler`, finishing it once that's paid it out.
     @discardableResult
     func purchaseConsumable(_ productID: String) async -> ConsumablePurchase {
+        // Priced from an earlier launch's answer while this one's is still to come: wait for it.
+        if products[productID] == nil { await loadProducts() }
         guard let product = products[productID], let consumableHandler else { return .failed }
 
         purchaseInFlight = productID
@@ -221,6 +245,62 @@ final class StoreManager: ObservableObject {
         @unknown default:
             return .failed
         }
+    }
+
+    /// How subscribing went, for the caller to tell the player.
+    enum SubscriptionPurchase: Equatable {
+        /// Subscribed, and in `plus`.
+        case subscribed
+        /// Waiting on someone's approval (Ask to Buy). Arrives through `Transaction.updates` if it goes
+        /// through.
+        case pending
+        case cancelled
+        /// The App Store didn't complete it, or what came back couldn't be verified. Not charged.
+        case failed
+    }
+
+    /// Subscribes to `productID` — Pocket Poker+ — and has it in `plus` once the App Store says so.
+    func purchaseSubscription(_ productID: String) async -> SubscriptionPurchase {
+        // Priced from an earlier launch's answer while this one's is still to come: wait for it.
+        if products[productID] == nil { await loadProducts() }
+        guard let product = products[productID] else { return .failed }
+
+        purchaseInFlight = productID
+        defer { purchaseInFlight = nil }
+
+        let result: Product.PurchaseResult
+        do {
+            result = try await product.purchase()
+        } catch {
+            return .failed
+        }
+        switch result {
+        case .success(let verification):
+            guard case .verified(let transaction) = verification else { return .failed }
+            await transaction.finish()
+            await refreshEntitlements()
+            return .subscribed
+        case .pending:
+            return .pending
+        case .userCancelled:
+            return .cancelled
+        @unknown default:
+            return .failed
+        }
+    }
+
+    /// Whether Pocket Poker+ renews when the period paid for ends, as the App Store has it — false once
+    /// the player has turned it off. Nil without it, or if the App Store couldn't say.
+    func plusWillRenew() async -> Bool? {
+        guard let id = Self.plusProductID, plus != nil,
+              let statuses = try? await products[id]?.subscription?.status else { return nil }
+        for status in statuses {
+            if case .verified(let transaction) = status.transaction, transaction.productID == id,
+               case .verified(let renewal) = status.renewalInfo {
+                return renewal.willAutoRenew
+            }
+        }
+        return nil
     }
 
     /// Hands every consumable still unfinished to `consumableHandler` again — one it couldn't pay out
@@ -267,15 +347,10 @@ final class StoreManager: ObservableObject {
             || sisterCanonicalIDs.contains(SharedEntitlements.canonical(id))
     }
 
-    /// Localized price for a product ID, or nil if products haven't loaded yet or IAPs are disabled.
+    /// Localized price for a product ID — the App Store's, or the last it gave in an earlier launch
+    /// while this one's is still to come. Nil before the first answer ever, or if it isn't sold here.
     func displayPrice(for productID: String) -> String? {
-        //guard let product = products[productID] else { return nil}
-            
-        // Reformat $1.00 -> $1
-        //return product.price.formatted(
-        //    product.priceFormatStyle.precision(.fractionLength(0...2))
-        //)
-        return products[productID]?.displayPrice
+        products[productID]?.displayPrice ?? lastDisplayPrices[productID]
     }
 
     private func listenForTransactions() -> Task<Void, Never> {
