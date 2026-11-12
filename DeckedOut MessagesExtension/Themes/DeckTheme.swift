@@ -100,6 +100,7 @@ extension DeckTheme {
         
         DeckTheme(title: "Tarot", /// $1
                   logoCard: "cardBackTarot",
+                  fronts: "Tarot", // only the jokers are themed; every other front falls back to default
                   productID: "Sawyer.DeckedOut.Theme.Tarot",
                   rulesColor: Color(red: 255/255, green: 230/255, blue: 117/255), //the angel's gold cups
                   textColor: Color(red: 0, green: 0, blue: 0), //black, like the art's ink
@@ -107,6 +108,7 @@ extension DeckTheme {
         
         DeckTheme(title: "Prism", /// $1
                   logoCard: "cardBackPrism",
+                  fronts: "Prism", // only the jokers are themed; every other front falls back to default
                   productID: "Sawyer.DeckedOut.Theme.Prism",
                   rulesColor: Color(red: 134/255, green: 211/255, blue: 245/255)), //the beam's light blue as it enters the prism
         
