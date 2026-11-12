@@ -111,7 +111,9 @@ struct MenuCardWheel: View {
     private var activeGameIndex: Int { gameIndex(for: currentCenterIndex) }
     private var activeThemeIndex: Int { themeIndex(for: currentCenterIndex) }
     private var activeGameTitle: String { games[activeGameIndex].displayTitle }
-    private var activeThemeTitle: String { themes[activeThemeIndex].title }
+    /// The theme's name in the player's language, as the title shows it (less its emoji): `title` is only
+    /// the catalog key, which is the English name.
+    private var activeThemeTitle: String { String(localized: String.LocalizationValue(themes[activeThemeIndex].title)) }
 
     private var continuousIndex: Double { Double(currentCenterIndex) - (Double(dragTranslation) / stepWidth) - (Double(animatedOffset) / stepWidth) }
     private var activeIndex: Int { Int(round(continuousIndex)) }

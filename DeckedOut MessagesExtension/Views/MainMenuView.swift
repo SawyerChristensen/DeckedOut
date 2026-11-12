@@ -81,7 +81,11 @@ struct MainMenuView: View {
     @State private var eagleProgress: Double = 0
     @State private var eagleOpacity: Double = 1
     @State private var eagleFlightGeneration = 0 //bumped on each new flight so stale completion timers can no-op instead of clobbering a newer flight
-    private let eagleFlightDuration: Double = 3.5
+    private let eagleCrossingDuration: Double = 1.75 //for the eagle to cross the screen's width; the flight adds only the little it spends hidden at each side
+    private var eagleFlightDuration: Double {
+        let width = max(UIScreen.main.bounds.width, 1)
+        return eagleCrossingDuration * Double((width + 2 * EagleGlide.sideMargin) / width)
+    }
 
     /// True while the theme picker is open and displaying the Spiderweb theme — drives the spider drop.
     private var isSpiderThemeActive: Bool {
@@ -96,10 +100,12 @@ struct MainMenuView: View {
     @State private var spiderRotation: Double = 0
     @State private var spiderOpacity: Double = 1
     @State private var spiderDropGeneration = 0 //bumped on each new drop so stale completion timers can no-op instead of clobbering a newer drop
-    @State private var spiderStartOffsetY: CGFloat = -500 //replaced once the title's on-screen position is measured
+    @State private var spiderStartOffsetY: CGFloat = -500 //replaced once the title's position in the menu is measured
+    private static let menuSpace = "MainMenu" //the coordinate space of the whole menu, which is all of it that shows
     private let spiderDescentDuration: Double = 1.5
     private let spiderHoldDuration: Double = 1.0
     private let spiderSpinDuration: Double = 0.6
+    private let spiderClimbDuration: Double = 0.6 //quicker back up than down: once it's turned it scurries off
 
     /// True while the theme picker is open and displaying the Koi theme — drives the koi's leap.
     private var isKoiThemeActive: Bool {
@@ -118,33 +124,58 @@ struct MainMenuView: View {
     @State private var koiExitOffsetY: CGFloat = -200 //replaced once the fish's on-screen position is measured
     private let koiLeapDuration: Double = 3.0
 
-    /// True while the theme picker is open and displaying the Enchanted theme — drives the fox's shapeshifting.
-    private var isEnchantedThemeActive: Bool {
-        showingThemes && themes[activeThemeIndex].logoCard == "cardBackEnchanted"
+    /// The theme on show whose title ends in a shapeshifting emoji, or nil while the picker is closed or
+    /// showing any other theme. Keyed by the theme rather than a plain on/off, so moving straight from
+    /// Tarot to Enchanted (they sit side by side) restarts the cycle with the new theme's emoji.
+    private var activeTitleShapeshift: TitleShapeshift? {
+        showingThemes ? TitleShapeshift.of(themes[activeThemeIndex].logoCard) : nil
     }
-    // Fox shapeshift (Enchanted theme) — the only one of these that loops instead of playing once: the 🦊
-    // ending the Enchanted title shrinks away and a different woodland animal grows back in its place, over
-    // and over, for as long as the theme is showing. Every pass opens on the fox, runs the other animals in
-    // a fresh random order, then comes back to the fox and reshuffles. Like the spider it rides inside the
-    // title, so it inherits that emoji's font and scaling; unlike the spider it *replaces* the glyph rather
-    // than covering it — the title is split around the fox, so there's nothing left underneath for a
-    // narrower animal to leave peeking out.
-    private static let enchantedFox = "🦊"
-    private static let enchantedGlow = Color(red: 255/255, green: 209/255, blue: 89/255).opacity(0.8) //golden yellow; the Enchanted title glows this instead of the usual white
-    @State private var enchantedShapes: [String] = MainMenuView.makeEnchantedShapeCycle()
-    @State private var enchantedShapeIndex = 0
-    @State private var enchantedShapeOpacity: Double = 1
-    @State private var enchantedShapeScale: Double = 1
-    @State private var enchantedShapeGeneration = 0 //bumped on each new cycle so stale completion timers can no-op instead of clobbering a newer cycle
-    private let enchantedShapeHoldDuration: Double = 1.1
-    private let enchantedShapeSwapDuration: Double = 0.35
+    // Title shapeshift (Enchanted and Tarot) — the only one of these that loops instead of playing once: the
+    // emoji ending the title (Enchanted's 🦊, Tarot's 🔮) shrinks away and another grows back in its place,
+    // over and over, for as long as the theme is showing. It always opens on the title's own emoji, then runs
+    // the others (see ``TitleShapeshift``): the fox comes back between passes, the crystal ball doesn't. Like the spider it rides inside the title, so
+    // it inherits that emoji's font and scaling; unlike the spider it *replaces* the glyph rather than
+    // covering it — the title is split around the emoji, so there's nothing left underneath for a narrower
+    // one to leave peeking out.
+    @State private var titleShapes: [String] = []
+    @State private var titleShapesCard = "" //the logoCard `titleShapes` was dealt for, so no other theme's title ever shows them
+    @State private var titleShapeIndex = 0
+    @State private var titleShapeOpacity: Double = 1
+    @State private var titleShapeScale: Double = 1
+    @State private var titleShapeGeneration = 0 //bumped on each new cycle so stale completion timers can no-op instead of clobbering a newer cycle
+    private let titleShapeHoldDuration: Double = 1.1
+    private let titleShapeSwapDuration: Double = 0.35
 
-    /// One full pass of the shapeshift: the fox first, then every other animal in a random order.
-    private static func makeEnchantedShapeCycle() -> [String] {
-        var animals = ["🦡", "🦌", "🐺", "🦫", "🦉", "🦆", "🐻", "🦝", "🐰", "🦨"]
-        if #available(iOS 17.4, *) { animals.append("🫎") } //the moose glyph only ships from 17.4 on; older systems would draw a missing-glyph box instead
-        return [enchantedFox] + animals.shuffled()
+    /// True while the theme picker is open and displaying the Prism theme — drives the light through the title.
+    private var isPrismThemeActive: Bool {
+        showingThemes && themes[activeThemeIndex].logoCard == "cardBackPrism"
     }
+    // Prism light (Prism theme) — the card back acted out by the title. A short pulse of white light shoots
+    // in from the side of the screen and vanishes into the start of the name; a band of spectrum crosses the
+    // letters as if the word were the prism; and where it leaves the word it bursts out as six fanning
+    // stripes, which then stream on off the side of the screen, their back end following the front. Only
+    // once the last of them has gone does the 🌈 grow in. Until then the title is the word alone, centered:
+    // the 🌈 and the space before it are lifted out of the title (as the fox is) and open up only as the
+    // rainbow arrives, pushing the word left to make room. Plays once.
+    private static let prismRainbow = "🌈"
+    @State private var isPrismShining = false //the lights are drawn only while this is set
+    @State private var isPrismRainbowShown = false
+    @State private var prismRainbowWidth: CGFloat = 0 //the 🌈 and the space before it, as laid out — the room the title opens up for them
+    @State private var prismBeamProgress: Double = 0 //the pulse's front, from the side of the screen (0) to the word (1), then on until its back has gone in too
+    @State private var prismSweep: Double = 0 //the spectrum's pass through the letters, 0 (left of them) ... 1 (right)
+    @State private var prismBurstProgress: Double = 0 //the stripes' front shooting out of the word (0...1), then their back following it off the screen (1...2)
+    @State private var prismLightOpacity: Double = 1 //every light at once, for a stop part-way through
+    @State private var prismShineGeneration = 0 //bumped on each new shine so stale timers can no-op instead of clobbering a newer one
+    @State private var prismWordSize: CGSize = .zero //the word as laid out, before the title's scaleEffects
+    @State private var prismBurstReach: CGFloat = 0 //from the word's end to just past the side of the screen, taken as each shine starts
+    private let prismPulseLength: CGFloat = 70 //points of white light in the beam
+    private let prismBeamDuration: Double = 0.45 //for the pulse's front to reach the word; its back follows at the same speed
+    private let prismSweepDelay: Double = 0.4 //just before the front lands, so the light is already in the letters as the beam goes in
+    private let prismSweepDuration: Double = 0.8
+    private let prismBurstDelay: Double = 1.0 //as the spectrum reaches the end of the word
+    private let prismBurstDuration: Double = 0.6
+    private let prismRunOffDelay: Double = 1.9 //a beat with the whole burst lit, then its back end streams off after the front
+    private let prismRunOffDuration: Double = 0.65 //ends as the back end crosses the side of the screen, and the 🌈 grows in
 
     private static func initialSelectedThemeIndex() -> Int {
         let name = CurrentTheme.shared.selectedName
@@ -157,6 +188,7 @@ struct MainMenuView: View {
     @State private var isTitleBarHidden: Bool = false
     @State private var isCardWheelHidden: Bool = false
     @State private var showingRules: Bool = false
+    @State private var containerWidth: CGFloat = 375 //the menu's width, replaced once laid out; what a title may fill (`titleFit`)
     @State private var showingThemes: Bool = false
     @State private var showingRestore: Bool = false
     @State private var isRestoring: Bool = false
@@ -238,6 +270,11 @@ struct MainMenuView: View {
             }
         }
         .background(FeltBackgroundView())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
+        //The menu's own space: what the spider must clear to be out of sight is the top of the menu, which
+        //draws nothing outside itself, not the top of the screen — in Messages' compact sheet that's half
+        //the screen further up.
+        .coordinateSpace(.named(Self.menuSpace))
         .onAppear {
             preloadWins()
             preloadThemeArtwork()
@@ -354,22 +391,54 @@ struct MainMenuView: View {
                 stopKoiLeapAndFade()
             }
         }
-        .onChange(of: isEnchantedThemeActive) { _, isActive in
-            if isActive {
-                startEnchantedShapeshift()
+        .onChange(of: activeTitleShapeshift?.logoCard) {
+            if let shapeshift = activeTitleShapeshift {
+                startTitleShapeshift(shapeshift)
             } else {
-                stopEnchantedShapeshift()
+                stopTitleShapeshift()
+            }
+        }
+        .onChange(of: isPrismThemeActive) { _, isActive in
+            if isActive {
+                startPrismShine()
+            } else {
+                stopPrismShineAndFade()
             }
         }
     }
     
+    // MARK: Title fit
+    //
+    // The game and theme titles sit on one line at one size, and the expanded sheet draws them 1.2 × 1.2
+    // larger still (`mainTitle` and `topSection` each scale by 1.2) — a scale layout never sees, so a long
+    // title used to run off both sides of the screen there, and wrap onto two lines in the compact sheet.
+    // Now each is measured on one line and drawn at its usual size right out to `titleEdgeMargin` from the
+    // screen's edges; only a title that would run off the screen shrinks, and only just enough to fit.
+
+    /// How close to the screen's edges a title may come before it shrinks.
+    private static let titleEdgeMargin: CGFloat = 4
+    /// How much larger than laid out the top section draws its titles.
+    private var titleDrawScale: CGFloat { isExpanded ? 1.2 * 1.2 : 1 }
+
+    /// What a title is scaled by so it never runs off the screen: 1 — its usual size — for every title that
+    /// fits, which is nearly all of them. `text` is the whole title, emoji included, measured from its text
+    /// rather than read back from layout: it's right in the title's first frame, and it holds still while an
+    /// animation opens the 🌈 or swaps the fox for another animal.
+    private func titleFit(_ text: String) -> CGFloat {
+        let drawn = TitleMetrics.width(of: text, at: dynamicTypeSize) * titleDrawScale
+        let room = containerWidth - 2 * Self.titleEdgeMargin
+        return drawn > room ? room / drawn : 1
+    }
+
     private var gameTitleFace: some View {
         Text(verbatim: availableGames[activeGameIndex].displayTitle)
             .font(.largeTitle)
             .fontWeight(.semibold)
             .fontDesign(.serif)
+            .fixedSize() //one line, at its full width: `titleFit` shrinks it rather than letting it wrap
             .foregroundColor(.white)
             .shadow(color: .white.opacity(0.33), radius: 5)
+            .scaleEffect(titleFit(availableGames[activeGameIndex].displayTitle))
             .id(activeGameIndex)
             .transition(.asymmetric(
                 insertion: .move(edge: titleTransitionEdge).combined(with: .opacity),
@@ -381,34 +450,44 @@ struct MainMenuView: View {
             .accessibilityHidden(showingThemes)
     }
 
-    /// The Enchanted title's localized text split around its 🦊, or nil for every other theme — and for any
-    /// translation that has lost the fox, which then renders as an ordinary one-piece title.
-    private var enchantedTitleParts: (before: String, after: String)? {
-        guard themes[activeThemeIndex].logoCard == "cardBackEnchanted" else { return nil }
-        let title = String(localized: String.LocalizationValue(themes[activeThemeIndex].title))
-        guard let fox = title.range(of: Self.enchantedFox) else { return nil }
-        return (String(title[..<fox.lowerBound]), String(title[fox.upperBound...]))
+    /// The active theme's name in the player's language. The catalogs hold the name alone; its emoji comes
+    /// from ``DeckTheme/emoji``.
+    private var themeName: String {
+        String(localized: String.LocalizationValue(themes[activeThemeIndex].title))
     }
 
-    /// The active theme's name: one plain localized Text, except for Enchanted, whose fox is lifted out into
-    /// its own view so it can be swapped for the other woodland animals.
+    /// The whole title as drawn, emoji included — what ``titleFit(_:)`` measures.
+    private var themeTitleString: String {
+        themeName + (themes[activeThemeIndex].emoji.map { " " + $0 } ?? "")
+    }
+
+    /// The active theme's name with its emoji after it — on its left in Arabic, where the menu lays out
+    /// right to left. The emoji is its own view, so Enchanted's and Tarot's can shapeshift and the spider
+    /// can find the web.
     @ViewBuilder
     private var themeTitleText: some View {
-        if let parts = enchantedTitleParts {
+        let theme = themes[activeThemeIndex]
+        if let parts = prismTitleParts {
+            prismTitle(parts)
+        } else if let emoji = theme.emoji {
             HStack(spacing: 0) {
-                Text(verbatim: parts.before)
-                enchantedShapeView
-                Text(verbatim: parts.after)
+                Text(verbatim: themeName + " ")
+                if let shapeshift = TitleShapeshift.of(theme.logoCard) {
+                    titleShapeView(shapeshift)
+                } else {
+                    Text(verbatim: emoji)
+                }
             }
         } else {
-            Text(LocalizedStringKey(themes[activeThemeIndex].title))
+            Text(verbatim: themeName)
         }
     }
 
-    /// The glow behind the theme's name. Enchanted glows gold — words and shapeshifting animal alike, since
-    /// this is one shadow over the whole title; every other theme keeps the menu's usual faint white.
+    /// The glow behind the theme's name. A shapeshifting title glows its own color (Enchanted gold, Tarot
+    /// purple) — words and emoji alike, since this is one shadow over the whole title; every other theme
+    /// keeps the menu's usual faint white.
     private var themeTitleGlow: Color {
-        themes[activeThemeIndex].logoCard == "cardBackEnchanted" ? Self.enchantedGlow : .white.opacity(0.33)
+        TitleShapeshift.of(themes[activeThemeIndex].logoCard)?.glow ?? .white.opacity(0.33)
     }
 
     private var themeTitleFace: some View {
@@ -419,8 +498,10 @@ struct MainMenuView: View {
             .font(.largeTitle)
             .fontWeight(.semibold)
             .fontDesign(.serif)
+            .fixedSize() //one line, at its full width: `titleFit` shrinks it rather than letting it wrap
             .foregroundColor(.white)
             .shadow(color: themeTitleGlow, radius: 5)
+            .scaleEffect(titleFit(themeTitleString))
             .id(activeThemeIndex)
             .transition(.asymmetric(
                 insertion: .move(edge: themeTitleTransitionEdge).combined(with: .opacity),
@@ -429,7 +510,7 @@ struct MainMenuView: View {
             .animation(.easeInOut.speed(motionSpeed), value: activeThemeIndex)
             .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
             .modifier(FlipOpacity(rotation: showingThemes ? 0 : 180))
-            .accessibilityLabel(Text("Selected theme: \(themes[activeThemeIndex].title)", comment: "VoiceOver accessibility label that announces the currently selected card-back theme, e.g. 'Selected theme: Sunset'"))
+            .accessibilityLabel(Text("Selected theme: \(themeName)", comment: "VoiceOver accessibility label that announces the currently selected card-back theme, e.g. 'Selected theme: Sunset'"))
             .accessibilityHidden(!showingThemes)
     }
 
@@ -492,11 +573,11 @@ struct MainMenuView: View {
     /// Type size, and through the title's scaleEffects — without any of it having to be measured.
     private var spiderOverlay: some View {
         Text("🕷️")
-            .background( //measures how far up the spider must travel to clear the top of the screen
+            .background( //measures how far up the spider must travel to clear the top of the menu
                 GeometryReader { proxy in
                     Color.clear
-                        .onAppear { updateSpiderStartOffset(from: proxy.frame(in: .global)) }
-                        .onChange(of: proxy.frame(in: .global)) { _, frame in
+                        .onAppear { updateSpiderStartOffset(from: proxy.frame(in: .named(Self.menuSpace))) }
+                        .onChange(of: proxy.frame(in: .named(Self.menuSpace))) { _, frame in
                             updateSpiderStartOffset(from: frame)
                         }
                 }
@@ -513,7 +594,7 @@ struct MainMenuView: View {
     /// larger than it's computed here, which only ever carries the spider further off-screen.
     private func updateSpiderStartOffset(from frame: CGRect) {
         guard frame.height > 0 else { return } //nothing laid out yet — keep the placeholder
-        spiderStartOffsetY = -(frame.maxY + frame.height)
+        spiderStartOffsetY = -(frame.maxY + frame.height * 0.25) //just clear of the top, so it shows as soon as it starts down
     }
 
     private func startSpiderDrop() {
@@ -531,7 +612,9 @@ struct MainMenuView: View {
             isSpiderDropping = true
         }
 
-        withAnimation(.easeInOut(duration: spiderDescentDuration).speed(motionSpeed)) {
+        //Out: it drops in at once on its thread and slows as it reaches the web, rather than easing out of
+        //rest above the menu where nothing of it shows.
+        withAnimation(.easeOut(duration: spiderDescentDuration).speed(motionSpeed)) {
             spiderOffsetY = 0 //trailing alignment already sits it on the web, so zero offset covers the emoji outright
         }
 
@@ -546,11 +629,11 @@ struct MainMenuView: View {
         let climbDelay = spinDelay + spiderSpinDuration / motionSpeed
         DispatchQueue.main.asyncAfter(deadline: .now() + climbDelay) {
             guard generation == spiderDropGeneration, isSpiderDropping else { return }
-            withAnimation(.easeIn(duration: spiderDescentDuration).speed(motionSpeed)) {
+            withAnimation(.easeIn(duration: spiderClimbDuration).speed(motionSpeed)) {
                 spiderOffsetY = spiderStartOffsetY //back up and off the top of the screen
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + climbDelay + spiderDescentDuration / motionSpeed) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + climbDelay + spiderClimbDuration / motionSpeed) {
             guard generation == spiderDropGeneration else { return }
             isSpiderDropping = false //round trip finished naturally; reset for next time
         }
@@ -611,18 +694,23 @@ struct MainMenuView: View {
         //rather than cut it off, so a restarted leap would inherit the previous one's leftover momentum.
         var resetTransaction = Transaction()
         resetTransaction.disablesAnimations = true
+        //Not from the very start of the arc but from just off the left edge, already swimming: the arc's
+        //first stretch is the fish easing out of rest where none of it shows.
+        let entry = KoiArc.entryProgress(screenWidth: UIScreen.main.bounds.width)
         withTransaction(resetTransaction) {
-            koiProgress = 0 //snap back off-screen left, at the waterline
+            koiProgress = entry //snap back off-screen left, at the waterline
             koiOpacity = 1
             isKoiLeaping = true
         }
 
         //Linear on purpose: the burst out of the water and the fall back into it are eased separately
-        //inside KoiArc, which one curve spanning both of them couldn't express.
-        withAnimation(.linear(duration: koiLeapDuration).speed(motionSpeed)) {
+        //inside KoiArc, which one curve spanning both of them couldn't express. The rest of the leap keeps
+        //the whole one's pace.
+        let duration = koiLeapDuration * (1 - entry)
+        withAnimation(.linear(duration: duration).speed(motionSpeed)) {
             koiProgress = 1
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + koiLeapDuration / motionSpeed) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration / motionSpeed) {
             guard generation == koiLeapGeneration else { return } //a newer leap has since started — leave its state alone
             isKoiLeaping = false //leap finished naturally; reset for next time
         }
@@ -642,77 +730,283 @@ struct MainMenuView: View {
         }
     }
 
-    /// The animal currently standing in for the Enchanted theme's fox.
-    private var enchantedShape: String {
-        enchantedShapes.indices.contains(enchantedShapeIndex) ? enchantedShapes[enchantedShapeIndex] : Self.enchantedFox
+    /// The emoji standing in for `shapeshift`'s own right now — its own whenever the running cycle was dealt
+    /// for another theme (the neighbor it was just swiped in from) or none has run yet.
+    private func titleShape(of shapeshift: TitleShapeshift) -> String {
+        guard titleShapesCard == shapeshift.logoCard, titleShapes.indices.contains(titleShapeIndex) else { return shapeshift.lead }
+        return titleShapes[titleShapeIndex]
     }
 
-    /// The shapeshifting animal spliced into the Enchanted title in place of its 🦊. Like the spider it
-    /// deliberately sets no font of its own: sitting inside the title, it inherits the title's, so it renders
-    /// at exactly the size — in any language, at any Dynamic Type size, through the title's scaleEffects —
-    /// that the fox it replaced would have.
-    private var enchantedShapeView: some View {
-        Text(verbatim: enchantedShape)
-            .scaleEffect(enchantedShapeScale)
-            .opacity(enchantedShapeOpacity)
+    /// The shapeshifting emoji spliced into the title in place of its own. Like the spider it deliberately
+    /// sets no font of its own: sitting inside the title, it inherits the title's, so it renders at exactly
+    /// the size — in any language, at any Dynamic Type size, through the title's scaleEffects — that the
+    /// emoji it replaced would have.
+    private func titleShapeView(_ shapeshift: TitleShapeshift) -> some View {
+        let isCycling = titleShapesCard == shapeshift.logoCard
+        return Text(verbatim: titleShape(of: shapeshift))
+            .scaleEffect(isCycling ? titleShapeScale : 1)
+            .opacity(isCycling ? titleShapeOpacity : 1)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 
-    private func startEnchantedShapeshift() {
-        enchantedShapeGeneration += 1
-        let generation = enchantedShapeGeneration //stamps this cycle so stale timers below can recognize they've been superseded
+    private func startTitleShapeshift(_ shapeshift: TitleShapeshift) {
+        titleShapeGeneration += 1
+        let generation = titleShapeGeneration //stamps this cycle so stale timers below can recognize they've been superseded
 
         //Same reasoning as the eagle's reset: a plain assignment would retarget a still-running animation
         //rather than cut it off, so a restarted cycle would open blended with the previous one's leftover fade.
         var resetTransaction = Transaction()
         resetTransaction.disablesAnimations = true
         withTransaction(resetTransaction) {
-            enchantedShapes = Self.makeEnchantedShapeCycle()
-            enchantedShapeIndex = 0 //the fox always leads
-            enchantedShapeOpacity = 1
-            enchantedShapeScale = 1
+            titleShapes = shapeshift.cycle()
+            titleShapesCard = shapeshift.logoCard
+            titleShapeIndex = 0 //the title's own emoji always leads
+            titleShapeOpacity = 1
+            titleShapeScale = 1
         }
-        scheduleEnchantedShapeSwap(generation: generation)
+        scheduleTitleShapeSwap(shapeshift, generation: generation)
     }
 
-    /// Holds the animal on screen for a beat, shrinks it away, swaps the next one in behind the cover of
+    /// Holds the emoji on screen for a beat, shrinks it away, swaps the next one in behind the cover of
     /// that gap and grows it back — then queues itself again, so the cycle runs until the theme changes.
-    private func scheduleEnchantedShapeSwap(generation: Int) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + enchantedShapeHoldDuration / motionSpeed) {
-            guard generation == enchantedShapeGeneration else { return } //a newer cycle (or a stop) has since taken over
-            withAnimation(.easeIn(duration: enchantedShapeSwapDuration).speed(motionSpeed)) {
-                enchantedShapeOpacity = 0
-                enchantedShapeScale = 0.6 //shrinks out rather than simply fading, so the swap reads as the animal transforming
+    private func scheduleTitleShapeSwap(_ shapeshift: TitleShapeshift, generation: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + titleShapeHoldDuration / motionSpeed) {
+            guard generation == titleShapeGeneration else { return } //a newer cycle (or a stop) has since taken over
+            withAnimation(.easeIn(duration: titleShapeSwapDuration).speed(motionSpeed)) {
+                titleShapeOpacity = 0
+                titleShapeScale = 0.6 //shrinks out rather than simply fading, so the swap reads as a transformation
             }
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + enchantedShapeSwapDuration / motionSpeed) {
-                guard generation == enchantedShapeGeneration else { return }
-                advanceEnchantedShape() //swapped while it's invisible, so the two animals are never on screen together
-                withAnimation(.easeOut(duration: enchantedShapeSwapDuration).speed(motionSpeed)) {
-                    enchantedShapeOpacity = 1
-                    enchantedShapeScale = 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + titleShapeSwapDuration / motionSpeed) {
+                guard generation == titleShapeGeneration else { return }
+                advanceTitleShape(shapeshift) //swapped while it's invisible, so the two are never on screen together
+                withAnimation(.easeOut(duration: titleShapeSwapDuration).speed(motionSpeed)) {
+                    titleShapeOpacity = 1
+                    titleShapeScale = 1
                 }
-                scheduleEnchantedShapeSwap(generation: generation)
+                scheduleTitleShapeSwap(shapeshift, generation: generation)
             }
         }
     }
 
-    /// Steps to the next animal, reshuffling as the fox comes back around so no two passes run the same order.
-    private func advanceEnchantedShape() {
-        let next = enchantedShapeIndex + 1
-        if next < enchantedShapes.count {
-            enchantedShapeIndex = next
+    /// Steps to the next emoji, dealing a fresh pass at the end of one: reshuffled and back through the fox for
+    /// Enchanted, the four suits again (no crystal ball) for Tarot.
+    private func advanceTitleShape(_ shapeshift: TitleShapeshift) {
+        let next = titleShapeIndex + 1
+        if next < titleShapes.count {
+            titleShapeIndex = next
         } else {
-            enchantedShapes = Self.makeEnchantedShapeCycle()
-            enchantedShapeIndex = 0
+            titleShapes = shapeshift.cycle(opening: false)
+            titleShapeIndex = 0
         }
     }
 
     /// Stops the cycle wherever it stands. Nothing is reset here — the title is already animating away, and
-    /// ``startEnchantedShapeshift()`` puts the fox back before the next one arrives.
-    private func stopEnchantedShapeshift() {
-        enchantedShapeGeneration += 1
+    /// ``startTitleShapeshift(_:)`` puts the title's own emoji back before the next one arrives.
+    private func stopTitleShapeshift() {
+        titleShapeGeneration += 1
+    }
+
+    /// The Prism title split into the word, the 🌈 with the space before it, and anything after — or nil for
+    /// every other theme. The space goes with the 🌈, so the word alone is what's centered. Were the theme ever
+    /// to lose its emoji, the light would still pass through the word, with nothing to reveal.
+    private var prismTitleParts: (word: String, rainbow: String?, after: String)? {
+        let theme = themes[activeThemeIndex]
+        guard theme.logoCard == "cardBackPrism" else { return nil }
+        return (themeName, theme.emoji.map { " " + $0 }, "")
+    }
+
+    /// How far the beam runs in to the word. The title is centered, so half the width always reaches the
+    /// side of the screen; the title's scaleEffects only carry the end further out.
+    private var prismBeamReach: CGFloat { containerWidth / 2 + 30 }
+
+    /// How far, in the word's own points, its end lies from the side of the screen, plus a little so the
+    /// burst's back end is wholly out of sight as it finishes. The word sits centered on its own until the 🌈
+    /// arrives, and is drawn scaled by `titleFit` and the top section's two scaleEffects about the screen's
+    /// middle — so half the screen, back in the word's points, less half the word.
+    private var measuredPrismBurstReach: CGFloat {
+        let scale = titleFit(themeTitleString) * titleDrawScale
+        guard prismWordSize.width > 0, scale > 0 else { return containerWidth / 2 + 30 } //not laid out yet: half the screen past the word is off it anyway
+        return containerWidth / 2 / scale - prismWordSize.width / 2 + 6
+    }
+
+    /// How far into the word's last letter the burst starts, so it comes out of the letter rather than off a
+    /// visible edge beside it: past the letter's side bearing and into its last stroke.
+    private var prismBurstTuck: CGFloat { prismWordSize.height * 0.1 }
+
+    /// The pulse of white light going into the start of the word: drawn behind it, from the far side of the
+    /// screen up to its leading edge, climbing slightly as it comes in, as on the card.
+    private var prismBeam: some View {
+        PrismLightBand(from: -prismBeamReach, to: 0,
+                       top: -0.045, bottom: 0.045, topSlope: -0.15, bottomSlope: -0.15,
+                       progress: prismBeamProgress, pulse: Double(prismPulseLength / prismBeamReach))
+            .fill(.white)
+            .flipsForRightToLeftLayoutDirection(true) //the light reads in from the side the title starts on
+            .opacity(prismLightOpacity)
+    }
+
+    /// The six stripes bursting out of the end of the word, drawn behind the 🌈 that replaces them. Each
+    /// edge drops a little more steeply than the one above it, so the band fans out as it goes.
+    private var prismBurst: some View {
+        ZStack {
+            ForEach(Self.prismSpectrumColors.indices, id: \.self) { index in
+                let band = 0.42 / CGFloat(Self.prismSpectrumColors.count) //the stripes' share of the title's height, top to bottom
+                PrismLightBand(from: -prismBurstTuck, to: prismBurstReach, //starts behind the last letter, which hides its back edge
+                               top: Self.prismBurstTop + band * CGFloat(index),
+                               bottom: Self.prismBurstTop + band * CGFloat(index + 1) + 0.01, //a hair over the next stripe, so no seam shows between them
+                               topSlope: Self.prismBurstSlope(index),
+                               bottomSlope: Self.prismBurstSlope(index + 1),
+                               progress: prismBurstProgress, pulse: 1) //a whole run long: lit back to the word until the front reaches the end
+                    .fill(Self.prismSpectrumColors[index])
+            }
+        }
+        .flipsForRightToLeftLayoutDirection(true)
+        .opacity(prismLightOpacity)
+    }
+
+    /// How steeply the edge between stripes `edge - 1` and `edge` falls: barely at the top, most at the
+    /// bottom, so the burst fans downward like the card's spectrum without reaching the price below.
+    /// Where the burst's top edge leaves the word, as a fraction of the title's height above its middle:
+    /// level with the top of the lowercase letters, so none of it shows above the last one.
+    private static let prismBurstTop: CGFloat = -0.14
+
+    private static func prismBurstSlope(_ edge: Int) -> CGFloat { 0.02 + 0.025 * CGFloat(edge) }
+
+    /// The spectrum in the word itself: the stripes laid top to bottom across the letters, seen only
+    /// through a soft window that crosses the word as the light passes through it.
+    private func prismSweepView(_ text: String) -> some View {
+        GeometryReader { proxy in
+            let window = proxy.size.width * 0.6
+            LinearGradient(stops: Self.prismSpectrumStops,
+                           startPoint: UnitPoint(x: 0.5, y: 0.24), endPoint: UnitPoint(x: 0.5, y: 0.76))
+                .mask(alignment: .leading) {
+                    LinearGradient(colors: [.clear, .black, .black, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: window)
+                        .offset(x: -window + prismSweep * (proxy.size.width + window))
+                        .flipsForRightToLeftLayoutDirection(true)
+                }
+        }
+        .mask(Text(verbatim: text))
+        .opacity(prismLightOpacity)
+    }
+
+    /// The colors of the card's spectrum, red at the top.
+    private static let prismSpectrumColors: [Color] = [
+        Color(red: 255/255, green: 0/255, blue: 0/255),
+        Color(red: 255/255, green: 128/255, blue: 0/255),
+        Color(red: 255/255, green: 240/255, blue: 0/255),
+        Color(red: 58/255, green: 181/255, blue: 74/255),
+        Color(red: 0/255, green: 114/255, blue: 188/255),
+        Color(red: 128/255, green: 90/255, blue: 163/255),
+    ]
+    /// The same colors as hard-edged stripes for a gradient.
+    private static let prismSpectrumStops: [Gradient.Stop] = prismSpectrumColors.indices.flatMap { index in
+        let count = Double(prismSpectrumColors.count)
+        return [Gradient.Stop(color: prismSpectrumColors[index], location: Double(index) / count),
+                Gradient.Stop(color: prismSpectrumColors[index], location: Double(index + 1) / count)]
+    }
+
+    /// The 🌈 (with the space before it) that ends the Prism title. Hidden, it takes no room at all, so the
+    /// word sits centered on its own; shown, it opens to its full width and pushes the word left. Like the
+    /// fox it sets no font of its own, so it's exactly the glyph the title would have drawn.
+    private func prismRainbowView(_ slot: String) -> some View {
+        Text(verbatim: slot)
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { prismRainbowWidth = $0 }
+            .scaleEffect(isPrismRainbowShown ? 1 : 0.4, anchor: UnitPoint(x: 0.7, y: 0.5)) //grows from the emoji, not the space
+            .opacity(isPrismRainbowShown ? 1 : 0)
+            .frame(width: isPrismRainbowShown ? prismRainbowWidth : 0, alignment: .leading)
+    }
+
+    /// The Prism title, its 🌈 lifted out, with the lights drawn round the word while they shine.
+    private func prismTitle(_ parts: (word: String, rainbow: String?, after: String)) -> some View {
+        HStack(spacing: 0) {
+            Text(verbatim: parts.word)
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { prismWordSize = $0 }
+                .overlay {
+                    if isPrismShining { prismSweepView(parts.word) }
+                }
+                .background(alignment: .leading) {
+                    if isPrismShining { prismBeam }
+                }
+                .background(alignment: .trailing) {
+                    //Anchored on the word's end, where the light leaves it. A point wide, not zero: a view with
+                    //no area isn't drawn at all, even though the stripes all lie outside its frame.
+                    if isPrismShining { prismBurst.frame(width: 1) }
+                }
+            if let rainbow = parts.rainbow {
+                prismRainbowView(rainbow)
+            }
+            Text(verbatim: parts.after)
+        }
+    }
+
+    private func startPrismShine() {
+        prismShineGeneration += 1
+        let generation = prismShineGeneration //stamps this shine so stale timers below can recognize they've been superseded
+
+        //Same reasoning as the eagle's reset: a plain assignment would retarget a still-running animation
+        //rather than cut it off, so a restarted shine would inherit the previous one's leftover motion.
+        var resetTransaction = Transaction()
+        resetTransaction.disablesAnimations = true
+        withTransaction(resetTransaction) {
+            prismBeamProgress = 0
+            prismSweep = 0
+            prismBurstProgress = 0
+            prismLightOpacity = 1
+            isPrismRainbowShown = false
+            //Taken now and held for the whole shine: the stripes' ends are fixed in their shapes, so a reach
+            //that changed part-way through would make them jump.
+            prismBurstReach = measuredPrismBurstReach
+            isPrismShining = true
+        }
+
+        //Linear: light travels at one speed. The pulse runs on past the word by its own length, so its back
+        //goes in too — over the same time per point, so the front reaches the word at prismBeamDuration.
+        let pulse = Double(prismPulseLength / prismBeamReach)
+        withAnimation(.linear(duration: prismBeamDuration * (1 + pulse)).speed(motionSpeed)) {
+            prismBeamProgress = 1 + pulse
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + prismSweepDelay / motionSpeed) {
+            guard generation == prismShineGeneration, isPrismShining else { return }
+            withAnimation(.linear(duration: prismSweepDuration).speed(motionSpeed)) {
+                prismSweep = 1 //through the letters
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + prismBurstDelay / motionSpeed) {
+            guard generation == prismShineGeneration, isPrismShining else { return }
+            withAnimation(.easeOut(duration: prismBurstDuration).speed(motionSpeed)) {
+                prismBurstProgress = 1 //bursts out fast and slows as it reaches the side of the screen
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + prismRunOffDelay / motionSpeed) {
+            guard generation == prismShineGeneration, isPrismShining else { return }
+            withAnimation(.linear(duration: prismRunOffDuration).speed(motionSpeed)) {
+                prismBurstProgress = 2 //the back end runs out to where the front stopped, well past the side of the screen
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (prismRunOffDelay + prismRunOffDuration) / motionSpeed) {
+            guard generation == prismShineGeneration, isPrismShining else { return }
+            isPrismShining = false //every light is gone; the title keeps its rainbow
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.8).speed(motionSpeed)) {
+                isPrismRainbowShown = true //opens its room, pushing the word left, and grows in where the burst left the word
+            }
+        }
+    }
+
+    private func stopPrismShineAndFade() {
+        let generation = prismShineGeneration //the shine being stopped, not a new one — stopping never starts a fresh generation
+        //The rainbow goes with the lights: the title is already turning or sliding away, and the next
+        //showing of Prism has to open on the word alone.
+        withAnimation(.easeOut(duration: 0.3).speed(motionSpeed)) {
+            prismLightOpacity = 0
+            isPrismRainbowShown = false
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 / motionSpeed) {
+            guard generation == prismShineGeneration else { return } //a new shine started before this fade finished
+            isPrismShining = false
+        }
     }
     
 
@@ -1857,9 +2151,9 @@ struct MainMenuView: View {
 ///
 /// Each half is a parabola, and both meet the center flat, so the dip bottoms out smoothly instead of
 /// creasing. Their sizes are written as the height the eagle sits at while crossing the *edge of the
-/// screen*, not at the ends of its travel: the travel runs half a screen past each edge, so the tallest,
-/// steepest part of each parabola is always off-screen and the numbers here would badly overstate the
-/// swoop if they were read as its extremes.
+/// screen*, not at the ends of its travel: the travel runs a little past each edge, so the tallest,
+/// steepest part of each parabola is always off-screen and the numbers here would overstate the swoop
+/// if they were read as its extremes.
 private struct EagleGlide: GeometryEffect {
     var progress: Double
     let screenWidth: CGFloat
@@ -1870,9 +2164,11 @@ private struct EagleGlide: GeometryEffect {
     private static let entryRise: CGFloat = 10
     private static let exitRise: CGFloat = 14
 
-    /// Half the horizontal travel: the eagle starts a full screen width right of center and finishes a
-    /// full width left of it, well clear of both edges.
-    private var travelExtent: CGFloat { screenWidth }
+    /// How far past each side of the screen the pass starts and ends: just enough to hide the eagle, so it
+    /// shows up as soon as its flight begins and is gone as soon as it ends.
+    static let sideMargin: CGFloat = 40
+    /// Half the horizontal travel: from just off the right edge to center.
+    private var travelExtent: CGFloat { screenWidth / 2 + Self.sideMargin }
     /// Where the edge of the screen falls along that travel, as a fraction of it.
     private var edgeFraction: CGFloat { (screenWidth / 2) / travelExtent }
 
@@ -1889,6 +2185,51 @@ private struct EagleGlide: GeometryEffect {
             translationX: position * travelExtent,
             y: -rise * edges * edges //negative is up: highest at the ends, level with the band in the middle
         ))
+    }
+}
+
+/// One straight band of light for the Prism title — the beam going into the word, or one stripe of the
+/// burst coming out of it — cut square at both ends.
+///
+/// It's laid out on the word and draws outside that frame: the band runs left to right from `from` to `to`,
+/// points from the frame's leading edge. Its edges are measured at that edge as fractions of the title's
+/// height below its middle, and drop `slope` points per point travelled. `progress` is where the front of
+/// the light has got to along the run (0 at `from`, 1 at `to`); the light is `pulse` runs long, so its back
+/// trails that far behind — animating `progress` from 0 to `1 + pulse` sends a pulse all the way through,
+/// while a `pulse` past 1 keeps the band lit right back to where it started.
+private struct PrismLightBand: Shape {
+    let from: CGFloat
+    let to: CGFloat
+    let top: CGFloat
+    let bottom: CGFloat
+    let topSlope: CGFloat
+    let bottomSlope: CGFloat
+    var progress: Double
+    let pulse: Double
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let head = min(progress, 1)
+        let tail = min(max(progress - pulse, 0), 1)
+        guard head > tail else { return path }
+        let start = rect.minX + from
+        let end = rect.minX + to
+        func x(_ t: Double) -> CGFloat { start + CGFloat(t) * (end - start) }
+        func y(_ edge: CGFloat, _ slope: CGFloat, _ x: CGFloat) -> CGFloat {
+            rect.midY + edge * rect.height + slope * (x - rect.minX)
+        }
+        let back = x(tail), front = x(head)
+        path.move(to: CGPoint(x: back, y: y(top, topSlope, back)))
+        path.addLine(to: CGPoint(x: front, y: y(top, topSlope, front)))
+        path.addLine(to: CGPoint(x: front, y: y(bottom, bottomSlope, front)))
+        path.addLine(to: CGPoint(x: back, y: y(bottom, bottomSlope, back)))
+        path.closeSubpath()
+        return path
     }
 }
 
@@ -1937,6 +2278,19 @@ private struct KoiArc: GeometryEffect {
     var animatableData: Double {
         get { progress }
         set { progress = newValue }
+    }
+
+    /// Where along the leap the fish's center is `margin` points short of the left edge: a leap starts
+    /// there so the fish is in sight at once, already moving, rather than setting out from rest off-screen.
+    static func entryProgress(screenWidth: CGFloat, margin: CGFloat = 26) -> Double {
+        let arc = KoiArc(progress: 0, screenWidth: screenWidth, exitY: 0).leapArc //its x doesn't depend on the height
+        let target = -screenWidth / 2 - margin
+        var low: CGFloat = 0, high: CGFloat = 1
+        for _ in 0..<30 { //the climb only ever moves right, so halving finds the crossing
+            let mid = (low + high) / 2
+            if arc.point(at: mid).x < target { low = mid } else { high = mid }
+        }
+        return pow(Double(low), 1 / easeExponent) * leapShare //undoes the climb's easing in `segment`
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
@@ -2028,6 +2382,73 @@ class MenuViewModel: ObservableObject { //tracks presentation style and chat typ
         self.presentationStyle = presentationStyle
         self.is1v1 = is1v1
     }
+}
+
+/// The width a menu title takes on one line in the menu's title font (`.largeTitle`, semibold, serif) at a
+/// Dynamic Type size. Worked out from the text with UIKit rather than read back from SwiftUI's layout, so
+/// ``MainMenuView``'s title fit is known before the title's first frame, with no frame drawn at the wrong
+/// size. Each title is measured once per text size.
+@MainActor
+private enum TitleMetrics {
+    private static var widths: [String: CGFloat] = [:]
+
+    static func width(of text: String, at size: DynamicTypeSize) -> CGFloat {
+        let key = "\(size)|\(text)"
+        if let width = widths[key] { return width }
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        let pointSize = UIFont.preferredFont(forTextStyle: .largeTitle, compatibleWith: traits).pointSize
+        let semibold = UIFont.systemFont(ofSize: pointSize, weight: .semibold)
+        let font = semibold.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: pointSize) } ?? semibold
+        let width = ceil((text as NSString).size(withAttributes: [.font: font]).width)
+        widths[key] = width
+        return width
+    }
+}
+
+/// A theme whose title ends in an emoji that keeps turning into others while the theme is on show in the
+/// picker, and glows a color of its own: Enchanted's fox into woodland animals, Tarot's crystal ball into
+/// the four tarot suits.
+private struct TitleShapeshift {
+    let logoCard: String
+    /// The emoji the title is written with; every pass opens on it.
+    let lead: String
+    let others: [String]
+    /// Whether each pass runs `others` in a fresh random order rather than as listed.
+    let shuffles: Bool
+    /// Whether the title's own emoji comes back between passes (Enchanted's fox) or only opens the first
+    /// one (Tarot's crystal ball, after which the four suits go round on their own).
+    let leadReturns: Bool
+    let glow: Color
+
+    /// One pass of the shapeshift: the title's own emoji first — on the opening pass always, after that
+    /// only if it `leadReturns` — then the others.
+    func cycle(opening: Bool = true) -> [String] {
+        (opening || leadReturns ? [lead] : []) + (shuffles ? others.shuffled() : others)
+    }
+
+    static func of(_ logoCard: String) -> TitleShapeshift? {
+        [enchanted, tarot].first { $0.logoCard == logoCard }
+    }
+
+    static let enchanted = TitleShapeshift(
+        logoCard: "cardBackEnchanted",
+        lead: "🦊",
+        others: {
+            var animals = ["🦡", "🦌", "🐺", "🦫", "🦉", "🦆", "🐻", "🦝", "🐰", "🦨"]
+            if #available(iOS 17.4, *) { animals.append("🫎") } //the moose glyph only ships from 17.4 on; older systems would draw a missing-glyph box instead
+            return animals
+        }(),
+        shuffles: true,
+        leadReturns: true,
+        glow: Color(red: 255/255, green: 209/255, blue: 89/255).opacity(0.8)) //golden yellow
+
+    static let tarot = TitleShapeshift(
+        logoCard: "cardBackTarot",
+        lead: "🔮",
+        others: ["🪄", "🏆", "⚔️", "🪙"], //the suits in their tarot order: wands, cups, swords, pentacles
+        shuffles: false,
+        leadReturns: false,
+        glow: Color(red: 180/255, green: 110/255, blue: 255/255).opacity(0.9)) //violet; a touch stronger than the gold's 0.8, since violet is the darker color
 }
 
 struct MenuGame: Identifiable {

@@ -13,6 +13,11 @@ import PocketPokerKit
 struct DeckTheme: Identifiable {
     let id = UUID()
     var title: String
+    /// The emoji that ends the theme's name in the Messages menu's theme picker (`Tarot` + `🔮`), or `nil`
+    /// for a name shown on its own. Kept out of the translations, which hold the name alone, so every
+    /// language has it and the title's animations (the fox, the crystal ball, the rainbow, the spider's
+    /// web) can always find it.
+    var emoji: String? = nil
     var logoCard: String
     /// Suffix appended to default card-front asset names to look up this theme's custom fronts
     /// (e.g. `"Enchanted"` turns `aceClubs` into `aceClubsEnchanted`). `nil` uses the default fronts.
@@ -24,9 +29,14 @@ struct DeckTheme: Identifiable {
     /// just a themed card back (and possibly a few themed fronts like the jokers). Drives the store's
     /// "Card Back" vs "Full Deck" label.
     var isFullDeck: Bool = false
+    /// Whether this deck deals its cards enlarged — drawn (`CardFace`), the rank as big as the corner
+    /// will hold, in the deck's own suits — rather than shrunk to its painted fronts, until the player
+    /// flips the switch beside a hand's sort button (`CurrentTheme.drawsFronts(at:)`). Most decks
+    /// default to their painted fronts; Tarot has no painted ones yet, so it defaults to its drawn ones.
+    var drawsFrontsByDefault: Bool = false
     /// App Store Connect non-consumable IAP product ID. `nil` means this theme is free.
     var productID: String?
-    /// Total wins (across all games) required to unlock this theme. `nil` means no win gate.
+    /// Games won (whole games, any kind) required to unlock this theme. `nil` means no win gate.
     var requiredWins: Int? = nil
     /// Never sold on its own: no App Store product, no price in chips, and not part of the master
     /// unlock. It comes with PocketPoker's starter pack, onto the wallet's themes, and is listed only
@@ -65,55 +75,63 @@ extension DeckTheme {
                   rulesColor: Color.salmonRed),
         
         // MARK: Gradient Series
-        DeckTheme(title: "Sunset",
+        DeckTheme(title: "Sunset", emoji: "🌅",
                   logoCard: "cardBackSunset",
                   //productID: "Sawyer.DeckedOut.Theme.SunsetGradient",
                   requiredWins: 1,
                   rulesColor: Color(red: 255/255, green: 155/255, blue: 150/255)),
         
-        DeckTheme(title: "Ocean",
+        DeckTheme(title: "Ocean", emoji: "🌊",
                   logoCard: "cardBackOcean",
                   //productID: "Sawyer.DeckedOut.Theme.OceanGradient",
                   requiredWins: 2,
                   rulesColor: Color(red: 35/255, green: 170/255, blue: 235/255)),
         
         // MARK: Starter Pack
-        DeckTheme(title: "Beginner's Luck", /// with PocketPoker's starter pack only
+        DeckTheme(title: "Beginner's Luck", emoji: "🍀", /// with PocketPoker's starter pack only
                   logoCard: "cardBackBeginnersLuck",
                   productID: "Sawyer.DeckedOut.Theme.BeginnersLuck",
                   isPackExclusive: true,
                   rulesColor: Color(red: 100/255, green: 166/255, blue: 73/255), //clover green
                   outlineColor: Color(red: 20/255, green: 70/255, blue: 35/255)), //deep green
-        
+
         // MARK: Custom Series
-        DeckTheme(title: "Koi", /// $1
+        DeckTheme(title: "Koi", emoji: "🎏", /// $1
                   logoCard: "cardBackKoi",
                   productID: "Sawyer.DeckedOut.Theme.Koi",
                   rulesColor: Color(red: 100/255, green: 200/255, blue: 200/255), //blue
                   textColor: Color(red: 251/255, green: 250/255, blue: 204/255)), //orangeish red
-        
-        DeckTheme(title: "Spiderweb", /// $1
+
+        DeckTheme(title: "Spiderweb", emoji: "🕸️", /// $1
                   logoCard: "cardBackWeb",
                   fronts: "Web", // only the ace of spades is themed; every other front falls back to default
                   productID: "Sawyer.DeckedOut.Theme.Web",
                   rulesColor: Color(red: 0.10, green: 0.10, blue: 0.10)),
         
-        DeckTheme(title: "Tarot", /// $1
-                  logoCard: "cardBackTarot",
-                  fronts: "Tarot", // only the jokers are themed; every other front falls back to default
-                  productID: "Sawyer.DeckedOut.Theme.Tarot",
-                  rulesColor: Color(red: 255/255, green: 230/255, blue: 117/255), //the angel's gold cups
-                  textColor: Color(red: 0, green: 0, blue: 0), //black, like the art's ink
-                  outlineColor: Color(red: 255/255, green: 255/255, blue: 255/255)), //white, so the letters stand off the robe's black folds
-        
-        DeckTheme(title: "Prism", /// $1
+        // Held back for now: uncomment to list it again. Its art, foil, names, StoreKit
+        // product and in-app purchase all stay in place.
+        //DeckTheme(title: "Hilma", emoji: "☀️", /// $1
+        //          logoCard: "cardBackHilma",
+        //          productID: "Sawyer.DeckedOut.Theme.Hilma",
+        //          rulesColor: Color(red: 222/255, green: 168/255, blue: 70/255), //the sun's gold leaf
+        //          outlineColor: Color(red: 28/255, green: 38/255, blue: 92/255)), //navy, so the white letters stand off the pyramid's pale steps
+
+        DeckTheme(title: "Prism", emoji: "🌈", /// $1
                   logoCard: "cardBackPrism",
                   fronts: "Prism", // only the jokers are themed; every other front falls back to default
                   productID: "Sawyer.DeckedOut.Theme.Prism",
                   rulesColor: Color(red: 134/255, green: 211/255, blue: 245/255)), //the beam's light blue as it enters the prism
-        
+
+        // Held back for now: uncomment to list it again. Its art, foil, names, StoreKit
+        // product and in-app purchase all stay in place.
+        //DeckTheme(title: "The Test", emoji: "🌀", /// $1
+        //          logoCard: "cardBackTheTest",
+        //          productID: "Sawyer.DeckedOut.Theme.TheTest",
+        //          rulesColor: Color(red: 255/255, green: 70/255, blue: 150/255), //the collage's hot pink
+        //          outlineColor: Color(red: 0, green: 0, blue: 0)), //black, so the white letters stand off the collage
+
         // MARK: Country Series
-        DeckTheme(title: "American Flag", /// $1
+        DeckTheme(title: "American Flag", emoji: "🇺🇸", /// $1
                   logoCard: "cardBackAmerica",
                   fronts: "America", // only the jokers & ace of spades is themed; every other front falls back to default
                   productID: "Sawyer.DeckedOut.Theme.AmericanFlag",
@@ -121,7 +139,7 @@ extension DeckTheme {
                   rulesColor: Color(red: 179/255, green: 25/255, blue: 66/255), //red
                   outlineColor: Color(red: 179/255, green: 25/255, blue: 66/255)), //red
         
-        DeckTheme(title: "Australian Flag", /// $1
+        DeckTheme(title: "Australian Flag", emoji: "🇦🇺", /// $1
                   logoCard: "cardBackAustralia",
                   productID: "Sawyer.DeckedOut.Theme.AustralianFlag",
                   regionCode: "AU",
@@ -129,7 +147,7 @@ extension DeckTheme {
                   textColor: Color(red: 1/255, green: 33/255, blue: 105/255), //union jack blue
                   outlineColor: Color(red: 255/255, green: 255/255, blue: 255/255)), //white
 
-        DeckTheme(title: "Austrian Flag", /// $1
+        DeckTheme(title: "Austrian Flag", emoji: "🇦🇹", /// $1
                   logoCard: "cardBackAustria",
                   productID: "Sawyer.DeckedOut.Theme.AustrianFlag",
                   regionCode: "AT",
@@ -137,14 +155,14 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 200/255, green: 16/255, blue: 46/255)), //red
 
-        DeckTheme(title: "Brazilian Flag", /// $1
+        DeckTheme(title: "Brazilian Flag", emoji: "🇧🇷", /// $1
                   logoCard: "cardBackBrazil",
                   productID: "Sawyer.DeckedOut.Theme.BrazilianFlag",
                   regionCode: "BR",
                   rulesColor: Color(red: 0, green: 148/255, blue: 64/255), //green
                   textColor: Color(red: 1, green: 1, blue: 1)),
         
-        DeckTheme(title: "British Flag", /// $1
+        DeckTheme(title: "British Flag", emoji: "🇬🇧", /// $1
                   logoCard: "cardBackUK",
                   productID: "Sawyer.DeckedOut.Theme.BritishFlag",
                   regionCode: "GB",
@@ -152,13 +170,13 @@ extension DeckTheme {
                   textColor: Color(red: 200/255, green: 16/255, blue: 46/255), //red
                   outlineColor: Color(red: 255/255, green: 255/255, blue: 255/255)), //white
         
-        DeckTheme(title: "Canadian Flag", /// $1
+        DeckTheme(title: "Canadian Flag", emoji: "🇨🇦", /// $1
                   logoCard: "cardBackCanada",
                   productID: "Sawyer.DeckedOut.Theme.CanadianFlag",
                   regionCode: "CA",
                   rulesColor: Color(red: 235/255, green: 45/255, blue: 55/255)),
 
-        DeckTheme(title: "Danish Flag", /// $1
+        DeckTheme(title: "Danish Flag", emoji: "🇩🇰", /// $1
                   logoCard: "cardBackDenmark",
                   productID: "Sawyer.DeckedOut.Theme.DanishFlag",
                   regionCode: "DK",
@@ -166,7 +184,7 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 200/255, green: 16/255, blue: 46/255)), //red
 
-        DeckTheme(title: "Dutch Flag", /// $1
+        DeckTheme(title: "Dutch Flag", emoji: "🇳🇱", /// $1
                   logoCard: "cardBackNetherlands",
                   productID: "Sawyer.DeckedOut.Theme.DutchFlag",
                   regionCode: "NL",
@@ -174,7 +192,7 @@ extension DeckTheme {
                   textColor: Color(red: 0/255, green: 0/255, blue: 0/255)), //black
                   //glowColor: Color(red: 174/255, green: 28/255, blue: 40/255)), //Color(red: 33/255, green: 70/255, blue: 139/255)), //blue
 
-        DeckTheme(title: "Finnish Flag", /// $1
+        DeckTheme(title: "Finnish Flag", emoji: "🇫🇮", /// $1
                   logoCard: "cardBackFinland",
                   productID: "Sawyer.DeckedOut.Theme.FinnishFlag",
                   regionCode: "FI",
@@ -182,21 +200,21 @@ extension DeckTheme {
                   textColor: Color(red: 0/255, green: 47/255, blue: 108/255), //blue
                   outlineColor: Color(red: 255/255, green: 255/255, blue: 255/255)), //white
 
-        DeckTheme(title: "French Flag", /// $1
+        DeckTheme(title: "French Flag", emoji: "🇫🇷", /// $1
                   logoCard: "cardBackFrance",
                   productID: "Sawyer.DeckedOut.Theme.FrenchFlag",
                   regionCode: "FR",
                   rulesColor: Color(red: 0/255, green: 38/255, blue: 84/255),
                   textColor: Color(red: 0/255, green: 0/255, blue: 0/255)),
         
-        DeckTheme(title: "German Flag", /// $1
+        DeckTheme(title: "German Flag", emoji: "🇩🇪", /// $1
                   logoCard: "cardBackGermany",
                   productID: "Sawyer.DeckedOut.Theme.GermanFlag",
                   regionCode: "DE",
                   rulesColor: Color(red: 0, green: 0, blue: 0),
                   textColor: Color(red: 255/255, green: 206/255, blue: 13/255)), //yellow
         
-        DeckTheme(title: "Indian Flag", /// $1
+        DeckTheme(title: "Indian Flag", emoji: "🇮🇳", /// $1
                   logoCard: "cardBackIndia",
                   productID: "Sawyer.DeckedOut.Theme.IndianFlag",
                   regionCode: "IN",
@@ -204,7 +222,7 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 6/255, green: 3/255, blue: 141/255)), //navy
 
-        DeckTheme(title: "Indonesian Flag", /// $1
+        DeckTheme(title: "Indonesian Flag", emoji: "🇮🇩", /// $1
                   logoCard: "cardBackIndonesia",
                   productID: "Sawyer.DeckedOut.Theme.IndonesianFlag",
                   regionCode: "ID",
@@ -212,21 +230,21 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 255/255, green: 0/255, blue: 0/255)), //red
 
-        DeckTheme(title: "Irish Flag", /// $1
+        DeckTheme(title: "Irish Flag", emoji: "🇮🇪", /// $1
                   logoCard: "cardBackIreland",
                   productID: "Sawyer.DeckedOut.Theme.IrishFlag",
                   regionCode: "IE",
                   rulesColor: Color(red: 22/255, green: 155/255, blue: 98/255), //green
                   textColor: Color(red: 0, green: 0, blue: 0)), //black
 
-        DeckTheme(title: "Italian Flag", /// $1
+        DeckTheme(title: "Italian Flag", emoji: "🇮🇹", /// $1
                   logoCard: "cardBackItaly",
                   productID: "Sawyer.DeckedOut.Theme.ItalianFlag",
                   regionCode: "IT",
                   rulesColor: Color(red: 0/255, green: 146/255, blue: 70/255),
                   textColor: Color(red: 0, green: 0, blue: 0)),
         
-        DeckTheme(title: "Japanese Flag", /// $1
+        DeckTheme(title: "Japanese Flag", emoji: "🇯🇵", /// $1
                   logoCard: "cardBackJapan",
                   productID: "Sawyer.DeckedOut.Theme.JapaneseFlag",
                   regionCode: "JP",
@@ -234,13 +252,13 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255)),
                   //glowColor: Color(red: 255/255, green: 255/255, blue: 255/255)), //red
         
-        DeckTheme(title: "Korean Flag", /// $1
+        DeckTheme(title: "Korean Flag", emoji: "🇰🇷", /// $1
                   logoCard: "cardBackKorea",
                   productID: "Sawyer.DeckedOut.Theme.KoreanFlag",
                   regionCode: "KR",
                   rulesColor: Color(red: 1, green: 1, blue: 1)),
         
-        DeckTheme(title: "Mexican Flag", /// $1
+        DeckTheme(title: "Mexican Flag", emoji: "🇲🇽", /// $1
                   logoCard: "cardBackMexico",
                   productID: "Sawyer.DeckedOut.Theme.MexicanFlag",
                   regionCode: "MX",
@@ -248,7 +266,7 @@ extension DeckTheme {
                   textColor: Color(red: 144/255, green: 71/255, blue: 32/255)), //white
                   //glowColor: Color(red: 213/255, green: 168/255, blue: 105/255)), //brown
 
-        DeckTheme(title: "Norwegian Flag", /// $1
+        DeckTheme(title: "Norwegian Flag", emoji: "🇳🇴", /// $1
                   logoCard: "cardBackNorway",
                   productID: "Sawyer.DeckedOut.Theme.NorwegianFlag",
                   regionCode: "NO",
@@ -256,7 +274,7 @@ extension DeckTheme {
                   textColor: Color(red: 0/255, green: 32/255, blue: 91/255), //blue
                   outlineColor: Color(red: 255/255, green: 255/255, blue: 255/255)), //white
         
-        DeckTheme(title: "Polish Flag", /// $1
+        DeckTheme(title: "Polish Flag", emoji: "🇵🇱", /// $1
                   logoCard: "cardBackPoland",
                   productID: "Sawyer.DeckedOut.Theme.PolishFlag",
                   regionCode: "PL",
@@ -264,7 +282,7 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //black
                   outlineColor: Color(red: 220/255, green: 20/255, blue: 60/255)), //red
         
-        DeckTheme(title: "Portuguese Flag", /// $1
+        DeckTheme(title: "Portuguese Flag", emoji: "🇵🇹", /// $1
                   logoCard: "cardBackPortugal",
                   productID: "Sawyer.DeckedOut.Theme.PortugueseFlag",
                   regionCode: "PT",
@@ -272,13 +290,13 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 0/255)), //yellow
                   //outlineColor: Color(red: 218/255, green: 41/255, blue: 28/255)), //red
 
-        DeckTheme(title: "Russian Flag", /// $1
+        DeckTheme(title: "Russian Flag", emoji: "🇷🇺", /// $1
                   logoCard: "cardBackRussia",
                   productID: "Sawyer.DeckedOut.Theme.RussianFlag",
                   regionCode: "RU",
                   rulesColor: Color(red: 0/255, green: 56/255, blue: 164/255)),
         
-        DeckTheme(title: "Spanish Flag", /// $1
+        DeckTheme(title: "Spanish Flag", emoji: "🇪🇸", /// $1
                   logoCard: "cardBackSpain",
                   productID: "Sawyer.DeckedOut.Theme.SpanishFlag",
                   regionCode: "ES",
@@ -286,7 +304,7 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 196/255, blue: 0/255), //white
                   outlineColor: Color(red: 173/255, green: 21/255, blue: 25/255)), //red
 
-        DeckTheme(title: "Swedish Flag", /// $1
+        DeckTheme(title: "Swedish Flag", emoji: "🇸🇪", /// $1
                   logoCard: "cardBackSweden",
                   productID: "Sawyer.DeckedOut.Theme.SwedishFlag",
                   regionCode: "SE",
@@ -294,7 +312,7 @@ extension DeckTheme {
                   textColor: Color(red: 254/255, green: 203/255, blue: 0/255), //yellow
                   outlineColor: Color(red: 0/255, green: 82/255, blue: 147/255)), //blue
         
-        DeckTheme(title: "Swiss Flag", /// $1
+        DeckTheme(title: "Swiss Flag", emoji: "🇨🇭", /// $1
                   logoCard: "cardBackSwitzerland",
                   productID: "Sawyer.DeckedOut.Theme.SwissFlag",
                   regionCode: "CH",
@@ -302,7 +320,7 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 255/255, green: 0/255, blue: 0/255)), //red
         
-        DeckTheme(title: "Taiwanese Flag", /// $1
+        DeckTheme(title: "Taiwanese Flag", emoji: "🇹🇼", /// $1
                   logoCard: "cardBackTaiwan",
                   productID: "Sawyer.DeckedOut.Theme.TaiwaneseFlag",
                   regionCode: "TW",
@@ -310,7 +328,7 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 254/255, green: 0/255, blue: 0/255)), //red
 
-        DeckTheme(title: "Turkish Flag", /// $1
+        DeckTheme(title: "Turkish Flag", emoji: "🇹🇷", /// $1
                   logoCard: "cardBackTurkey",
                   productID: "Sawyer.DeckedOut.Theme.TurkishFlag",
                   regionCode: "TR",
@@ -318,7 +336,7 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 227/255, green: 10/255, blue: 23/255)), //red
 
-        DeckTheme(title: "Ukrainian Flag", /// $1
+        DeckTheme(title: "Ukrainian Flag", emoji: "🇺🇦", /// $1
                   logoCard: "cardBackUkraine",
                   productID: "Sawyer.DeckedOut.Theme.UkrainianFlag",
                   regionCode: "UA",
@@ -326,7 +344,7 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 215/255, blue: 0/255), //yellow
                   outlineColor: Color(red: 0/255, green: 87/255, blue: 183/255)), //blue
 
-        DeckTheme(title: "Vietnamese Flag", /// $1
+        DeckTheme(title: "Vietnamese Flag", emoji: "🇻🇳", /// $1
                   logoCard: "cardBackVietnam",
                   productID: "Sawyer.DeckedOut.Theme.VietnameseFlag",
                   regionCode: "VN",
@@ -335,7 +353,21 @@ extension DeckTheme {
                   outlineColor: Color(red: 218/255, green: 37/255, blue: 29/255)), //red
 
         // MARK: Full Deck Series
-        DeckTheme(title: "Enchanted", /// $2
+        DeckTheme(title: "Tarot", emoji: "🔮", /// $2.99, the same as Enchanted
+                  logoCard: "cardBackTarot",
+                  // Deals the tarot suits (`CardFace.Style.tarot`), and its own painted jokers
+                  // (`jokerRedTarot`, `jokerBlackTarot`) at either size. Painted fronts named by this
+                  // suffix (`aceClubsTarot`, …) are dealt when the player shrinks the cards; until
+                  // they're added, shrinking falls back to the default painted fronts.
+                  fronts: "Tarot",
+                  isFullDeck: true,
+                  drawsFrontsByDefault: true,
+                  productID: "Sawyer.DeckedOut.Theme.Tarot",
+                  rulesColor: Color(red: 255/255, green: 230/255, blue: 117/255), //the angel's gold cups
+                  textColor: Color(red: 0, green: 0, blue: 0), //black, like the art's ink
+                  outlineColor: Color(red: 255/255, green: 255/255, blue: 255/255)), //white, so the letters stand off the robe's black folds
+
+        DeckTheme(title: "Enchanted", emoji: "🦊", /// $2.99
                   logoCard: "cardBackEnchanted",
                   fronts: "Enchanted",
                   isFullDeck: true,
