@@ -36,7 +36,7 @@ struct Crazy8sGameView: View {
 
             }
         }
-        .background(FeltBackgroundView(inGame: true))
+        .background(FeltBackgroundView())
         .overlay {
             if game.userNeedsToChooseSuit {
                 SuitSelectionOverlay()

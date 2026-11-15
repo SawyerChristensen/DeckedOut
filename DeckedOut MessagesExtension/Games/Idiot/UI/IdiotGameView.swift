@@ -67,7 +67,7 @@ struct IdiotGameView: View {
             .onAppear { viewSize = proxy.size }
             .onChange(of: proxy.size) { _, newSize in viewSize = newSize }
         }
-        .background(FeltBackgroundView(inGame: true))
+        .background(FeltBackgroundView())
         .overlay { statusOverlay }
         .accessibilityHidden(showRules)
         .overlay {

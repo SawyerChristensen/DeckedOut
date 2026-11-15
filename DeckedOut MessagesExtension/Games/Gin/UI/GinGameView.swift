@@ -41,7 +41,7 @@ struct GinGameView: View {
 
             }
         }
-        .background(FeltBackgroundView(inGame: true))
+        .background(FeltBackgroundView())
         .overlay {
             if game.phase == .idlePhase {
                 WaitingOverlayView(

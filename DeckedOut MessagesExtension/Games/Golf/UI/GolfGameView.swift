@@ -75,7 +75,7 @@ struct GolfGameView: View {
                     .zIndex(4)
             }
         }
-        .background(FeltBackgroundView(inGame: true))
+        .background(FeltBackgroundView())
         .background(
             GeometryReader { geo in
                 Color.clear
