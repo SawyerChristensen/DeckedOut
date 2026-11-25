@@ -67,6 +67,36 @@
     {
       "displayPrice" : "1.99",
       "familyShareable" : true,
+      "internalID" : "6839256791",
+      "localizations" : [
+        {
+          "description" : "The national flag of Belgium!",
+          "displayName" : "Belgian Flag Theme",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "De nationale vlag van België!",
+          "displayName" : "De driekleur",
+          "locale" : "nl"
+        },
+        {
+          "description" : "Le drapeau national de la Belgique !",
+          "displayName" : "Drapeau belge",
+          "locale" : "fr"
+        },
+        {
+          "description" : "Die Nationalflagge Belgiens!",
+          "displayName" : "Belgien-Flagge",
+          "locale" : "de"
+        }
+      ],
+      "productID" : "Sawyer.DeckedOut.Theme.BelgianFlag",
+      "referenceName" : "Belgian Flag",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
       "internalID" : "6785374656",
       "localizations" : [
         {
@@ -667,6 +697,26 @@
       ],
       "productID" : "Sawyer.DeckedOut.Theme.Tarot",
       "referenceName" : "Tarot",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "6835024534",
+      "localizations" : [
+        {
+          "description" : "The national flag of Thailand!",
+          "displayName" : "Thai Flag Theme",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "ธงชาติไทย!",
+          "displayName" : "ธงไตรรงค์",
+          "locale" : "th"
+        }
+      ],
+      "productID" : "Sawyer.DeckedOut.Theme.ThaiFlag",
+      "referenceName" : "Thai Flag",
       "type" : "NonConsumable"
     },
     {

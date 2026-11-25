@@ -155,6 +155,13 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 200/255, green: 16/255, blue: 46/255)), //red
 
+        DeckTheme(title: "Belgian Flag", emoji: "🇧🇪", /// $1
+                  logoCard: "cardBackBelgium",
+                  productID: "Sawyer.DeckedOut.Theme.BelgianFlag",
+                  regionCode: "BE",
+                  rulesColor: Color(red: 239/255, green: 51/255, blue: 64/255), //red
+                  textColor: Color(red: 0, green: 0, blue: 0)), //black, on the yellow middle like France's and Italy's
+
         DeckTheme(title: "Brazilian Flag", emoji: "🇧🇷", /// $1
                   logoCard: "cardBackBrazil",
                   productID: "Sawyer.DeckedOut.Theme.BrazilianFlag",
@@ -328,6 +335,14 @@ extension DeckTheme {
                   textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
                   outlineColor: Color(red: 254/255, green: 0/255, blue: 0/255)), //red
 
+        DeckTheme(title: "Thai Flag", emoji: "🇹🇭", /// $1
+                  logoCard: "cardBackThailand",
+                  productID: "Sawyer.DeckedOut.Theme.ThaiFlag",
+                  regionCode: "TH",
+                  rulesColor: Color(red: 45/255, green: 42/255, blue: 74/255), //blue
+                  textColor: Color(red: 255/255, green: 255/255, blue: 255/255), //white
+                  outlineColor: Color(red: 45/255, green: 42/255, blue: 74/255)), //blue
+
         DeckTheme(title: "Turkish Flag", emoji: "🇹🇷", /// $1
                   logoCard: "cardBackTurkey",
                   productID: "Sawyer.DeckedOut.Theme.TurkishFlag",
@@ -383,11 +398,11 @@ extension DeckTheme {
     /// used by `regionCode` (and by `Locale.region`). Only needs to cover the countries that have flag
     /// themes — when adding a new flag theme, add its alpha-3 → alpha-2 entry here too.
     private static let storefrontAlpha3ToAlpha2: [String: String] = [
-        "USA": "US", "AUS": "AU", "AUT": "AT", "BRA": "BR", "GBR": "GB", "CAN": "CA",
+        "USA": "US", "AUS": "AU", "AUT": "AT", "BEL": "BE", "BRA": "BR", "GBR": "GB", "CAN": "CA",
         "DNK": "DK", "NLD": "NL", "FIN": "FI", "FRA": "FR", "DEU": "DE", "IND": "IN", "IDN": "ID",
         "IRL": "IE", "ITA": "IT", "JPN": "JP", "KOR": "KR", "MEX": "MX", "NOR": "NO",
         "POL": "PL", "PRT": "PT", "RUS": "RU", "ESP": "ES", "SWE": "SE", "CHE": "CH", "TWN": "TW",
-        "TUR": "TR", "UKR": "UA", "VNM": "VN",
+        "THA": "TH", "TUR": "TR", "UKR": "UA", "VNM": "VN",
     ]
 
     /// Themes available to show in the menu. Region-gated themes (the country flags) are included when

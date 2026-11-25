@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "cardBackBelgiumFoil.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

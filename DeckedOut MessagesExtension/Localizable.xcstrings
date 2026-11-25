@@ -7527,8 +7527,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det amerikanske flag"
+            "state" : "translated",
+            "value" : "USA’s flag"
           }
         },
         "de" : {
@@ -7563,8 +7563,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bannière étoilée"
+            "state" : "translated",
+            "value" : "Bannière étoilée"
           }
         },
         "hi" : {
@@ -7593,14 +7593,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det amerikanske flagget"
+            "state" : "translated",
+            "value" : "USAs flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Amerikaanse vlag"
+            "value" : "Amerikaanse vlag"
           }
         },
         "pl" : {
@@ -7612,13 +7612,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira dos Estados Unidos"
+            "value" : "Bandeira dos EUA"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira dos Estados Unidos"
+            "value" : "Bandeira dos EUA"
           }
         },
         "ru" : {
@@ -7630,7 +7630,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den amerikanska flaggan"
+            "value" : "USA:s flagga"
           }
         },
         "tr" : {
@@ -8356,8 +8356,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det australske flag"
+            "state" : "translated",
+            "value" : "Australiens flag"
           }
         },
         "de" : {
@@ -8380,8 +8380,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Australia"
+            "state" : "translated",
+            "value" : "Bandera australiana"
           }
         },
         "fi" : {
@@ -8422,14 +8422,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det australske flagget"
+            "state" : "translated",
+            "value" : "Australias flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Australische vlag"
+            "value" : "Australische vlag"
           }
         },
         "pl" : {
@@ -8441,13 +8441,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Austrália"
+            "value" : "Bandeira australiana"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Austrália"
+            "value" : "Bandeira australiana"
           }
         },
         "ru" : {
@@ -8459,7 +8459,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den australiska flaggan"
+            "value" : "Australiens flagga"
           }
         },
         "tr" : {
@@ -8500,8 +8500,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det østrigske flag"
+            "state" : "translated",
+            "value" : "Østrigs flag"
           }
         },
         "de" : {
@@ -8524,8 +8524,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Austria"
+            "state" : "translated",
+            "value" : "Bandera austriaca"
           }
         },
         "fi" : {
@@ -8536,8 +8536,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Le Rouge-Blanc-Rouge"
+            "state" : "translated",
+            "value" : "Drapeau autrichien"
           }
         },
         "hi" : {
@@ -8548,8 +8548,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Rosso-Bianco-Rosso"
+            "state" : "translated",
+            "value" : "Bandiera austriaca"
           }
         },
         "ja" : {
@@ -8566,14 +8566,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det østerrikske flagget"
+            "state" : "translated",
+            "value" : "Østerrikes flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Oostenrijkse vlag"
+            "value" : "Oostenrijkse vlag"
           }
         },
         "pl" : {
@@ -8585,13 +8585,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Áustria"
+            "value" : "Bandeira austríaca"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Áustria"
+            "value" : "Bandeira austríaca"
           }
         },
         "ru" : {
@@ -8603,7 +8603,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den österrikiska flaggan"
+            "value" : "Österrikes flagga"
           }
         },
         "tr" : {
@@ -9599,6 +9599,150 @@
         }
       }
     },
+    "Belgian Flag" : {
+      "comment" : "Card back theme name displayed on the main menu The name alone: the app adds the theme's emoji after it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العلم البلجيكي"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belgiens flag"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belgien-Flagge"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belgien-Flagge"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belgian Flag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandera belga"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belgian lippu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drapeau belge"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बेल्जियम का झंडा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nero-Giallo-Rosso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ベルギー国旗"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "벨기에 국기"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belgias flagg"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De driekleur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flaga Belgii"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandeira belga"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandeira belga"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Флаг Бельгии"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belgiens flagga"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belçika Bayrağı"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cờ Bỉ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比利时国旗"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比利時國旗"
+          }
+        }
+      }
+    },
     "Bid" : {
       "comment" : "Spades Voice Control input label\nSpades button that confirms the selected bid",
       "localizations" : {
@@ -10165,8 +10309,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det brasilianske flag"
+            "state" : "translated",
+            "value" : "Brasiliens flag"
           }
         },
         "de" : {
@@ -10231,14 +10375,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det brasilianske flagget"
+            "state" : "translated",
+            "value" : "Brasils flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Braziliaanse vlag"
+            "value" : "Braziliaanse vlag"
           }
         },
         "pl" : {
@@ -10268,7 +10412,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den brasilianska flaggan"
+            "value" : "Brasiliens flagga"
           }
         },
         "tr" : {
@@ -10375,8 +10519,8 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det britiske flagget"
+            "state" : "translated",
+            "value" : "Union Jack"
           }
         },
         "nl" : {
@@ -10387,8 +10531,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Flaga Wielkiej Brytanii"
+            "state" : "translated",
+            "value" : "Union Jack"
           }
         },
         "pt-BR" : {
@@ -11412,8 +11556,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det canadiske flag"
+            "state" : "translated",
+            "value" : "Canadas flag"
           }
         },
         "de" : {
@@ -11460,8 +11604,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Foglia d’Acero"
+            "state" : "translated",
+            "value" : "Foglia d’Acero"
           }
         },
         "ja" : {
@@ -11478,14 +11622,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det kanadiske flagget"
+            "state" : "translated",
+            "value" : "Canadas flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Canadese vlag"
+            "value" : "Canadese vlag"
           }
         },
         "pl" : {
@@ -11497,13 +11641,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira do Canadá"
+            "value" : "Bandeira canadense"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira do Canadá"
+            "value" : "Bandeira canadiana"
           }
         },
         "ru" : {
@@ -11515,7 +11659,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den kanadensiska flaggan"
+            "value" : "Kanadas flagga"
           }
         },
         "tr" : {
@@ -18079,8 +18223,8 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det danske flagget"
+            "state" : "translated",
+            "value" : "Dannebrog"
           }
         },
         "nl" : {
@@ -22695,8 +22839,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det hollandske flag"
+            "state" : "translated",
+            "value" : "Hollands flag"
           }
         },
         "de" : {
@@ -22719,8 +22863,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de los Países Bajos"
+            "state" : "translated",
+            "value" : "Bandera neerlandesa"
           }
         },
         "fi" : {
@@ -22761,8 +22905,8 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det nederlandske flagget"
+            "state" : "translated",
+            "value" : "Nederlands flagg"
           }
         },
         "nl" : {
@@ -22780,13 +22924,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Holanda"
+            "value" : "Bandeira holandesa"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Holanda"
+            "value" : "Bandeira holandesa"
           }
         },
         "ru" : {
@@ -22798,7 +22942,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den nederländska flaggan"
+            "value" : "Hollands flagga"
           }
         },
         "tr" : {
@@ -28063,8 +28207,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det finske flag"
+            "state" : "translated",
+            "value" : "Finlands flag"
           }
         },
         "de" : {
@@ -28087,8 +28231,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Finlandia"
+            "state" : "translated",
+            "value" : "Bandera finlandesa"
           }
         },
         "fi" : {
@@ -28111,8 +28255,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Croce Azzurra"
+            "state" : "translated",
+            "value" : "Croce Azzurra"
           }
         },
         "ja" : {
@@ -28129,14 +28273,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det finske flagget"
+            "state" : "translated",
+            "value" : "Finlands flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Finse vlag"
+            "value" : "Finse vlag"
           }
         },
         "pl" : {
@@ -28148,13 +28292,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Finlândia"
+            "value" : "Bandeira finlandesa"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Finlândia"
+            "value" : "Bandeira finlandesa"
           }
         },
         "ru" : {
@@ -28166,7 +28310,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den finska flaggan"
+            "value" : "Finlands flagga"
           }
         },
         "tr" : {
@@ -28892,8 +29036,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det franske flag"
+            "state" : "translated",
+            "value" : "Frankrigs flag"
           }
         },
         "de" : {
@@ -28916,8 +29060,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Tricolor Francesa"
+            "state" : "translated",
+            "value" : "Tricolor francesa"
           }
         },
         "fi" : {
@@ -28940,8 +29084,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Il Tricolore Francese"
+            "state" : "translated",
+            "value" : "Tricolore francese"
           }
         },
         "ja" : {
@@ -28958,14 +29102,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det franske flagget"
+            "state" : "translated",
+            "value" : "Frankrikes flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Franse vlag"
+            "value" : "Franse vlag"
           }
         },
         "pl" : {
@@ -28977,13 +29121,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da França"
+            "value" : "Bandeira francesa"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da França"
+            "value" : "Bandeira francesa"
           }
         },
         "ru" : {
@@ -28995,7 +29139,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den franska flaggan"
+            "value" : "Frankrikes flagga"
           }
         },
         "tr" : {
@@ -29334,8 +29478,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Alemania"
+            "state" : "translated",
+            "value" : "Bandera alemana"
           }
         },
         "fi" : {
@@ -29376,14 +29520,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det tyske flagget"
+            "state" : "translated",
+            "value" : "Tysklands flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Duitse vlag"
+            "value" : "Duitse vlag"
           }
         },
         "pl" : {
@@ -29395,13 +29539,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Alemanha"
+            "value" : "Bandeira alemã"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Alemanha"
+            "value" : "Bandeira alemã"
           }
         },
         "ru" : {
@@ -29413,7 +29557,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den tyska flaggan"
+            "value" : "Tysklands flagga"
           }
         },
         "tr" : {
@@ -36456,8 +36600,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det indiske flag"
+            "state" : "translated",
+            "value" : "Indiens flag"
           }
         },
         "de" : {
@@ -36480,8 +36624,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de la India"
+            "state" : "translated",
+            "value" : "Bandera india"
           }
         },
         "fi" : {
@@ -36522,14 +36666,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det indiske flagget"
+            "state" : "translated",
+            "value" : "Indias flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Indiase vlag"
+            "value" : "Indiase vlag"
           }
         },
         "pl" : {
@@ -36541,13 +36685,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Índia"
+            "value" : "Bandeira indiana"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Índia"
+            "value" : "Bandeira indiana"
           }
         },
         "ru" : {
@@ -36559,7 +36703,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den indiska flaggan"
+            "value" : "Indiens flagga"
           }
         },
         "tr" : {
@@ -36601,7 +36745,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det indonesiske flag"
+            "value" : "Indonesiens flag"
           }
         },
         "de" : {
@@ -36625,7 +36769,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La Bandera de Indonesia"
+            "value" : "Bandera indonesia"
           }
         },
         "fi" : {
@@ -36667,13 +36811,13 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det indonesiske flagget"
+            "value" : "Indonesias flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Indonesische vlag"
+            "value" : "Indonesische vlag"
           }
         },
         "pl" : {
@@ -36685,13 +36829,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Indonésia"
+            "value" : "Bandeira indonésia"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Indonésia"
+            "value" : "Bandeira indonésia"
           }
         },
         "ru" : {
@@ -36703,7 +36847,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den indonesiska flaggan"
+            "value" : "Indonesiens flagga"
           }
         },
         "tr" : {
@@ -36744,8 +36888,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det irske flag"
+            "state" : "translated",
+            "value" : "Irlands flag"
           }
         },
         "de" : {
@@ -36780,8 +36924,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Le Vert-Blanc-Orange"
+            "state" : "translated",
+            "value" : "Drapeau irlandais"
           }
         },
         "hi" : {
@@ -36792,8 +36936,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Il Tricolore Irlandese"
+            "state" : "translated",
+            "value" : "Tricolore irlandese"
           }
         },
         "ja" : {
@@ -36817,7 +36961,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Ierse vlag"
+            "value" : "Ierse vlag"
           }
         },
         "pl" : {
@@ -36829,13 +36973,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Irlanda"
+            "value" : "Bandeira irlandesa"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Irlanda"
+            "value" : "Bandeira irlandesa"
           }
         },
         "ru" : {
@@ -36847,7 +36991,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den irländska flaggan"
+            "value" : "Irlands flagga"
           }
         },
         "tr" : {
@@ -36888,8 +37032,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det italienske flag"
+            "state" : "translated",
+            "value" : "Italiens flag"
           }
         },
         "de" : {
@@ -36912,8 +37056,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Tricolor Italiana"
+            "state" : "translated",
+            "value" : "Tricolor italiana"
           }
         },
         "fi" : {
@@ -36924,8 +37068,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Le Tricolore italien"
+            "state" : "translated",
+            "value" : "Tricolore italien"
           }
         },
         "hi" : {
@@ -36954,14 +37098,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det italienske flagget"
+            "state" : "translated",
+            "value" : "Italias flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Italiaanse vlag"
+            "value" : "Italiaanse vlag"
           }
         },
         "pl" : {
@@ -36973,13 +37117,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Itália"
+            "value" : "Bandeira italiana"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Itália"
+            "value" : "Bandeira italiana"
           }
         },
         "ru" : {
@@ -36991,7 +37135,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den italienska flaggan"
+            "value" : "Italiens flagga"
           }
         },
         "tr" : {
@@ -37443,8 +37587,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det japanske flag"
+            "state" : "translated",
+            "value" : "Japans flag"
           }
         },
         "de" : {
@@ -37509,14 +37653,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det japanske flagget"
+            "state" : "translated",
+            "value" : "Japans flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Japanse vlag"
+            "value" : "Japanse vlag"
           }
         },
         "pl" : {
@@ -37528,13 +37672,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira do Japão"
+            "value" : "Bandeira japonesa"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira do Japão"
+            "value" : "Bandeira japonesa"
           }
         },
         "ru" : {
@@ -37546,7 +37690,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den japanska flaggan"
+            "value" : "Japans flagga"
           }
         },
         "tr" : {
@@ -40486,8 +40630,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det koreanske flag"
+            "state" : "translated",
+            "value" : "Koreas flag"
           }
         },
         "de" : {
@@ -40510,8 +40654,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Corea"
+            "state" : "translated",
+            "value" : "Bandera coreana"
           }
         },
         "fi" : {
@@ -40552,14 +40696,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det koreanske flagget"
+            "state" : "translated",
+            "value" : "Koreas flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Koreaanse vlag"
+            "value" : "Koreaanse vlag"
           }
         },
         "pl" : {
@@ -40571,13 +40715,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Coreia"
+            "value" : "Bandeira coreana"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Coreia"
+            "value" : "Bandeira coreana"
           }
         },
         "ru" : {
@@ -40589,7 +40733,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den koreanska flaggan"
+            "value" : "Koreas flagga"
           }
         },
         "tr" : {
@@ -44076,8 +44220,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det mexicanske flag"
+            "state" : "translated",
+            "value" : "Mexicos flag"
           }
         },
         "de" : {
@@ -44112,8 +44256,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "L’Aigle et le Serpent"
+            "state" : "translated",
+            "value" : "Drapeau mexicain"
           }
         },
         "hi" : {
@@ -44142,14 +44286,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det meksikanske flagget"
+            "state" : "translated",
+            "value" : "Mexicos flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Mexicaanse vlag"
+            "value" : "Mexicaanse vlag"
           }
         },
         "pl" : {
@@ -44161,13 +44305,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira do México"
+            "value" : "Bandeira mexicana"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira do México"
+            "value" : "Bandeira mexicana"
           }
         },
         "ru" : {
@@ -44179,7 +44323,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den mexikanska flaggan"
+            "value" : "Mexikos flagga"
           }
         },
         "tr" : {
@@ -46547,8 +46691,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det norske flag"
+            "state" : "translated",
+            "value" : "Norges flag"
           }
         },
         "de" : {
@@ -46571,8 +46715,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Noruega"
+            "state" : "translated",
+            "value" : "Bandera noruega"
           }
         },
         "fi" : {
@@ -46595,8 +46739,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Croce Nordica"
+            "state" : "translated",
+            "value" : "Croce Nordica"
           }
         },
         "ja" : {
@@ -46620,7 +46764,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Noorse vlag"
+            "value" : "Noorse vlag"
           }
         },
         "pl" : {
@@ -46632,13 +46776,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Noruega"
+            "value" : "Bandeira norueguesa"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Noruega"
+            "value" : "Bandeira norueguesa"
           }
         },
         "ru" : {
@@ -46650,7 +46794,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den norska flaggan"
+            "value" : "Norges flagga"
           }
         },
         "tr" : {
@@ -53716,8 +53860,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det polske flag"
+            "state" : "translated",
+            "value" : "Polens flag"
           }
         },
         "de" : {
@@ -53740,8 +53884,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Polonia"
+            "state" : "translated",
+            "value" : "Bandera polaca"
           }
         },
         "fi" : {
@@ -53782,14 +53926,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det polske flagget"
+            "state" : "translated",
+            "value" : "Polens flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Poolse vlag"
+            "value" : "Poolse vlag"
           }
         },
         "pl" : {
@@ -53801,13 +53945,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Polônia"
+            "value" : "Bandeira polonesa"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Polônia"
+            "value" : "Bandeira polaca"
           }
         },
         "ru" : {
@@ -53819,7 +53963,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den polska flaggan"
+            "value" : "Polens flagga"
           }
         },
         "tr" : {
@@ -53860,8 +54004,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det portugisiske flag"
+            "state" : "translated",
+            "value" : "Portugals flag"
           }
         },
         "de" : {
@@ -53884,8 +54028,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de las Quinas"
+            "state" : "translated",
+            "value" : "Bandera portuguesa"
           }
         },
         "fi" : {
@@ -53896,8 +54040,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Le Drapeau des Quinas"
+            "state" : "translated",
+            "value" : "Drapeau portugais"
           }
         },
         "hi" : {
@@ -53908,8 +54052,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandiera delle Quinas"
+            "state" : "translated",
+            "value" : "Bandiera portoghese"
           }
         },
         "ja" : {
@@ -53926,14 +54070,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det portugisiske flagget"
+            "state" : "translated",
+            "value" : "Portugals flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Portugese vlag"
+            "value" : "Portugese vlag"
           }
         },
         "pl" : {
@@ -53945,13 +54089,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bandeira das Quinas"
+            "value" : "Verde-Rubra"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bandeira das Quinas"
+            "value" : "Verde-Rubra"
           }
         },
         "ru" : {
@@ -53963,7 +54107,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den portugisiska flaggan"
+            "value" : "Portugals flagga"
           }
         },
         "tr" : {
@@ -56360,8 +56504,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det russiske flag"
+            "state" : "translated",
+            "value" : "Ruslands flag"
           }
         },
         "de" : {
@@ -56384,8 +56528,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Rusia"
+            "state" : "translated",
+            "value" : "Bandera rusa"
           }
         },
         "fi" : {
@@ -56396,8 +56540,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Le Tricolore russe"
+            "state" : "translated",
+            "value" : "Tricolore russe"
           }
         },
         "hi" : {
@@ -56408,8 +56552,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Il Tricolore Russo"
+            "state" : "translated",
+            "value" : "Tricolore russo"
           }
         },
         "ja" : {
@@ -56426,14 +56570,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det russiske flagget"
+            "state" : "translated",
+            "value" : "Russlands flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Russische vlag"
+            "value" : "Russische vlag"
           }
         },
         "pl" : {
@@ -56445,13 +56589,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Rússia"
+            "value" : "Bandeira russa"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Rússia"
+            "value" : "Bandeira russa"
           }
         },
         "ru" : {
@@ -56463,7 +56607,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den ryska flaggan"
+            "value" : "Rysslands flagga"
           }
         },
         "tr" : {
@@ -62402,8 +62546,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det spanske flag"
+            "state" : "translated",
+            "value" : "Spaniens flag"
           }
         },
         "de" : {
@@ -62468,14 +62612,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det spanske flagget"
+            "state" : "translated",
+            "value" : "Spanias flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Spaanse vlag"
+            "value" : "Spaanse vlag"
           }
         },
         "pl" : {
@@ -62487,13 +62631,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Espanha"
+            "value" : "Bandeira espanhola"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Espanha"
+            "value" : "Bandeira espanhola"
           }
         },
         "ru" : {
@@ -62505,7 +62649,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den spanska flaggan"
+            "value" : "Spaniens flagga"
           }
         },
         "tr" : {
@@ -64206,8 +64350,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det svenske flag"
+            "state" : "translated",
+            "value" : "Sveriges flag"
           }
         },
         "de" : {
@@ -64230,8 +64374,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Suecia"
+            "state" : "translated",
+            "value" : "Bandera sueca"
           }
         },
         "fi" : {
@@ -64272,14 +64416,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det svenske flagget"
+            "state" : "translated",
+            "value" : "Sveriges flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Zweedse vlag"
+            "value" : "Zweedse vlag"
           }
         },
         "pl" : {
@@ -64291,13 +64435,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Suécia"
+            "value" : "Bandeira sueca"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Suécia"
+            "value" : "Bandeira sueca"
           }
         },
         "ru" : {
@@ -64487,8 +64631,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det schweiziske flag"
+            "state" : "translated",
+            "value" : "Schweiz’ flag"
           }
         },
         "de" : {
@@ -64553,14 +64697,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det sveitsiske flagget"
+            "state" : "translated",
+            "value" : "Sveits’ flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Zwitserse vlag"
+            "value" : "Zwitserse vlag"
           }
         },
         "pl" : {
@@ -64572,13 +64716,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Suíça"
+            "value" : "Bandeira suíça"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Suíça"
+            "value" : "Bandeira suíça"
           }
         },
         "ru" : {
@@ -64590,7 +64734,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den schweiziska flaggan"
+            "value" : "Schweiz flagga"
           }
         },
         "tr" : {
@@ -64777,19 +64921,19 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det taiwanske flag"
+            "value" : "Taiwans flag"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die taiwanische Flagge"
+            "value" : "Taiwan-Flagge"
           }
         },
         "de-CH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die taiwanische Flagge"
+            "value" : "Taiwan-Flagge"
           }
         },
         "en" : {
@@ -64801,7 +64945,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La Bandera de Taiwán"
+            "value" : "Bandera taiwanesa"
           }
         },
         "fi" : {
@@ -64813,7 +64957,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le Drapeau taïwanais"
+            "value" : "Drapeau taïwanais"
           }
         },
         "hi" : {
@@ -64825,7 +64969,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La Bandiera di Taiwan"
+            "value" : "Bandiera taiwanese"
           }
         },
         "ja" : {
@@ -64843,13 +64987,13 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det taiwanske flagget"
+            "value" : "Taiwans flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Taiwanese vlag"
+            "value" : "Taiwanese vlag"
           }
         },
         "pl" : {
@@ -64861,13 +65005,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira de Taiwan"
+            "value" : "Bandeira taiwanesa"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira de Taiwan"
+            "value" : "Bandeira taiwanesa"
           }
         },
         "ru" : {
@@ -64879,7 +65023,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den taiwanesiska flaggan"
+            "value" : "Taiwans flagga"
           }
         },
         "tr" : {
@@ -66424,6 +66568,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隊伍%1$lld %2$lld · 隊伍%3$lld %4$lld"
+          }
+        }
+      }
+    },
+    "Thai Flag" : {
+      "comment" : "Card back theme name displayed on the main menu The name alone: the app adds the theme's emoji after it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العلم التايلاندي"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thailands flag"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thailand-Flagge"
+          }
+        },
+        "de-CH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thailand-Flagge"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thai Flag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandera tailandesa"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaimaan lippu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drapeau thaïlandais"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "थाईलैंड का झंडा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandiera thailandese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイ国旗"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "태국 국기"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thailands flagg"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaise vlag"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flaga Tajlandii"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandeira tailandesa"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandeira tailandesa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Флаг Таиланда"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thailands flagga"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tayland Bayrağı"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cờ Thái Lan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "泰国国旗"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "泰國國旗"
           }
         }
       }
@@ -69891,8 +70179,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det tyrkiske flag"
+            "state" : "translated",
+            "value" : "Tyrkiets flag"
           }
         },
         "de" : {
@@ -69915,8 +70203,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Turquía"
+            "state" : "translated",
+            "value" : "Bandera turca"
           }
         },
         "fi" : {
@@ -69927,8 +70215,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Le Croissant et l’Étoile"
+            "state" : "translated",
+            "value" : "Drapeau turc"
           }
         },
         "hi" : {
@@ -69939,8 +70227,8 @@
         },
         "it" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Luna e la Stella"
+            "state" : "translated",
+            "value" : "Bandiera turca"
           }
         },
         "ja" : {
@@ -69957,14 +70245,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det tyrkiske flagget"
+            "state" : "translated",
+            "value" : "Tyrkias flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Turkse vlag"
+            "value" : "Turkse vlag"
           }
         },
         "pl" : {
@@ -69976,13 +70264,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Turquia"
+            "value" : "Bandeira turca"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Turquia"
+            "value" : "Bandeira turca"
           }
         },
         "ru" : {
@@ -69994,7 +70282,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den turkiska flaggan"
+            "value" : "Turkiets flagga"
           }
         },
         "tr" : {
@@ -70173,19 +70461,19 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det ukrainske flag"
+            "value" : "Ukraines flag"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die ukrainische Flagge"
+            "value" : "Ukraine-Flagge"
           }
         },
         "de-CH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die ukrainische Flagge"
+            "value" : "Ukraine-Flagge"
           }
         },
         "en" : {
@@ -70197,7 +70485,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La Bandera de Ucrania"
+            "value" : "Bandera ucraniana"
           }
         },
         "fi" : {
@@ -70209,7 +70497,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le Drapeau ukrainien"
+            "value" : "Drapeau ukrainien"
           }
         },
         "hi" : {
@@ -70221,7 +70509,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La Bandiera Ucraina"
+            "value" : "Bandiera ucraina"
           }
         },
         "ja" : {
@@ -70239,13 +70527,13 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det ukrainske flagget"
+            "value" : "Ukrainas flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Oekraïense vlag"
+            "value" : "Oekraïense vlag"
           }
         },
         "pl" : {
@@ -70257,13 +70545,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Ucrânia"
+            "value" : "Bandeira ucraniana"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira da Ucrânia"
+            "value" : "Bandeira ucraniana"
           }
         },
         "ru" : {
@@ -70275,7 +70563,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den ukrainska flaggan"
+            "value" : "Ukrainas flagga"
           }
         },
         "tr" : {
@@ -70863,8 +71151,8 @@
         },
         "da" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det vietnamesiske flag"
+            "state" : "translated",
+            "value" : "Vietnams flag"
           }
         },
         "de" : {
@@ -70887,8 +71175,8 @@
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La Bandera de Vietnam"
+            "state" : "translated",
+            "value" : "Bandera vietnamita"
           }
         },
         "fi" : {
@@ -70899,8 +71187,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Le Drapeau rouge à l’étoile d’or"
+            "state" : "translated",
+            "value" : "Drapeau vietnamien"
           }
         },
         "hi" : {
@@ -70929,14 +71217,14 @@
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Det vietnamesiske flagget"
+            "state" : "translated",
+            "value" : "Vietnams flagg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De Vietnamese vlag"
+            "value" : "Vietnamese vlag"
           }
         },
         "pl" : {
@@ -70948,13 +71236,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira do Vietnã"
+            "value" : "Bandeira vietnamita"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Bandeira do Vietnã"
+            "value" : "Bandeira vietnamita"
           }
         },
         "ru" : {
@@ -70966,7 +71254,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den vietnamesiska flaggan"
+            "value" : "Vietnams flagga"
           }
         },
         "tr" : {

@@ -84,6 +84,7 @@ struct LetterCardImage: View {
         "cardBackSweden":      CardBackStyle(verticalOffset: -17, strokeWidth: 2),
         "cardBackSwitzerland": CardBackStyle(strokeWidth: 2),
         "cardBackTaiwan":      CardBackStyle(strokeWidth: 2),
+        "cardBackThailand":    CardBackStyle(strokeWidth: 2),
         "cardBackTurkey":      CardBackStyle(verticalOffset: -13, strokeWidth: 2),
         "cardBackUK":          CardBackStyle(strokeWidth: 2),
         "cardBackUkraine":     CardBackStyle(strokeWidth: 2),
