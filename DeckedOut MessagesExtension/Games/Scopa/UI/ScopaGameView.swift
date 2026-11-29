@@ -133,12 +133,13 @@ struct ScopaGameView: View {
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            CardSizeButton(iconSize: iconSize)
             ScopaModeBarView()
+                .frame(maxWidth: .infinity, alignment: .leading)
             if game.phase == .animationPhase {
                 skipButton
                     .transition(.opacity)
             }
+            CardSizeButton(iconSize: iconSize) //at the row's far end, away from the sort and rules buttons
         }
         .frame(height: max(44, iconSize + (showButtonShapes ? 20 : 4)))
         .animation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed), value: game.phase)

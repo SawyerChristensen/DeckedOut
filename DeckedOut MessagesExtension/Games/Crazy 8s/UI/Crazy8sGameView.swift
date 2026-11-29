@@ -270,9 +270,9 @@ struct Crazy8sGameView: View {
                     
                     sortButton
 
-                    CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, labelFont: .title3, horizontalPadding: 16)
-
                     Spacer()
+
+                    CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, labelFont: .title3, horizontalPadding: 16) //at the row's far end, away from the sort button
                 }
                 .padding(.top, 10)
                 .padding(.horizontal, 30)

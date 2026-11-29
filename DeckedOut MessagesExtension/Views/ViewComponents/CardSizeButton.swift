@@ -7,11 +7,11 @@
 
 import SwiftUI
 
-/// The switch beside a hand's sort button: enlarges the cards — drawn (`CardFace`), the rank as big
+/// The switch at the far end of a hand's button row: enlarges the cards — drawn (`CardFace`), the rank as big
 /// as the corner will hold, in the deck's own suits — or shrinks them back to the painted fronts.
 /// The pick is kept per deck (`CurrentTheme.drawsFronts`), so a deck that hasn't been flipped
 /// deals its default: enlarged. Disabled, and dimmed, while a deck with no painted fronts (Tarot) is
-/// equipped, since its cards can only be drawn. Styled to match the sort button beside it, so each
+/// equipped, since its cards can only be drawn. Styled to match the sort button in its row, so each
 /// game passes the sizes its sort button uses.
 struct CardSizeButton: View {
     /// The icon's point size: the sort button's.

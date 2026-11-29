@@ -200,10 +200,10 @@ struct GinGameView: View {
                 HStack(spacing: showButtonShapes ? buttonSize/3 : buttonSize/2) {
                     rulesButton
                     sortButton
-                    CardSizeButton(iconSize: iconSize)
                     knockButton
                         .padding(.leading, showButtonShapes ? 0 : 5)
                     Spacer()
+                    CardSizeButton(iconSize: iconSize) //at the row's far end, away from the sort button
                 }
                 .animation(.spring(response: 0.5, dampingFraction: 0.7), value: game.canPlayerKnock)
                 .padding(.top, 10)
