@@ -29,11 +29,11 @@ struct DeckTheme: Identifiable {
     /// just a themed card back (and possibly a few themed fronts like the jokers). Drives the store's
     /// "Card Back" vs "Full Deck" label.
     var isFullDeck: Bool = false
-    /// Whether this deck deals its cards enlarged — drawn (`CardFace`), the rank as big as the corner
-    /// will hold, in the deck's own suits — rather than shrunk to its painted fronts, until the player
-    /// flips the switch beside a hand's sort button (`CurrentTheme.drawsFronts(at:)`). Most decks
-    /// default to their painted fronts; Tarot has no painted ones yet, so it defaults to its drawn ones.
-    var drawsFrontsByDefault: Bool = false
+    /// Whether this deck has painted fronts to shrink its cards to. Most do; Tarot has none yet, so it
+    /// always deals its cards enlarged — drawn (`CardFace`), the rank as big as the corner will hold, in
+    /// its own suits — and the switch beside a hand's sort button is disabled while it's equipped
+    /// (`CurrentTheme.canSwitchFronts`).
+    var hasPaintedFronts: Bool = true
     /// App Store Connect non-consumable IAP product ID. `nil` means this theme is free.
     var productID: String?
     /// Games won (whole games, any kind) required to unlock this theme. `nil` means no win gate.
@@ -370,13 +370,13 @@ extension DeckTheme {
         // MARK: Full Deck Series
         DeckTheme(title: "Tarot", emoji: "🔮", /// $2.99, the same as Enchanted
                   logoCard: "cardBackTarot",
-                  // Deals the tarot suits (`CardFace.Style.tarot`), and its own painted jokers
-                  // (`jokerRedTarot`, `jokerBlackTarot`) at either size. Painted fronts named by this
-                  // suffix (`aceClubsTarot`, …) are dealt when the player shrinks the cards; until
-                  // they're added, shrinking falls back to the default painted fronts.
+                  // Deals the tarot suits (`CardFace.Style.tarot`), always enlarged, and its own
+                  // painted jokers (`jokerRedTarot`, `jokerBlackTarot`). Once painted fronts named by
+                  // this suffix (`aceClubsTarot`, …) are added, drop `hasPaintedFronts: false` so the
+                  // player can shrink the cards to them.
                   fronts: "Tarot",
                   isFullDeck: true,
-                  drawsFrontsByDefault: true,
+                  hasPaintedFronts: false,
                   productID: "Sawyer.DeckedOut.Theme.Tarot",
                   rulesColor: Color(red: 255/255, green: 230/255, blue: 117/255), //the angel's gold cups
                   textColor: Color(red: 0, green: 0, blue: 0), //black, like the art's ink

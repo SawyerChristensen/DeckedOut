@@ -313,38 +313,42 @@ struct GolfGameView: View {
         }
     }
     
+    /// The rules button, low between the deck and the discard pile, with the card size switch over it.
     private var rulesButtonSection: some View {
         ZStack(alignment: .bottom) {
-            Button(action: {
-                let impact = UIImpactFeedbackGenerator(style: .light)
-                impact.impactOccurred()
-                withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
-                    showRules = true
-                }
-            }) {
-                Image(systemName: "text.book.closed")
-                    .font(.system(size: rulesButtonSize))
-                    .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
-            }
-            .padding(showButtonShapes ? EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8) : EdgeInsets())
-            .background(
-                Group {
-                    if showButtonShapes {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(.ultraThinMaterial)
+            VStack(spacing: rulesButtonSize / 3) {
+                CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, showsLabel: false, horizontalPadding: 8, verticalPadding: 8)
+
+                Button(action: {
+                    let impact = UIImpactFeedbackGenerator(style: .light)
+                    impact.impactOccurred()
+                    withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
+                        showRules = true
                     }
+                }) {
+                    Image(systemName: "text.book.closed")
+                        .font(.system(size: rulesButtonSize))
+                        .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
                 }
-            )
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
-            .accessibilityInputLabels([
-                Text("Rules", comment: "Voice Control input label"),
-                Text("the rules", comment: "Voice Control input label"),
-                Text("Game rules", comment: "Voice Control input label"),
-                Text("Show rules", comment: "Voice Control input label"),
-                Text("Show game rules", comment: "Voice Control input label")
-            ])
-            .padding(.top, 55)
+                .padding(showButtonShapes ? EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8) : EdgeInsets())
+                .background(
+                    Group {
+                        if showButtonShapes {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(.ultraThinMaterial)
+                        }
+                    }
+                )
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
+                .accessibilityInputLabels([
+                    Text("Rules", comment: "Voice Control input label"),
+                    Text("the rules", comment: "Voice Control input label"),
+                    Text("Game rules", comment: "Voice Control input label"),
+                    Text("Show rules", comment: "Voice Control input label"),
+                    Text("Show game rules", comment: "Voice Control input label")
+                ])
+            }
         }
         .frame(height: 130)
     }

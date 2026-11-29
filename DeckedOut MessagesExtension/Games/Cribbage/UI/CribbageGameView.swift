@@ -150,6 +150,7 @@ struct CribbageGameView: View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
             sortButton
+            CardSizeButton(iconSize: iconSize)
             if game.phase == .discardPhase {
                 cribButton
                     .transition(.scale.combined(with: .opacity))

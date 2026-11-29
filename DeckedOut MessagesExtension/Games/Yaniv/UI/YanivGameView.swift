@@ -141,6 +141,7 @@ struct YanivGameView: View {
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
+            CardSizeButton(iconSize: iconSize)
             YanivModeBarView()
             if game.phase == .animationPhase {
                 skipButton

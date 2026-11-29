@@ -269,7 +269,9 @@ struct Crazy8sGameView: View {
                     ])
                     
                     sortButton
-                    
+
+                    CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, labelFont: .title3, horizontalPadding: 16)
+
                     Spacer()
                 }
                 .padding(.top, 10)
