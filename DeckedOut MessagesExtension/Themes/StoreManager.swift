@@ -44,6 +44,35 @@ final class StoreManager: ObservableObject {
             || sisterCanonicalIDs.contains(SharedEntitlements.masterUnlockCanonical)
     }
 
+    /// Pocket Poker+, PocketPoker's monthly subscription, sold at the foot of its Chip Bank: while it
+    /// lasts, every paid card back is the player's (`isOwned`) — in the app and its Messages extension,
+    /// never across to the sister app. The rest of its perks are the server's, on the wallet. Nil in
+    /// DeckedOut, which sells no subscription.
+    static let plusProductID: String? = nil
+
+    /// Pocket Poker+ while it's in effect: its latest transaction, as `Transaction.currentEntitlements`
+    /// has it — so not once it's expired or been refunded — signed, for PocketPoker's server. Nil
+    /// without it.
+    @Published private(set) var plus: Subscription?
+
+    struct Subscription: Equatable {
+        let transactionID: UInt64
+        /// When the period paid for ends.
+        let expirationDate: Date?
+        /// The transaction as the App Store signed it (`jwsRepresentation`).
+        let jws: String
+    }
+
+    /// Whether Pocket Poker+ is in effect now.
+    var ownsPlus: Bool {
+        guard let plus else { return false }
+        return (plus.expirationDate ?? .distantFuture) > .now
+    }
+
+    /// The themes Pocket Poker+ unlocks: every one that's sold, the backs and the full decks — not the
+    /// starter pack's own back, which stays the starter's.
+    private static let plusThemes = Set(DeckTheme.all.filter { !$0.isPackExclusive }.compactMap(\.productID))
+
     /// Consumables sold beside the themes — PocketPoker's chip packs. Set both before `start()`.
     var consumableProductIDs: [String] = []
     /// Handed every verified consumable transaction, with its signed form, before it's finished: one
@@ -156,14 +185,45 @@ final class StoreManager: ObservableObject {
 
     func refreshEntitlements() async {
         var owned: Set<String> = []
+        var plus: Subscription?
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result {
                 owned.insert(transaction.productID)
+                if transaction.productID == Self.plusProductID,
+                   (transaction.expirationDate ?? .distantFuture) > (plus?.expirationDate ?? .distantPast) {
+                    plus = Subscription(transactionID: transaction.id, expirationDate: transaction.expirationDate,
+                                        jws: result.jwsRepresentation)
+                }
             }
         }
         ownedProductIDs = owned
-        SharedEntitlements.publish(localProductIDs: owned)
+        if plus != self.plus { self.plus = plus }
+        publishOwned()
         sisterCanonicalIDs = SharedEntitlements.fromSisterApps()
+        noticePlusEnding()
+    }
+
+    /// Once Pocket Poker+ is found to have ended — here, or since the app or its extension last looked —
+    /// a theme it unlocked that's still equipped, and that nothing else unlocks, goes back to the
+    /// default — a full deck's faces with it. The last answer is kept in the App Group under this app's name, for both to see.
+    private func noticePlusEnding() {
+        guard Self.plusProductID != nil, let defaults = UserDefaults(suiteName: SharedEntitlements.appGroupID) else { return }
+        let key = "plusWasActive.\(SharedEntitlements.appKey)"
+        if ownsPlus {
+            defaults.set(true, forKey: key)
+        } else if defaults.bool(forKey: key) {
+            defaults.removeObject(forKey: key)
+            if let id = DeckTheme.theme(forLogoCard: CurrentTheme.shared.selectedName)?.productID,
+               Self.plusThemes.contains(id), !isOwned(id) {
+                CurrentTheme.shared.selectedName = CurrentTheme.defaultName
+            }
+        }
+    }
+
+    /// Hands what's bought here to the sister app: everything but the subscription, whose backs stay
+    /// in this app.
+    private func publishOwned() {
+        SharedEntitlements.publish(localProductIDs: ownedProductIDs.filter { $0 != Self.plusProductID })
     }
 
     /// Returns true if the purchase completed (or was already owned). False on cancel/pending/failure.
@@ -183,7 +243,7 @@ final class StoreManager: ObservableObject {
                 if case .verified(let transaction) = verification {
                     ownedProductIDs.insert(transaction.productID)
                     await transaction.finish()
-                    SharedEntitlements.publish(localProductIDs: ownedProductIDs)
+                    publishOwned()
                     return true
                 }
                 return false
@@ -333,6 +393,7 @@ final class StoreManager: ObservableObject {
     func isOwned(_ productID: String?) -> Bool {
         guard let id = productID else { return true }
         if ownsMasterUnlock, !DeckTheme.packExclusiveProductIDs.contains(id) { return true }
+        if ownsPlus, Self.plusThemes.contains(id) { return true }
         return ownedProductIDs.contains(id)
             || sisterCanonicalIDs.contains(SharedEntitlements.canonical(id))
     }
