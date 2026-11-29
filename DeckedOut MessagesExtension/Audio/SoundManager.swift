@@ -17,10 +17,12 @@ nonisolated final class SoundManager: @unchecked Sendable {
     private enum Effect {
         static let cardDeal = AudioEngine.Sound("CardDeal", "aac")
         static let cardSlap = AudioEngine.Sound("CardSlap", "aac")
+        /// PocketPoker's `card_flip.caf`.
+        static let cardFlip = AudioEngine.Sound("CardFlip", "caf")
         static let gameWin = AudioEngine.Sound("GameWin", "mp3")
         static let gameLoss = AudioEngine.Sound("GameLoss", "mp3")
 
-        static let all = [cardDeal, cardSlap, gameWin, gameLoss]
+        static let all = [cardDeal, cardSlap, cardFlip, gameWin, gameLoss]
     }
 
     private static let songs = ["bestElevator", "genericElevator", "jazzyElevator"].map { AudioEngine.Sound($0, "mp3") }
@@ -42,6 +44,11 @@ nonisolated final class SoundManager: @unchecked Sendable {
     func playCardDeal() { engine.play(Effect.cardDeal, volume: 0.3) }
 
     func playCardSlap() { engine.play(Effect.cardSlap, volume: 0.15) }
+
+    /// A card passing through the middle of the menu's hand, once for each card a swipe or a flick
+    /// carries past (see `WheelTicker`). At PocketPoker's wheel volume: a third of the 0.15 it plays
+    /// a single card flip at, since a flick runs several together.
+    func playWheelFlip() { engine.play(Effect.cardFlip, volume: 0.05) }
 
     func playGameEnd(didWin: Bool) { engine.play(didWin ? Effect.gameWin : Effect.gameLoss, volume: 0.3) }
 

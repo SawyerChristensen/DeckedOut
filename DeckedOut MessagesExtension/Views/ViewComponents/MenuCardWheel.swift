@@ -276,6 +276,11 @@ struct MenuCardWheel: View {
             // animate. Identical to the old `dragTranslation + animatedOffset`, by construction.
             .offset(x: (Double(currentCenterIndex) - position) * stepWidth)
         }
+        // A card flip for each card that passes the middle, as it passes: inside the two animations
+        // below, so it follows the hand along the same springs, settles and flicks included.
+        .background {
+            WheelTicker(position: continuousIndex) { SoundManager.instance.playWheelFlip() }
+        }
         // Selection sits *inside* the drag animation on purpose. When a value changes,
         // `.animation(_:value:)` overrides the animation for everything below it, so of two nested
         // ones the inner wins — and a swipe *up* to pick a game changes both values in the same
