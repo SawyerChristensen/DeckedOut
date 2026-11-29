@@ -17,10 +17,12 @@ import PocketPokerKit
 /// opponent's shown hand reads at a fraction of the size a painted face needs.
 ///
 /// Drawn rather than painted, so it's sharp at any size. A deck with fronts of its own brings its
-/// look to the same layout (`Style.enchanted`: its hand-drawn lettering and suits), and a back with
-/// an ace of spades of its own brings that (`Style.specialAce`). Playing cards are drawn this way
-/// only for a player with an accessibility text size on (`CardFace.drawsFronts(at:)`); everyone else
-/// is dealt the painted fronts in the catalog.
+/// look to the same layout (`Style.enchanted`: its hand-drawn lettering and suits; `Style.tarot`:
+/// its tarot suits under the classic letters), and a back with an ace of spades of its own brings
+/// that (`Style.specialAce`). Playing cards are drawn this way while the cards are enlarged — the
+/// switch beside a hand's sort button, which starts at the deck's default (Tarot's is enlarged) or
+/// enlarged for a player with an accessibility text size on (`CurrentTheme.drawsFronts(at:)`); shrunk,
+/// they're the painted fronts in the catalog. Jokers have no drawn face and are always painted.
 ///
 /// Mirrored from PocketPoker, as are its drawings (`Assets.xcassets/CardFaces`).
 struct CardFace: View {
@@ -33,13 +35,20 @@ struct CardFace: View {
         /// fox-filled suits for the art — the more detailed drawing on aces and courts, and the
         /// ace of spades' own fox.
         case enchanted
+        /// The Tarot deck's: the classic letters, over the tarot suits drawn in its back's woodcut
+        /// look — Wands for clubs, Cups for hearts, Swords for spades, Pentacles for diamonds — in
+        /// the corner and as the art, the more detailed drawing on aces and courts.
+        case tarot
 
         /// The style a card back's deck plays in. Only a deck with a whole set of fronts has a
         /// style of its own; a back with an ace of spades of its own deals classic faces around
         /// that ace, and any other back deals classic faces.
         static func of(back: String) -> Style {
-            if DeckTheme.theme(forLogoCard: back)?.fronts == "Enchanted" { return .enchanted }
-            return SpecialAce.of(back: back).map { .specialAce($0) } ?? .classic
+            switch DeckTheme.theme(forLogoCard: back)?.fronts {
+            case "Enchanted": .enchanted
+            case "Tarot": .tarot
+            default: SpecialAce.of(back: back).map { .specialAce($0) } ?? .classic
+            }
         }
     }
 
@@ -105,7 +114,15 @@ struct CardFace: View {
     private var indexLeading: CGFloat { max(width * 0.03, corner * 0.06) }
     private var indexTop: CGFloat { max(width * 0.015, corner * (style == .enchanted ? 0.12 : 0.04)) }
     private var rankHeight: CGFloat { corner * (style == .enchanted ? 0.4 : 0.58) }
-    private var rankToSuit: CGFloat { corner * (style == .enchanted ? 0.04 : -0.05) }
+    /// The classic suit tucks up into the rank's line. The Tarot cup is wider across its top than a
+    /// heart, so its suit sits a little lower, clear of the Q's tail.
+    private var rankToSuit: CGFloat {
+        switch style {
+        case .enchanted: corner * 0.04
+        case .tarot: corner * -0.01
+        case .classic, .specialAce: corner * -0.05
+        }
+    }
     private var smallSuitSize: CGFloat { corner * 0.25 }
     /// Upside down, the classic rank sits lower in its line than it does from the top of it, so the
     /// corner lifts a little to stand as far off the card's edge as the upright corner does. The
@@ -158,7 +175,7 @@ struct CardFace: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: corner * 0.44, height: rankHeight)
-        case .classic, .specialAce:
+        case .classic, .specialAce, .tarot:
             Text(verbatim: rankText)
                 .font(.system(size: corner * 0.56, weight: .bold).width(card.rank == .ten ? .compressed : .condensed))
                 .foregroundStyle(ink)
@@ -173,6 +190,8 @@ struct CardFace: View {
         switch style {
         case .enchanted:
             Image("enchIndex\(card.suit.stringValue)", bundle: .kit).resizable().scaledToFit()
+        case .tarot:
+            Image("tarotIndex\(card.suit.stringValue)", bundle: .kit).resizable().scaledToFit()
         case .classic, .specialAce:
             Image(systemName: card.suit.sfSymbolName).resizable().scaledToFit().foregroundStyle(ink)
         }
@@ -182,9 +201,10 @@ struct CardFace: View {
     @ViewBuilder
     private var art: some View {
         switch style {
-        case .enchanted:
-            let frame = artFrame(for: UIImage(named: enchantedArt, in: .kit, with: nil)?.size)
-            Image(enchantedArt, bundle: .kit)
+        case .enchanted, .tarot:
+            let name = drawnArt(style == .tarot ? "tarot" : "ench", of: card.suit)
+            let frame = artFrame(for: UIImage(named: name, in: .kit, with: nil)?.size)
+            Image(name, bundle: .kit)
                 .resizable()
                 .scaledToFit()
                 .frame(width: frame.width, height: frame.height)
@@ -216,14 +236,13 @@ struct CardFace: View {
             .mask { Image(systemName: card.suit.sfSymbolName).resizable().scaledToFit() }
     }
 
-    /// The Enchanted art: the medium drawing of the suit on 2 to 10, the large one on aces and courts.
-    /// The names are how much detail the drawings have; both are shown the same size.
-    private var enchantedArt: String { enchantedArt(of: card.suit) }
-
-    private func enchantedArt(of suit: Suit) -> String {
+    /// A drawn deck's art (`prefix` names its drawings: `ench` for Enchanted, `tarot` for Tarot):
+    /// the medium drawing of the suit on 2 to 10, the large one on aces and courts. The names are
+    /// how much detail the drawings have; both are shown the same size.
+    private func drawnArt(_ prefix: String, of suit: Suit) -> String {
         switch card.rank {
-        case .ace, .jack, .queen, .king: "enchLarge\(suit.stringValue)"
-        default: "enchMedium\(suit.stringValue)"
+        case .ace, .jack, .queen, .king: "\(prefix)Large\(suit.stringValue)"
+        default: "\(prefix)Medium\(suit.stringValue)"
         }
     }
 
@@ -245,7 +264,7 @@ struct CardFace: View {
     private var classicArtFrame: CGRect {
         let fits = Suit.allCases.map { suit in
             let symbol = Self.symbolSize(suit)
-            let drawing = uprightArtFrame(for: UIImage(named: enchantedArt(of: suit), in: .kit, with: nil)?.size ?? symbol).size
+            let drawing = uprightArtFrame(for: UIImage(named: drawnArt("ench", of: suit), in: .kit, with: nil)?.size ?? symbol).size
             let room = uprightArtFrame(for: symbol).size
             return (drawing: min(drawing.width / symbol.width, drawing.height / symbol.height),
                     room: min(room.width / symbol.width, room.height / symbol.height))
@@ -280,6 +299,27 @@ struct CardFace: View {
         let scale = min(max(beside, below), width * 0.88 / art.width, height * 0.64 / art.height)
         let size = CGSize(width: art.width * scale, height: art.height * scale)
         return CGRect(x: right - size.width, y: bottom - size.height, width: size.width, height: size.height)
+    }
+}
+
+/// A drawn face laid out exactly the way a painted front is (`.resizable().aspectRatio(0.7,
+/// contentMode: .fit)`): as wide as the room it's given allows, up to its height's worth, and the
+/// face drawn to whatever size that comes to. A `CardFace` on its own is a fixed size, so in a tight
+/// row it held its width where a painted front gave some up — in the menu's hand-size picker that
+/// squeezed the New Game button beside it onto two lines and pushed the menu's top up. Swapping a
+/// painted front for this never moves anything around it.
+struct FittedCardFace: View {
+    let card: Card
+    var style = CardFace.Style.classic
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(0.7, contentMode: .fit)
+            .overlay {
+                GeometryReader { proxy in
+                    CardFace(card: card, width: proxy.size.width, style: style)
+                }
+            }
     }
 }
 
