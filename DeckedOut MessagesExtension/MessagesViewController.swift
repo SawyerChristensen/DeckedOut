@@ -18,6 +18,8 @@ class MessagesViewController: MSMessagesAppViewController {
     // MARK: – View Life-Cycle
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Before any view goes up, so nothing can start audio under the default category and stop the player's own music.
+        AudioEngine.claimAmbientSession()
         setupFeedbackSystems()
         updateAccessibilityModal(for: presentationStyle)
         NotificationCenter.default.addObserver(self, selector: #selector(sceneWillDeactivate(_:)), name: UIScene.willDeactivateNotification, object: nil)

@@ -106,6 +106,21 @@ nonisolated final class AudioEngine: @unchecked Sendable {
 
     // MARK: - Setup
 
+    /// Puts the audio session in the ambient category — mixing with whatever the player is
+    /// listening to — right away, on the calling thread. Call it before anything can be put on
+    /// screen. A view with audio of its own (SceneKit's carry an engine) that starts while the
+    /// session still has the default category (solo ambient) makes iOS stop the player's Spotify or
+    /// Music; their audio then reads as gone, and our music starts in its place. `init` sets the
+    /// category too, but only after decoding every effect, which is too late for that. Setting a
+    /// category doesn't activate the session, so this is quick enough for the main thread.
+    static func claimAmbientSession() {
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
+        } catch {
+            print("AudioEngine: Error setting the ambient category: \(error)")
+        }
+    }
+
     /// Decodes `effects` and brings the engine up, all off the caller's thread. Effects missing
     /// from the bundle are skipped.
     init(effects sounds: [Sound]) {
