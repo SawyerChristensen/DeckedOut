@@ -48,12 +48,26 @@ struct DeckTheme: Identifiable {
     var regionCode: String? = nil
     var rulesColor: Color //accent color used in Rules view
     var textColor: Color = .white //color used for text in
+    /// Colors the letters on this back's letter cards run through, top to bottom, in place of
+    /// `textColor` (`LetterCardImage`). `nil` draws them in `textColor`.
+    var textGradient: [Color]? = nil
     /// Color of the subtle glow behind the card letters, used to help them stand out from the card
     /// back. `nil` falls back to `textColor` so the glow matches the letters by default.
     var outlineColor: Color? = nil
 }
 
 extension DeckTheme {
+    /// The Prism back's rainbow, top stripe to bottom: its letter cards' colors, and the light through
+    /// its name in the Messages menu's theme picker.
+    static let prismSpectrum: [Color] = [
+        Color(red: 255/255, green: 0/255, blue: 0/255),
+        Color(red: 255/255, green: 128/255, blue: 0/255),
+        Color(red: 255/255, green: 240/255, blue: 0/255),
+        Color(red: 58/255, green: 181/255, blue: 74/255),
+        Color(red: 0/255, green: 114/255, blue: 188/255),
+        Color(red: 128/255, green: 90/255, blue: 163/255),
+    ]
+
     /// Master list of available themes. Anything that needs to know about all themes
     /// (the menu wheel, the selection's color lookup, etc.) reads from here.
     static let all: [DeckTheme] = [
@@ -120,7 +134,8 @@ extension DeckTheme {
                   logoCard: "cardBackPrism",
                   fronts: "Prism", // only the jokers are themed; every other front falls back to default
                   productID: "Sawyer.DeckedOut.Theme.Prism",
-                  rulesColor: Color(red: 134/255, green: 211/255, blue: 245/255)), //the beam's light blue as it enters the prism
+                  rulesColor: Color(red: 134/255, green: 211/255, blue: 245/255), //the beam's light blue as it enters the prism
+                  textGradient: DeckTheme.prismSpectrum), //the letters split into the back's rainbow
 
         // Held back for now: uncomment to list it again. Its art, foil, names, StoreKit
         // product and in-app purchase all stay in place.

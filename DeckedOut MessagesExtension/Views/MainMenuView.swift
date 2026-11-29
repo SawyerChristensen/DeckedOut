@@ -891,14 +891,7 @@ struct MainMenuView: View {
     }
 
     /// The colors of the card's spectrum, red at the top.
-    private static let prismSpectrumColors: [Color] = [
-        Color(red: 255/255, green: 0/255, blue: 0/255),
-        Color(red: 255/255, green: 128/255, blue: 0/255),
-        Color(red: 255/255, green: 240/255, blue: 0/255),
-        Color(red: 58/255, green: 181/255, blue: 74/255),
-        Color(red: 0/255, green: 114/255, blue: 188/255),
-        Color(red: 128/255, green: 90/255, blue: 163/255),
-    ]
+    private static let prismSpectrumColors = DeckTheme.prismSpectrum
     /// The same colors as hard-edged stripes for a gradient.
     private static let prismSpectrumStops: [Gradient.Stop] = prismSpectrumColors.indices.flatMap { index in
         let count = Double(prismSpectrumColors.count)
