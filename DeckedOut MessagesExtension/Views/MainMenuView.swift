@@ -13,7 +13,7 @@ struct MainMenuView: View {
     //@Environment(\.locale) var locale //for language detection
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize //which fronts the hand-size picker deals (`CurrentTheme.drawsFronts(at:)`)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: MenuViewModel
     private var isExpanded: Bool { viewModel.presentationStyle == .expanded }
@@ -2103,7 +2103,7 @@ struct MainMenuView: View {
         let suit = imageName.replacingOccurrences(of: String(selectedHandSize), with: "") //for edge case accessibility addressing
         
         Group {
-            if cardBackSelection.drawsFronts(at: dynamicTypeSize), let card = Card(imageName: imageName) {
+            if cardBackSelection.drawsFronts, let card = Card(imageName: imageName) {
                 FittedCardFace(card: card, style: .of(back: cardBackSelection.selectedName))
                     .frame(height: 150)
             } else {

@@ -20,9 +20,9 @@ import PocketPokerKit
 /// look to the same layout (`Style.enchanted`: its hand-drawn lettering and suits; `Style.tarot`:
 /// its tarot suits under the classic letters), and a back with an ace of spades of its own brings
 /// that (`Style.specialAce`). Playing cards are drawn this way while the cards are enlarged — the
-/// switch beside a hand's sort button, which starts at the deck's default (Tarot's is enlarged) or
-/// enlarged for a player with an accessibility text size on (`CurrentTheme.drawsFronts(at:)`); shrunk,
-/// they're the painted fronts in the catalog. Jokers have no drawn face and are always painted.
+/// switch beside a hand's sort button, which starts enlarged for every player, and stays so for a
+/// deck with no painted fronts (`CurrentTheme.drawsFronts`); shrunk, they're the painted fronts in
+/// the catalog. Jokers have no drawn face and are always painted.
 ///
 /// Mirrored from PocketPoker, as are its drawings (`Assets.xcassets/CardFaces`).
 struct CardFace: View {

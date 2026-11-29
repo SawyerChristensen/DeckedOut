@@ -45,13 +45,12 @@ final class CurrentTheme: ObservableObject {
     /// Whether the equipped deck's playing cards are dealt enlarged — drawn (`CardFace`): the rank as
     /// big as the corner will hold, in the deck's own suits — rather than as the painted fronts. Every
     /// card on the table follows it, an opponent's included (each still in its own deck's look). The
-    /// player's pick for this deck if they've made one; otherwise shrunk, or enlarged for a player with
-    /// an accessibility text size on (Settings > Accessibility > Display & Text Size > Larger Text) —
-    /// someone who needs the card readable at a glance, which a painted front's small index isn't. A
-    /// deck with no painted fronts (`DeckTheme.hasPaintedFronts`) is always enlarged, whatever was picked.
-    func drawsFronts(at size: DynamicTypeSize) -> Bool {
+    /// player's pick for this deck if they've made one; otherwise enlarged (`defaultDrawsFronts`), for
+    /// everyone, since a painted front's small index isn't readable at a glance. A deck with no painted
+    /// fronts (`DeckTheme.hasPaintedFronts`) is always enlarged, whatever was picked.
+    var drawsFronts: Bool {
         guard canSwitchFronts else { return true }
-        return frontPicks[selectedName] ?? defaultDrawsFronts(at: size)
+        return frontPicks[selectedName] ?? Self.defaultDrawsFronts
     }
 
     /// Whether the equipped deck has painted fronts to shrink its cards to, so the switch beside a
@@ -61,13 +60,12 @@ final class CurrentTheme: ObservableObject {
     }
 
     /// Records the player's pick for the equipped deck — or clears it, when it's the deck's default.
-    func setDrawsFronts(_ draws: Bool, at size: DynamicTypeSize) {
-        frontPicks[selectedName] = draws == defaultDrawsFronts(at: size) ? nil : draws
+    func setDrawsFronts(_ draws: Bool) {
+        frontPicks[selectedName] = draws == Self.defaultDrawsFronts ? nil : draws
     }
 
-    private func defaultDrawsFronts(at size: DynamicTypeSize) -> Bool {
-        size.isAccessibilitySize
-    }
+    /// Whether a deck the player hasn't flipped deals its cards enlarged: yes, for every player.
+    private static let defaultDrawsFronts = true
 
     /// Memoizes `UIImage(named:)` existence checks. `UIImage(named:)` decodes the asset on
     /// the main thread, so the validating resolvers below (used in transcript/game views to

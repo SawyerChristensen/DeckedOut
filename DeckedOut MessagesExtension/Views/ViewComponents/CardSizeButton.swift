@@ -9,8 +9,8 @@ import SwiftUI
 
 /// The switch beside a hand's sort button: enlarges the cards — drawn (`CardFace`), the rank as big
 /// as the corner will hold, in the deck's own suits — or shrinks them back to the painted fronts.
-/// The pick is kept per deck (`CurrentTheme.drawsFronts(at:)`), so a deck that hasn't been flipped
-/// deals its default: painted. Disabled, and dimmed, while a deck with no painted fronts (Tarot) is
+/// The pick is kept per deck (`CurrentTheme.drawsFronts`), so a deck that hasn't been flipped
+/// deals its default: enlarged. Disabled, and dimmed, while a deck with no painted fronts (Tarot) is
 /// equipped, since its cards can only be drawn. Styled to match the sort button beside it, so each
 /// game passes the sizes its sort button uses.
 struct CardSizeButton: View {
@@ -28,10 +28,9 @@ struct CardSizeButton: View {
     var verticalPadding: CGFloat = 10
 
     @ObservedObject private var theme = CurrentTheme.shared
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
 
-    private var enlarged: Bool { theme.drawsFronts(at: dynamicTypeSize) }
+    private var enlarged: Bool { theme.drawsFronts }
 
     private var stateText: Text {
         enlarged
@@ -42,7 +41,7 @@ struct CardSizeButton: View {
     var body: some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            theme.setDrawsFronts(!enlarged, at: dynamicTypeSize)
+            theme.setDrawsFronts(!enlarged)
         } label: {
             HStack {
                 Image(systemName: enlarged ? "arrow.down.left.and.arrow.up.right" : "arrow.up.right.and.arrow.down.left")
