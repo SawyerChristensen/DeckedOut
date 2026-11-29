@@ -73,6 +73,7 @@ def load_config() -> None:
 LOCALE_MAP: dict[str, str] = {
     "en": "en-US",
     "en-GB": "en-GB",
+    "ar": "ar-SA",
     "da": "da",
     "de": "de-DE",
     "es": "es-ES",
@@ -97,6 +98,7 @@ LOCALE_MAP: dict[str, str] = {
 
 LANGUAGE_NAMES: dict[str, str] = {
     "en-GB": "English (UK)",
+    "ar": "Arabic",
     "da": "Danish",
     "de": "German",
     "es": "Spanish (Spain)",

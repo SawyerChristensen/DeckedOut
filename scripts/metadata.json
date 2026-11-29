@@ -25,35 +25,37 @@
       "tr",
       "vi",
       "zh-Hans",
-      "zh-Hant"
+      "zh-Hant",
+      "ar"
     ]
   },
   "version_localizations": {
     "whats_new": {
       "_max_chars": 4000,
       "_tone": "Brief, friendly release notes. Use line breaks (\\n) between bullet points.",
-      "en": "Bug fixes",
-      "en-GB": "Bug fixes",
-      "da": "Fejlrettelser",
-      "de": "Fehlerbehebungen",
-      "es": "Corrección de errores",
-      "fi": "Virhekorjauksia",
-      "fr": "Corrections de bugs",
-      "hi": "बग फ़िक्स",
-      "it": "Correzione di bug",
-      "ja": "バグ修正",
-      "ko": "버그 수정",
-      "nb": "Feilrettinger",
-      "nl": "Bugfixes",
-      "pl": "Poprawki błędów",
-      "pt-BR": "Correções de bugs",
-      "pt-PT": "Correções de erros",
-      "ru": "Исправление ошибок",
-      "sv": "Buggfixar",
-      "tr": "Hata düzeltmeleri",
-      "vi": "Sửa lỗi",
-      "zh-Hans": "错误修复",
-      "zh-Hant": "錯誤修復"
+      "en": "A new “Prism” card back and a new “Tarot” full deck!",
+      "en-GB": "A new ‘Prism’ card back and a new ‘Tarot’ full deck!",
+      "da": "En ny kortbagside, »Prisme«, og en ny hel kortstok, »Tarot«!",
+      "de": "Eine neue Kartenrückseite „Prisma“ und ein neues komplettes Deck „Tarot“!",
+      "es": "¡Un nuevo reverso de carta «Prisma» y una nueva baraja completa «Tarot»!",
+      "fi": "Uusi korttien selkäpuoli ”Prisma” ja uusi täysi pakka ”Tarot”!",
+      "fr": "Un nouveau dos de carte « Prisme » et un nouveau jeu complet « Tarot » !",
+      "hi": "एक नया “प्रिज़्म” कार्ड बैक और एक नया “टैरो” पूरा डेक!",
+      "it": "Un nuovo retro carta «Prisma» e un nuovo mazzo completo «Tarocchi»!",
+      "ja": "新しいカード裏面「プリズム」と、新しいフルデッキ「タロット」が登場！",
+      "ko": "새로운 카드 뒷면 “프리즘”과 새로운 풀 덱 “타로”가 추가되었어요!",
+      "nb": "En ny kortbakside, «Prisme», og en ny full kortstokk, «Tarot»!",
+      "nl": "Een nieuwe kaartachterkant “Prisma” en een nieuw volledig kaartspel “Tarot”!",
+      "pl": "Nowy rewers karty „Pryzmat” i nowa pełna talia „Tarot”!",
+      "pt-BR": "Um novo verso de carta “Prisma” e um novo baralho completo “Tarô”!",
+      "pt-PT": "Um novo verso de carta «Prisma» e um novo baralho completo «Tarot»!",
+      "ru": "Новая рубашка карт «Призма» и новая полная колода «Таро»!",
+      "sv": "En ny kortbaksida, ”Prisma”, och en ny hel kortlek, ”Tarot”!",
+      "tr": "Yeni bir “Prizma” kart arkası ve yeni bir “Tarot” tam destesi!",
+      "vi": "Mặt sau lá bài “Lăng Kính” mới và bộ bài đầy đủ “Tarot” mới!",
+      "zh-Hans": "全新牌背“棱镜”和全新整副牌“塔罗”！",
+      "zh-Hant": "全新牌背「稜鏡」與全新整副牌「塔羅」！",
+      "ar": "ظهر جديد للأوراق «المنشور» ومجموعة كاملة جديدة «التاروت»!"
     },
     "_common_notices": {
       "_comment": "Cached translations for recurring release notes so routine updates skip the Claude translation step. When the whole changelog is one of these phrases, set whats_new to that block (every locale in _meta.locales is already filled here). Keep the locale set in sync with whats_new.",
@@ -79,7 +81,8 @@
         "tr": "Hata düzeltmeleri",
         "vi": "Sửa lỗi",
         "zh-Hans": "错误修复",
-        "zh-Hant": "錯誤修復"
+        "zh-Hant": "錯誤修復",
+        "ar": "إصلاح الأخطاء"
       }
     },
     "_inherit_notes": "promotional_text defaults to inheriting from the most recent prior App Store version per locale — leave it null to inherit. name, subtitle, whats_new, description and keywords are all kept explicit per locale here; edit the value you want to change and re-run.",
@@ -107,7 +110,8 @@
       "tr": "Hesap oluşturma veya uygulama değiştirme zahmetine girmeden arkadaşlarınıza klasik kart oyunlarında meydan okuyun. İster bir cevap bekliyor olun, ister sohbet sırasında sadece vakit geçirmek istiyor olun, bir oyun her zaman tek dokunuş uzaklıkta! Kesintisiz bir deneyim için oyun penceresinde kalın ya da zamanınız olduğunda daha sonra geri dönün! \n\nDahil Olan Oyunlar:\nGin Rummy: Klasik düz Gin. Sıralı ve üçlü gruplar oluşturun.\nÇılgın 8’li: Kazanmak için kartlarınızı ilk bitiren olun. 8'ler joker!\nGolf: Bu stratejik favori oyunda puanınızı düşük tutmaya çalışın.\n\nMasadaki yeriniz hazır! Bugün ilk elinizi dağıtın!",
       "vi": "Thách đấu bạn bè với các trò chơi bài kinh điển mà không phải bận tâm về việc tạo tài khoản hay chuyển đổi ứng dụng. Dù bạn đang chờ tin nhắn phản hồi hay chỉ muốn giết thời gian trong lúc trò chuyện, một ván bài luôn sẵn sàng chỉ với một cú chạm! Tiếp tục ở lại cửa sổ trò chơi để có một trải nghiệm liền mạch, hoặc quay lại chơi tiếp khi bạn rảnh rỗi!\n\nCác trò chơi bao gồm:\nGin Rummy: Trò chơi Gin nguyên bản, kinh điển. Hãy tạo các bộ dây (runs) và bộ đồng cấp (sets).\nTám Quậy: Trở thành người đánh hết bài đầu tiên để giành chiến thắng. Các quân 8 là những lá bài vạn năng!\nBài Golf: Cố gắng giữ điểm số của bạn ở mức thấp nhất trong trò chơi mang tính chiến thuật được yêu thích này.\n\nChỗ ngồi của bạn tại bàn chơi đã sẵn sàng! Hãy bắt đầu ván bài đầu tiên của bạn ngay hôm nay!",
       "zh-Hans": "无需注册账号或切换应用，即可邀请好友畅玩经典纸牌游戏。无论是在等待回复，还是想在聊天时打发时间，只需轻点一下，游戏即刻开启！留在游戏界面中享受无缝体验，或者等有空时再回来继续！\n\n包含游戏：\n金拉米：经典的直金拉米。组成顺子和四张同点牌的牌组。\n疯狂8：率先出完手牌获胜。8点牌可作万能牌！\n高尔夫纸牌：在这款备受喜爱的策略游戏中，努力保持低分。\n\n您的座位已就绪！今天就来发第一手牌吧！",
-      "zh-Hant": "無需繁瑣的帳號註冊或切換應用程式，即可與朋友挑戰經典紙牌遊戲。無論是等待回覆，還是想在聊天時打發時間，一場遊戲只需輕點一下！留在遊戲視窗中享受無縫體驗，或等到有空時再回來繼續！\n\n內含遊戲：\n金拉米：經典的直線金拉米。組成順子與組牌。\n瘋狂8：率先出完手牌即勝。8點牌可當萬能牌！\n高爾夫紙牌：在這款策略性十足的熱門遊戲中，盡量保持低分。\n\n您的座位已備妥！今天就來發第一手牌吧！"
+      "zh-Hant": "無需繁瑣的帳號註冊或切換應用程式，即可與朋友挑戰經典紙牌遊戲。無論是等待回覆，還是想在聊天時打發時間，一場遊戲只需輕點一下！留在遊戲視窗中享受無縫體驗，或等到有空時再回來繼續！\n\n內含遊戲：\n金拉米：經典的直線金拉米。組成順子與組牌。\n瘋狂8：率先出完手牌即勝。8點牌可當萬能牌！\n高爾夫紙牌：在這款策略性十足的熱門遊戲中，盡量保持低分。\n\n您的座位已備妥！今天就來發第一手牌吧！",
+      "ar": "تحدَّ أصدقاءك في ألعاب الورق الكلاسيكية دون عناء إنشاء حسابات أو التنقل بين التطبيقات. سواء كنت تنتظر ردًّا أو تريد فقط قتل الوقت بين الرسائل، فاللعبة دائمًا على بُعد نقرة واحدة! أرسل لعبة في أي محادثة نصية أو محادثة جماعية. ابقَ في نافذة اللعبة لتجربة متواصلة، أو عُد إليها لاحقًا عندما يتسع وقتك!\n\nالألعاب المتضمَّنة:\nجين رامي: لعبة الجين الكلاسيكية. كوِّن تشكيلات من التتابعات والمجموعات.\nالثمانيات المجنونة: تخلَّص من أوراقك أولًا لتفوز. الثمانيات جوكر!\nالغولف: حاول إبقاء نتيجتك منخفضة في هذه اللعبة الاستراتيجية المحبوبة.\n\nمقعدك على الطاولة جاهز! وزِّع أول يد لك اليوم!"
     },
     "keywords": {
       "_max_chars": 100,
@@ -133,7 +137,8 @@
       "tr": "remi,gin,rummy,çılgın,sekizli,golf,çift,mesafe,sıra,iki,kişilik,hızlı,arkadaş,1v1,düello",
       "vi": "phỏm,cặp,đôi,từ,xa,lượt,hai,người,bạn,bè,cổ,điển,miễn,phí,nhiều,chơi",
       "zh-Hans": "拉米,疯狂八,棋牌,卡牌,经典,多人,联网,对战,好友,策略,情侣,异地,异地恋,回合制,轮流,双人,两人,快速,单挑,免费,休闲,益智,约会,桌游",
-      "zh-Hant": "拉米,瘋狂八,棋牌,卡牌,經典,多人,連網,對戰,好友,策略,情侶,遠距離,遠距離戀愛,輪流,回合制,雙人,兩人,快速,單挑,免費,休閒,益智,約會,桌遊"
+      "zh-Hant": "拉米,瘋狂八,棋牌,卡牌,經典,多人,連網,對戰,好友,策略,情侶,遠距離,遠距離戀愛,輪流,回合制,雙人,兩人,快速,單挑,免費,休閒,益智,約會,桌遊",
+      "ar": "ورق,كوتشينة,شدة,كروت,بطاقات,جولف,لاعبين,اثنين,أصدقاء,تحدي,أزواج,مسافة,عائلة,دور,مجاني,محادثة,تسلية"
     },
     "promotional_text": {
       "_max_chars": 170,
@@ -159,7 +164,8 @@
       "tr": null,
       "vi": null,
       "zh-Hans": null,
-      "zh-Hant": null
+      "zh-Hant": null,
+      "ar": null
     }
   },
   "app_info": {
@@ -188,7 +194,8 @@
       "tr": "iMessage: Kart Oyunları",
       "vi": "Game Bài cho iMessage",
       "zh-Hans": "iMessage 纸牌游戏合集",
-      "zh-Hant": "iMessage 紙牌遊戲合集"
+      "zh-Hant": "iMessage 紙牌遊戲合集",
+      "ar": "ألعاب الورق في iMessage"
     },
     "subtitle": {
       "_max_chars": 30,
@@ -214,7 +221,8 @@
       "tr": "Mesajlaşırken Kart Oyna",
       "vi": "Gin Rummy, Tám Quậy và Golf!",
       "zh-Hans": "金拉米、疯狂8、高尔夫纸牌",
-      "zh-Hant": "金拉米、瘋狂8、高爾夫紙牌"
+      "zh-Hant": "金拉米、瘋狂8、高爾夫紙牌",
+      "ar": "جين رامي والثمانيات والغولف!"
     }
   },
   "achievements": {
