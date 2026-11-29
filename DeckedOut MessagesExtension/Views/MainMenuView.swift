@@ -192,7 +192,6 @@ struct MainMenuView: View {
     @State private var showingThemes: Bool = false
     @State private var showingRestore: Bool = false
     @State private var isRestoring: Bool = false
-    @State private var lastWinsShown: Int = 0 //tracks prior win count so numericText knows which direction to slide
     @AppStorage("hasCompletedMainMenuOnboarding") private var hasCompletedOnboarding: Bool = false
     @State private var hasDraggedCards: Bool = false //session-only flag; flips on first wheel movement to advance the onboarding subtitle
     @ScaledMetric(relativeTo: .title) private var scaledButtonUnit: CGFloat = 10
@@ -1051,14 +1050,11 @@ struct MainMenuView: View {
                 ))
                 .shadow(color: .orange, radius: 5)
 
-            Text("\(availableGames[activeGameIndex].wins) Wins")
+            // Rolls only the letters that change — the count, and a plural's "s" — as PocketPoker's does.
+            RollingCaption(text: String(localized: "\(availableGames[activeGameIndex].wins) Wins"),
+                           animation: .snappy.speed(motionSpeed))
                 .foregroundColor(.white)
                 .shadow(color: .white.opacity(0.33), radius: 5)
-                .contentTransition(.numericText(countsDown: availableGames[activeGameIndex].wins < lastWinsShown))
-                .animation(.snappy.speed(motionSpeed), value: availableGames[activeGameIndex].wins)
-                .onChange(of: availableGames[activeGameIndex].wins) { _, newValue in
-                    lastWinsShown = newValue
-                }
         }
         .accessibilityElement(children: .ignore) //dont count the crown as a seperate element
         .accessibilityLabel(Text("\(availableGames[activeGameIndex].displayTitle) win count: \(availableGames[activeGameIndex].wins)", comment: "VoiceOver accessibility label that announces the win count for a specific game, e.g. 'Crazy 8s win count: 5'"))
