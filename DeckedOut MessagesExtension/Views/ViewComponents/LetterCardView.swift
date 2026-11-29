@@ -122,17 +122,12 @@ struct LetterCardImage: View {
         return UIImage(named: candidate) != nil ? candidate : effectiveName
     }
 
-    /// The letter's fill: the theme's gradient if it has one (Prism's rainbow), else its text color.
-    /// The gradient runs over the capital's height rather than the whole line, which has room above
-    /// and below it, so a letter shows every color, top to bottom.
-    private var effectiveTextStyle: AnyShapeStyle {
-        let theme = DeckTheme.theme(forLogoCard: effectiveName)
-        if let colors = theme?.textGradient {
-            return AnyShapeStyle(LinearGradient(colors: colors,
-                                                startPoint: UnitPoint(x: 0.5, y: 0.22),
-                                                endPoint: UnitPoint(x: 0.5, y: 0.8)))
-        }
-        return AnyShapeStyle(theme?.textColor ?? Color(.white))
+    private var effectiveTextColor: Color {
+        DeckTheme.theme(forLogoCard: effectiveName)?.textColor ?? Color(.white)
+    }
+
+    private var effectiveTextBlendMode: BlendMode {
+        DeckTheme.theme(forLogoCard: effectiveName)?.textBlendMode ?? .normal
     }
 
     private var effectiveGlowColor: Color {
@@ -160,6 +155,7 @@ struct LetterCardImage: View {
             .resizable()
             .aspectRatio(0.7, contentMode: .fit)
             .overlay { letterOverlay }
+            .compositingGroup() //a letter's blend mode mixes with this card's art alone, not what's behind the card
     }
 
     @ViewBuilder
@@ -175,7 +171,8 @@ struct LetterCardImage: View {
                 Text(character)
                     .font(font)
                     .offset(y: style.verticalOffset)
-                    .foregroundStyle(effectiveTextStyle)
+                    .foregroundStyle(effectiveTextColor)
+                    .blendMode(effectiveTextBlendMode)
             }
         }
     }
