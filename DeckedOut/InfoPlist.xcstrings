@@ -82,6 +82,12 @@
             "value" : "Kaartspellen voor iMessage"
           }
         },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kortspel for iMessage"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",

@@ -88,6 +88,12 @@
             "value" : "Kaartspellen"
           }
         },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kortspel"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",

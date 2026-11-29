@@ -108,8 +108,8 @@ enum DeckInviteChant {
     //
     // A lead word shorter than the fan is padded with spaces on BOTH sides so it sits
     // centred rather than left-aligned — `getChar` only ever pads the tail, so " MED "
-    // is the difference between [_][M][E][D][_] and [M][E][D][_][_]. Danish is the one
-    // 4-wide lead here, hence " MED" (one side only) — it centres in Danish's own fans.
+    // is the difference between [_][M][E][D][_] and [M][E][D][_][_]. Danish and Nynorsk are
+    // the 4-wide leads here, hence " MED" (one side only) — it centres in their own fans.
     private static let forms: [String: ChantForm] = [
         "en": english,
         "de": ChantForm(lead: ["SPIEL", " MIT "], spades: [" PIK "], hearts: [" HERZ"]), // "Spiel mit" — join in (avoids FÜRS); Pik centred
@@ -119,6 +119,9 @@ enum DeckInviteChant {
                         spades: ["SPAR"], hearts: ["HJER", " TER"],        // Danish plays Crazy 8s as "Olsen"; 4-wide lead; "Hjerter" split 4,4
                         euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"], whot: ["WHOT"], yaniv: [" YAN", "IV!!"]), // 4-wide lead: "EUCHRE!" split 4,4; "IDIOT!!" the same
         "nb": ChantForm(lead: ["SPILL", " MED "], spades: [" SPAR"], hearts: ["HJER", " TER"]), // "Spill med" — join in
+        "nn": ChantForm(lead: ["SPEL",  " MED"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"],
+                        spades: ["SPAR"], hearts: ["HJAR", " TER"],        // Nynorsk "Spel med"; 4-wide lead like Danish; "Hjarter" split 4,4
+                        euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"], whot: ["WHOT"], yaniv: [" YAN", "IV!!"]),
         "sv": ChantForm(lead: ["SPELA", " MED "], crazy8s: ["VAND", "ATTA"], spades: ["SPADER"], hearts: ["HJAR", " TER"]), // "Vändåtta" ("vänd" + "åtta"), unaccented, split 4,4
         "fi": ChantForm(lead: ["PELAA", " NYT "], spades: [" PATA"], hearts: ["HERTTA"]), // "Pelaa nyt" — play now
         "es": ChantForm(lead: ["TOCA",  "JUGAR"], crazy8s: ["OCHOS", "LOCOS"], spades: ["PICAS"], hearts: ["CORA", "ZONES"]), // "Ochos Locos"; "Corazones" split 4,5

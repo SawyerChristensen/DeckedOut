@@ -206,6 +206,7 @@
 				sv,
 				da,
 				nb,
+				nn,
 				vi,
 				zh,
 				pl,

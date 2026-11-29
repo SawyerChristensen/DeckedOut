@@ -117,6 +117,8 @@ enum Crazy8sVariant: String, Codable {
                 return ["크", "레", "이", "지", "8"]
             } else if currentLanguage.hasPrefix("nb") {
                 return ["V", "R", "I", "A", "T", "T", "E", "R"]
+            } else if currentLanguage.hasPrefix("nn") {
+                return ["V", "R", "I", "A", "T", "T", "A", "R"]   // Nynorsk "Vri åttar"
             //} else if currentLanguage.hasPrefix("pt") {
                 //return ["O", "I", "T", "O", "M", "A", "L", "U", "C", "O"]
             } else if currentLanguage.hasPrefix("ru") {
