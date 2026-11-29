@@ -46,7 +46,8 @@ struct CardSizeButton: View {
             theme.setDrawsFronts(!enlarged, at: dynamicTypeSize)
         } label: {
             HStack {
-                Image(systemName: enlarged ? "arrow.down.left.and.arrow.up.right" : "arrow.up.right.and.arrow.down.left")
+                // Shows what a tap does: arrows in to shrink Large cards, arrows out to enlarge Small ones.
+                Image(systemName: enlarged ? "arrow.up.right.and.arrow.down.left" : "arrow.down.left.and.arrow.up.right")
                     .font(.system(size: iconSize))
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: framesIcon ? iconSize : nil, height: framesIcon ? iconSize : nil)
