@@ -5,6 +5,14 @@
 Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an item into a section above to queue it.
 
 ---
+## 3.8 - New backs
+- [x] Upload new header video to asc
+- [ ] Include the prism and tarot card backs/deck
+  - [x] Joker cards for each
+    - [ ] Does pocket poker need these?
+  - [ ] Front images for tarot... (until then Tarot is Large only and the card size switch is disabled; drop `hasPaintedFronts: false` in `DeckTheme.swift` once they're in)
+  - [ ] iMessage store animations for each (port to pocket poker too)
+
 
 ## 🚀 Update 4.0.0 — Cribbage
 - [~] Cribbage — 🤖 agent · 👤 human
@@ -124,6 +132,9 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [ ] Gin: `.constant` binding in `ginPlayerView`
 - [ ] Group chat usernames
 - [ ] Skip card front fade when the theme is unchanged
+- [ ] Port PocketPoker's Messages fit to phones — its screens are laid out at 375×812 / 375×280 and scaled to any sheet (iPhone, iPhone Duo, iPad); DeckedOut's `MessagesViewController` only scales on iPad
+  - [ ] First the phone-wide fit and host screen (PocketPoker `2a74d89`, Oct 7) and the scale held while the sheet is dragged (`c62ba09`), then check every game's layout on a smaller iPhone and a Duo
+  - [ ] Then the fit drawn right from a change's first frame (`0cc5b4c`, Nov 15): no overshoot expanding on a Duo, settled sheet sizes kept between launches, no menu left shrunk after a launch
 
 ## 🔧 Small Fixes
 - [ ] Shrink Joker card assets
