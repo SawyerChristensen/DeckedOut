@@ -65,6 +65,10 @@ struct LetterCardImage: View {
         "cardBackBeginnersLuck": CardBackStyle(strokeWidth: 2),
         // Over the angel's robe: the default serif in black, outlined in white like the art's halos
         "cardBackTarot":     CardBackStyle(strokeWidth: 2),
+        // Over the pyramid's pale steps: the default serif in white, outlined in the painting's navy
+        "cardBackHilma":     CardBackStyle(strokeWidth: 2),
+        // Over the busy collage: the default serif in white, outlined in black
+        "cardBackTheTest":   CardBackStyle(strokeWidth: 2),
         "cardBackRed":       CardBackStyle(fontName: holtzschueFontName, fontSize: 33, verticalOffset: 3),
         "cardBackBlue":      CardBackStyle(fontName: holtzschueFontName, fontSize: 33, verticalOffset: 3),
         "cardBackPurple":    CardBackStyle(fontName: holtzschueFontName, fontSize: 33, verticalOffset: 3),
