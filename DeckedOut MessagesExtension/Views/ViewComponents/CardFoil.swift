@@ -51,19 +51,27 @@ extension View {
     /// The foil answers to the phone being turned (`CardTilt`); `lean` turns it further, for a card
     /// that's tilted on screen as well — under a finger — in the sine of the angle it's turned
     /// through, `x` about its upright axis and `y` about its level one.
+    ///
+    /// The back and its foil are one layer to whatever is put on the card from outside, so a shadow
+    /// falls from the card's outline alone. Left as separate layers, each of the foil's would cast a
+    /// shadow of its own, and the foil's lines would throw grey across the back's rim and onto the
+    /// cards stacked under it (the Prism's wall, at the edge of a deck).
     func cardFoil(_ back: String?, lean: CGPoint = .zero) -> some View {
         overlay {
             if let back, let foil = CardFoil.name(for: back) {
                 TiltedFoil(foil: foil, pressed: CardFoil.pressed.contains(back), lean: lean)
             }
         }
+        .compositingGroup()
     }
 
     /// Hides the foil on every card back inside, while `hidden`: for a card turning over, which is
-    /// over too quickly for foil to do anything but flash. The foil stays where it is underneath, so
-    /// the phone's sensors aren't stopped and started by every turn.
+    /// over too quickly for foil to do anything but flash, or cards out of sight. The foil stays
+    /// where it is underneath, so the phone's sensors aren't stopped and started by every turn.
+    /// Hidden by anything round it stays hidden: a card that isn't turning, in a fan that's out of
+    /// sight, is out of sight too.
     func hidesCardFoil(_ hidden: Bool) -> some View {
-        environment(\.cardFoilHidden, hidden)
+        transformEnvironment(\.cardFoilHidden) { $0 = $0 || hidden }
     }
 }
 
@@ -84,10 +92,15 @@ private struct TiltedFoil: View {
     @Environment(\.cardFoilHidden) private var hidden
 
     var body: some View {
-        let phone = CardTilt.shared.lean
+        // Hidden, it doesn't follow the phone: read here, every reading would draw it again, eased
+        // over every frame of the screen's in between, for nobody — and a fan has dozens of cards
+        // out of sight for each one showing. Shown again, it takes up the lean as it stands, at once
+        // rather than swept there from square.
+        let phone = hidden ? .zero : CardTilt.shared.lean
         CardFoilSheen(foil: Image(foil, bundle: .kit), pressed: pressed,
                       lean: CGPoint(x: phone.x + lean.x, y: phone.y + lean.y))
             .opacity(hidden ? 0 : 1)
+            .transaction(value: hidden) { $0.animation = nil }
             .onAppear { CardTilt.shared.watch(watcher) }
             .onDisappear { CardTilt.shared.unwatch(watcher) }
     }
