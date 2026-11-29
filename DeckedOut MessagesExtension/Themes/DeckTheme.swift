@@ -31,7 +31,7 @@ struct DeckTheme: Identifiable {
     var isFullDeck: Bool = false
     /// Whether this deck has painted fronts to shrink its cards to. Most do; Tarot has none yet, so it
     /// always deals its cards enlarged — drawn (`CardFace`), the rank as big as the corner will hold, in
-    /// its own suits — and the switch beside a hand's sort button is disabled while it's equipped
+    /// its own suits — and the switch at the end of a hand's button row is disabled while it's equipped
     /// (`CurrentTheme.canSwitchFronts`).
     var hasPaintedFronts: Bool = true
     /// App Store Connect non-consumable IAP product ID. `nil` means this theme is free.

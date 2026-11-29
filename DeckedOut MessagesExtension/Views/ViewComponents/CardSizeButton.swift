@@ -9,9 +9,10 @@ import SwiftUI
 
 /// The switch at the far end of a hand's button row: enlarges the cards — drawn (`CardFace`), the rank as big
 /// as the corner will hold, in the deck's own suits — or shrinks them back to the painted fronts.
-/// The pick is kept per deck (`CurrentTheme.drawsFronts`), so a deck that hasn't been flipped
-/// deals its default: enlarged. Disabled, and dimmed, while a deck with no painted fronts (Tarot) is
-/// equipped, since its cards can only be drawn. Styled to match the sort button in its row, so each
+/// The pick is kept per deck (`CurrentTheme.drawsFronts(at:)`), so a deck that hasn't been flipped
+/// deals its default: painted, or enlarged for a player whose text size is above the default.
+/// Disabled, and dimmed, while a deck with no painted fronts (Tarot) is equipped, since its cards can
+/// only be drawn. Styled to match the sort button in its row, so each
 /// game passes the sizes its sort button uses.
 struct CardSizeButton: View {
     /// The icon's point size: the sort button's.
@@ -28,20 +29,21 @@ struct CardSizeButton: View {
     var verticalPadding: CGFloat = 10
 
     @ObservedObject private var theme = CurrentTheme.shared
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
 
-    private var enlarged: Bool { theme.drawsFronts }
+    private var enlarged: Bool { theme.drawsFronts(at: dynamicTypeSize) }
 
     private var stateText: Text {
         enlarged
-            ? Text("Large", comment: "The card size switch beside the sort button, as its label and VoiceOver value: the cards show big corner letters")
-            : Text("Small", comment: "The card size switch beside the sort button, as its label and VoiceOver value: the cards show the deck's full artwork")
+            ? Text("Large", comment: "The card size switch at the end of a hand's button row, as its label and VoiceOver value: the cards show big corner letters")
+            : Text("Small", comment: "The card size switch at the end of a hand's button row, as its label and VoiceOver value: the cards show the deck's full artwork")
     }
 
     var body: some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            theme.setDrawsFronts(!enlarged)
+            theme.setDrawsFronts(!enlarged, at: dynamicTypeSize)
         } label: {
             HStack {
                 Image(systemName: enlarged ? "arrow.down.left.and.arrow.up.right" : "arrow.up.right.and.arrow.down.left")
@@ -71,11 +73,11 @@ struct CardSizeButton: View {
         .buttonStyle(.plain)
         .disabled(!theme.canSwitchFronts)
         .opacity(theme.canSwitchFronts ? 1 : 0.4)
-        .accessibilityLabel(Text("Card size", comment: "Voice Control label and input label for the switch beside the sort button that enlarges or shrinks the cards"))
+        .accessibilityLabel(Text("Card size", comment: "Voice Control label and input label for the switch at the end of a hand's button row that enlarges or shrinks the cards"))
         .accessibilityValue(stateText)
-        .accessibilityHint(Text("Switches between big corner letters and the deck's full artwork.", comment: "VoiceOver hint for the card size switch beside the sort button"))
+        .accessibilityHint(Text("Switches between big corner letters and the deck's full artwork.", comment: "VoiceOver hint for the card size switch at the end of a hand's button row"))
         .accessibilityInputLabels([
-            Text("Card size", comment: "Voice Control label and input label for the switch beside the sort button that enlarges or shrinks the cards"),
+            Text("Card size", comment: "Voice Control label and input label for the switch at the end of a hand's button row that enlarges or shrinks the cards"),
             Text("Enlarge cards", comment: "Voice Control input label for the card size switch"),
             Text("Shrink cards", comment: "Voice Control input label for the card size switch")
         ])

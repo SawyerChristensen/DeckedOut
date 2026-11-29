@@ -31,14 +31,15 @@ struct CardView: View { //where only one side is a (letter?)
 
     @ObservedObject private var cardBackSelection = CurrentTheme.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 }
 
     /// The playing card `frontImage` names (`aceClubs`), drawn as a table face (`CardFace`) while the
-    /// cards are enlarged (`CurrentTheme.drawsFronts`). Nil for anything else — a joker, a game's
+    /// cards are enlarged (`CurrentTheme.drawsFronts(at:)`). Nil for anything else — a joker, a game's
     /// logo card, or any card while they're shrunk — which is shown as the painted asset
     /// `resolvedFrontName` names.
     private var playingCard: Card? {
-        cardBackSelection.drawsFronts ? Card(imageName: frontImage) : nil
+        cardBackSelection.drawsFronts(at: dynamicTypeSize) ? Card(imageName: frontImage) : nil
     }
 
     /// The deck a playing card's face is drawn in: when `backImageName` is set, the card belongs to
