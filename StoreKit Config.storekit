@@ -23,6 +23,11 @@
           "description" : "The national flag of the USA!",
           "displayName" : "Old Glory",
           "locale" : "en_US"
+        },
+        {
+          "description" : "¡La bandera nacional de EE. UU.!",
+          "displayName" : "La Vieja Gloria",
+          "locale" : "es_MX"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.AmericanFlag",
@@ -198,6 +203,116 @@
           "description" : "A full deck theme featuring animals on the front & back",
           "displayName" : "Enchanted Theme",
           "locale" : "en_US"
+        },
+        {
+          "description" : "سمة لكامل الورق بحيوانات على الوجه والظهر",
+          "displayName" : "السمة المسحورة",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "Et helt kortspil med dyr på for- og bagside",
+          "displayName" : "Fortryllet tema",
+          "locale" : "da"
+        },
+        {
+          "description" : "Ein ganzes Deck mit Tieren auf Vorder- und Rückseite",
+          "displayName" : "Design „Verzaubert“",
+          "locale" : "de"
+        },
+        {
+          "description" : "Baraja completa con animales por delante y por detrás",
+          "displayName" : "Tema Encantado",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Baraja completa con animales por delante y por detrás",
+          "displayName" : "Tema Encantado",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Koko pakan teema, eläimiä kortin molemmin puolin",
+          "displayName" : "Lumottu teema",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Un jeu complet avec des animaux au recto et au verso",
+          "displayName" : "Thème Enchanté",
+          "locale" : "fr"
+        },
+        {
+          "description" : "पूरी गड्डी की थीम, आगे और पीछे जानवरों के साथ",
+          "displayName" : "मंत्रमुग्ध थीम",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Un mazzo completo con animali sul fronte e sul retro",
+          "displayName" : "Tema Incantato",
+          "locale" : "it"
+        },
+        {
+          "description" : "表にも裏にも動物が描かれたデッキ全体のテーマ",
+          "displayName" : "魅惑のテーマ",
+          "locale" : "ja"
+        },
+        {
+          "description" : "앞면과 뒷면에 동물이 그려진 덱 전체 테마",
+          "displayName" : "매혹 테마",
+          "locale" : "ko"
+        },
+        {
+          "description" : "Een heel kaartspel met dieren op voor- en achterkant",
+          "displayName" : "Thema Betoverd",
+          "locale" : "nl"
+        },
+        {
+          "description" : "En hel kortstokk med dyr på for- og baksiden",
+          "displayName" : "Fortryllet tema",
+          "locale" : "no"
+        },
+        {
+          "description" : "Cała talia ze zwierzętami na awersie i rewersie",
+          "displayName" : "Motyw Zaczarowany",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Um baralho completo com animais na frente e no verso",
+          "displayName" : "Tema Encantado",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Um baralho completo com animais na frente e no verso",
+          "displayName" : "Tema Encantado",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Целая колода с животными на лицевой и обратной стороне",
+          "displayName" : "Тема «Зачарованный»",
+          "locale" : "ru"
+        },
+        {
+          "description" : "En hel kortlek med djur på fram- och baksidan",
+          "displayName" : "Förtrollat tema",
+          "locale" : "sv"
+        },
+        {
+          "description" : "Ön ve arka yüzünde hayvanlar olan tam deste teması",
+          "displayName" : "Büyülü Tema",
+          "locale" : "tr"
+        },
+        {
+          "description" : "Cả bộ bài với muông thú ở mặt trước và mặt sau",
+          "displayName" : "Chủ đề Huyền Bí",
+          "locale" : "vi"
+        },
+        {
+          "description" : "整副牌主题，正面与背面皆有动物",
+          "displayName" : "魔幻主题",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "整副牌主題，正面與背面皆有動物",
+          "displayName" : "魔幻主題",
+          "locale" : "zh_Hant"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.RedFoxEnchanted",
@@ -218,6 +333,11 @@
           "description" : "The national flag of Finland!",
           "displayName" : "Finnish Flag Theme",
           "locale" : "en_US"
+        },
+        {
+          "description" : "Finlands nationalflagga!",
+          "displayName" : "Den finska flaggan",
+          "locale" : "sv"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.FinnishFlag",
@@ -262,6 +382,131 @@
       ],
       "productID" : "Sawyer.DeckedOut.Theme.GermanFlag",
       "referenceName" : "German Flag",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "6827754940",
+      "localizations" : [
+        {
+          "description" : "A golden sun over a rainbow pyramid.",
+          "displayName" : "Hilma Theme",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "شمس ذهبية فوق هرم بألوان قوس قزح.",
+          "displayName" : "سمة هيلما",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "En gylden sol over en regnbuepyramide.",
+          "displayName" : "Hilma-tema",
+          "locale" : "da"
+        },
+        {
+          "description" : "Eine goldene Sonne über einer Regenbogenpyramide.",
+          "displayName" : "Hilma-Design",
+          "locale" : "de"
+        },
+        {
+          "description" : "Un sol dorado sobre una pirámide arcoíris.",
+          "displayName" : "Tema Hilma",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Un sol dorado sobre una pirámide arcoíris.",
+          "displayName" : "Tema Hilma",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Kultainen aurinko sateenkaaripyramidin yllä.",
+          "displayName" : "Hilma-teema",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Un soleil doré au-dessus d'une pyramide arc-en-ciel.",
+          "displayName" : "Thème Hilma",
+          "locale" : "fr"
+        },
+        {
+          "description" : "इंद्रधनुषी पिरामिड के ऊपर सुनहरा सूरज।",
+          "displayName" : "हिल्मा थीम",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Un sole dorato su una piramide arcobaleno.",
+          "displayName" : "Tema Hilma",
+          "locale" : "it"
+        },
+        {
+          "description" : "虹色のピラミッドの上に輝く金色の太陽。",
+          "displayName" : "ヒルマのテーマ",
+          "locale" : "ja"
+        },
+        {
+          "description" : "무지개 피라미드 위의 황금빛 태양.",
+          "displayName" : "힐마 테마",
+          "locale" : "ko"
+        },
+        {
+          "description" : "Een gouden zon boven een regenboogpiramide.",
+          "displayName" : "Hilma-thema",
+          "locale" : "nl"
+        },
+        {
+          "description" : "En gyllen sol over en regnbuepyramide.",
+          "displayName" : "Hilma-tema",
+          "locale" : "no"
+        },
+        {
+          "description" : "Złote słońce nad tęczową piramidą.",
+          "displayName" : "Motyw Hilma",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Um sol dourado sobre uma pirâmide arco-íris.",
+          "displayName" : "Tema Hilma",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Um sol dourado sobre uma pirâmide arco-íris.",
+          "displayName" : "Tema Hilma",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Золотое солнце над радужной пирамидой.",
+          "displayName" : "Тема «Хильма»",
+          "locale" : "ru"
+        },
+        {
+          "description" : "En gyllene sol över en regnbågspyramid.",
+          "displayName" : "Hilma-tema",
+          "locale" : "sv"
+        },
+        {
+          "description" : "Gökkuşağı renkli bir piramidin üstünde altın güneş.",
+          "displayName" : "Hilma Teması",
+          "locale" : "tr"
+        },
+        {
+          "description" : "Mặt trời vàng trên kim tự tháp sắc cầu vồng.",
+          "displayName" : "Chủ đề Hilma",
+          "locale" : "vi"
+        },
+        {
+          "description" : "彩虹金字塔上的金色太阳。",
+          "displayName" : "希尔玛主题",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "彩虹金字塔上的金色太陽。",
+          "displayName" : "希爾瑪主題",
+          "locale" : "zh_Hant"
+        }
+      ],
+      "productID" : "Sawyer.DeckedOut.Theme.Hilma",
+      "referenceName" : "Hilma",
       "type" : "NonConsumable"
     },
     {
@@ -393,6 +638,91 @@
           "description" : "寧靜的錦鯉圖案卡背",
           "displayName" : "錦鯉主題",
           "locale" : "zh_Hant"
+        },
+        {
+          "description" : "ظهر ورق جميل بنقش أسماك الكوي.",
+          "displayName" : "سمة سمكة الكوي",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "En smuk kortbagside med koikarper.",
+          "displayName" : "Koikarpetema",
+          "locale" : "da"
+        },
+        {
+          "description" : "Eine schöne Kartenrückseite mit Koi-Karpfen.",
+          "displayName" : "Koi-Karpfen-Design",
+          "locale" : "de"
+        },
+        {
+          "description" : "Un precioso reverso de carta con peces koi.",
+          "displayName" : "Tema Pez Koi",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Un hermoso reverso de carta con peces koi.",
+          "displayName" : "Tema Pez Koi",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Kaunis korttien selkäpuoli koikarppikuviolla.",
+          "displayName" : "Koi-teema",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Un beau dos de carte orné de carpes koï.",
+          "displayName" : "Thème Carpe Koï",
+          "locale" : "fr"
+        },
+        {
+          "description" : "कोई मछली के पैटर्न वाला सुंदर कार्ड बैक।",
+          "displayName" : "कोई मछली थीम",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Un bellissimo retro con carpe koi.",
+          "displayName" : "Tema Carpa Koi",
+          "locale" : "it"
+        },
+        {
+          "description" : "Een prachtige kaartachterkant met koikarpers.",
+          "displayName" : "Koikarperthema",
+          "locale" : "nl"
+        },
+        {
+          "description" : "En vakker kortbakside med koikarper.",
+          "displayName" : "Koikarpetema",
+          "locale" : "no"
+        },
+        {
+          "description" : "Piękny rewers karty we wzór karpi koi.",
+          "displayName" : "Motyw Karp koi",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Um lindo verso de carta com estampa de carpas koi.",
+          "displayName" : "Tema Carpa Koi",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Um belo verso de carta com padrão de carpas koi.",
+          "displayName" : "Tema Carpa Koi",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Красивая рубашка карт с узором из карпов кои.",
+          "displayName" : "Тема «Карп кои»",
+          "locale" : "ru"
+        },
+        {
+          "description" : "En vacker kortbaksida med koikarpar.",
+          "displayName" : "Koikarpstema",
+          "locale" : "sv"
+        },
+        {
+          "description" : "Koi balığı desenli güzel bir kart arkası.",
+          "displayName" : "Koi Balığı Teması",
+          "locale" : "tr"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.Koi",
@@ -428,6 +758,116 @@
           "description" : "Permanently unlocks every other IAP!",
           "displayName" : "Master Unlock",
           "locale" : "en_US"
+        },
+        {
+          "description" : "يفتح كل عمليات الشراء الأخرى داخل التطبيق للأبد!",
+          "displayName" : "فتح الكل",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "Låser alle andre køb i appen op for altid!",
+          "displayName" : "Lås alt op",
+          "locale" : "da"
+        },
+        {
+          "description" : "Schaltet alle anderen In-App-Käufe dauerhaft frei!",
+          "displayName" : "Alles freischalten",
+          "locale" : "de"
+        },
+        {
+          "description" : "¡Desbloquea para siempre las demás compras de la app!",
+          "displayName" : "Desbloquear todo",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "¡Desbloquea para siempre las demás compras de la app!",
+          "displayName" : "Desbloquear todo",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Avaa pysyvästi kaikki muut sovelluksen ostot!",
+          "displayName" : "Avaa kaikki",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Débloque à vie tous les autres achats intégrés !",
+          "displayName" : "Tout débloquer",
+          "locale" : "fr"
+        },
+        {
+          "description" : "बाकी सभी इन-ऐप खरीदारियाँ हमेशा के लिए अनलॉक!",
+          "displayName" : "सब अनलॉक करें",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Sblocca per sempre tutti gli altri acquisti in-app!",
+          "displayName" : "Sblocca tutto",
+          "locale" : "it"
+        },
+        {
+          "description" : "ほかのすべてのアプリ内課金を永久にアンロック！",
+          "displayName" : "すべてアンロック",
+          "locale" : "ja"
+        },
+        {
+          "description" : "다른 모든 앱 내 구입 항목을 영구적으로 잠금 해제!",
+          "displayName" : "모두 잠금 해제",
+          "locale" : "ko"
+        },
+        {
+          "description" : "Ontgrendelt alle andere in-app-aankopen voorgoed!",
+          "displayName" : "Alles ontgrendelen",
+          "locale" : "nl"
+        },
+        {
+          "description" : "Låser opp alle andre kjøp i appen for alltid!",
+          "displayName" : "Lås opp alt",
+          "locale" : "no"
+        },
+        {
+          "description" : "Trwale odblokowuje wszystkie inne zakupy w aplikacji!",
+          "displayName" : "Odblokuj wszystko",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Desbloqueia todas as outras compras no app para sempre!",
+          "displayName" : "Desbloquear tudo",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Desbloqueia para sempre as outras compras na app!",
+          "displayName" : "Desbloquear tudo",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Навсегда открывает все остальные покупки в приложении!",
+          "displayName" : "Открыть всё",
+          "locale" : "ru"
+        },
+        {
+          "description" : "Låser upp alla andra köp i appen för alltid!",
+          "displayName" : "Lås upp allt",
+          "locale" : "sv"
+        },
+        {
+          "description" : "Diğer tüm uygulama içi satın alımları kalıcı açar!",
+          "displayName" : "Tümünü Aç",
+          "locale" : "tr"
+        },
+        {
+          "description" : "Mở khóa vĩnh viễn mọi mục mua khác trong ứng dụng!",
+          "displayName" : "Mở khóa tất cả",
+          "locale" : "vi"
+        },
+        {
+          "description" : "永久解锁所有其他 App 内购买项目！",
+          "displayName" : "全部解锁",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "永久解鎖所有其他 App 內購買項目！",
+          "displayName" : "全部解鎖",
+          "locale" : "zh_Hant"
         }
       ],
       "productID" : "Sawyer.DeckedOut.MasterUnlock",
@@ -463,6 +903,11 @@
           "description" : "The national flag of Norway!",
           "displayName" : "Norwegian Flag Theme",
           "locale" : "en_US"
+        },
+        {
+          "description" : "Norges nasjonalflagg!",
+          "displayName" : "Det Rene Flagg",
+          "locale" : "no"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.NorwegianFlag",
@@ -488,6 +933,106 @@
           "description" : "A cool, ocean-toned card back gradient.",
           "displayName" : "Ocean Theme",
           "locale" : "en_US"
+        },
+        {
+          "description" : "ظهر ورق متدرّج بألوان المحيط الباردة.",
+          "displayName" : "سمة المحيط",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "En kølig kortbagside i havets toner.",
+          "displayName" : "Havtema",
+          "locale" : "da"
+        },
+        {
+          "description" : "Eine kühle Kartenrückseite im Ozean-Farbverlauf.",
+          "displayName" : "Ozean-Design",
+          "locale" : "de"
+        },
+        {
+          "description" : "Un reverso degradado en frescos tonos de océano.",
+          "displayName" : "Tema Océano",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Un reverso degradado en frescos tonos de océano.",
+          "displayName" : "Tema Océano",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Viileä, meren sävyinen liukuväri selkäpuolella.",
+          "displayName" : "Valtameriteema",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Un dos de carte en dégradé frais aux tons d'océan.",
+          "displayName" : "Thème Océan",
+          "locale" : "fr"
+        },
+        {
+          "description" : "समुद्री रंगों वाला ठंडा ग्रेडिएंट कार्ड बैक।",
+          "displayName" : "महासागर थीम",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Un retro sfumato nei freschi toni dell'oceano.",
+          "displayName" : "Tema Oceano",
+          "locale" : "it"
+        },
+        {
+          "description" : "海の色をした涼しげなグラデーションのカード裏面。",
+          "displayName" : "オーシャンのテーマ",
+          "locale" : "ja"
+        },
+        {
+          "description" : "바다 빛깔의 시원한 그러데이션 카드 뒷면.",
+          "displayName" : "바다 테마",
+          "locale" : "ko"
+        },
+        {
+          "description" : "Een koel kleurverloop in oceaantinten.",
+          "displayName" : "Oceaanthema",
+          "locale" : "nl"
+        },
+        {
+          "description" : "En kjølig kortbakside i havets fargetoner.",
+          "displayName" : "Havtema",
+          "locale" : "no"
+        },
+        {
+          "description" : "Chłodny rewers z gradientem w barwach oceanu.",
+          "displayName" : "Motyw Ocean",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Um verso em degradê fresco com tons de oceano.",
+          "displayName" : "Tema Oceano",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Um verso em degradé fresco com tons de oceano.",
+          "displayName" : "Tema Oceano",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Прохладный градиент рубашки в тонах океана.",
+          "displayName" : "Тема «Океан»",
+          "locale" : "ru"
+        },
+        {
+          "description" : "En sval kortbaksida i havets toner.",
+          "displayName" : "Havstema",
+          "locale" : "sv"
+        },
+        {
+          "description" : "Okyanus tonlarında serin, geçişli bir kart arkası.",
+          "displayName" : "Okyanus Teması",
+          "locale" : "tr"
+        },
+        {
+          "description" : "Mặt sau lá bài chuyển màu mát lạnh sắc biển.",
+          "displayName" : "Chủ đề Đại Dương",
+          "locale" : "vi"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.OceanGradient",
@@ -543,6 +1088,116 @@
           "description" : "A beam of light split into a rainbow by a prism.",
           "displayName" : "Prism Theme",
           "locale" : "en_US"
+        },
+        {
+          "description" : "شعاع ضوء يحلله منشور إلى قوس قزح.",
+          "displayName" : "سمة المنشور",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "En lysstråle, som et prisme deler i en regnbue.",
+          "displayName" : "Prismetema",
+          "locale" : "da"
+        },
+        {
+          "description" : "Ein Prisma zerlegt Licht in einen Regenbogen.",
+          "displayName" : "Prisma-Design",
+          "locale" : "de"
+        },
+        {
+          "description" : "Un rayo de luz que un prisma convierte en arcoíris.",
+          "displayName" : "Tema Prisma",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Un rayo de luz que un prisma convierte en arcoíris.",
+          "displayName" : "Tema Prisma",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Prisma hajottaa valonsäteen sateenkaareksi.",
+          "displayName" : "Prismateema",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Un prisme décompose la lumière en arc-en-ciel.",
+          "displayName" : "Thème Prisme",
+          "locale" : "fr"
+        },
+        {
+          "description" : "प्रिज़्म से इंद्रधनुष में बँटती प्रकाश की किरण।",
+          "displayName" : "प्रिज़्म थीम",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Un prisma scompone la luce in un arcobaleno.",
+          "displayName" : "Tema Prisma",
+          "locale" : "it"
+        },
+        {
+          "description" : "プリズムで虹色に分かれる一筋の光。",
+          "displayName" : "プリズムのテーマ",
+          "locale" : "ja"
+        },
+        {
+          "description" : "프리즘을 지나 무지개로 갈라지는 한 줄기 빛.",
+          "displayName" : "프리즘 테마",
+          "locale" : "ko"
+        },
+        {
+          "description" : "Een prisma splitst een lichtstraal in een regenboog.",
+          "displayName" : "Prismathema",
+          "locale" : "nl"
+        },
+        {
+          "description" : "Et prisme deler en lysstråle i en regnbue.",
+          "displayName" : "Prismetema",
+          "locale" : "no"
+        },
+        {
+          "description" : "Pryzmat rozszczepia promień światła w tęczę.",
+          "displayName" : "Motyw Pryzmat",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Um prisma divide um raio de luz em um arco-íris.",
+          "displayName" : "Tema Prisma",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Um prisma divide um raio de luz num arco-íris.",
+          "displayName" : "Tema Prisma",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Призма раскладывает луч света в радугу.",
+          "displayName" : "Тема «Призма»",
+          "locale" : "ru"
+        },
+        {
+          "description" : "Ett prisma delar en ljusstråle i en regnbåge.",
+          "displayName" : "Prismatema",
+          "locale" : "sv"
+        },
+        {
+          "description" : "Bir prizmanın gökkuşağına ayırdığı ışık huzmesi.",
+          "displayName" : "Prizma Teması",
+          "locale" : "tr"
+        },
+        {
+          "description" : "Tia sáng tách thành cầu vồng qua lăng kính.",
+          "displayName" : "Chủ đề Lăng Kính",
+          "locale" : "vi"
+        },
+        {
+          "description" : "一束光经棱镜化作彩虹。",
+          "displayName" : "棱镜主题",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "一束光經稜鏡化作彩虹。",
+          "displayName" : "稜鏡主題",
+          "locale" : "zh_Hant"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.Prism",
@@ -608,6 +1263,106 @@
           "description" : "溫暖的日落色調漸變卡背",
           "displayName" : "日落主題",
           "locale" : "zh_Hant"
+        },
+        {
+          "description" : "ظهر ورق متدرّج بألوان الغروب الدافئة.",
+          "displayName" : "سمة الغروب",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "En varm kortbagside i solnedgangens toner.",
+          "displayName" : "Solnedgangstema",
+          "locale" : "da"
+        },
+        {
+          "description" : "Eine warme Kartenrückseite im Abendrot-Farbverlauf.",
+          "displayName" : "Abendrot-Design",
+          "locale" : "de"
+        },
+        {
+          "description" : "Un reverso degradado en cálidos tonos de atardecer.",
+          "displayName" : "Tema Atardecer",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Un reverso degradado en cálidos tonos de atardecer.",
+          "displayName" : "Tema Atardecer",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Lämmin auringonlaskun sävyinen liukuväri.",
+          "displayName" : "Auringonlaskuteema",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Un dos de carte en dégradé chaud aux tons du couchant.",
+          "displayName" : "Thème Coucher de Soleil",
+          "locale" : "fr"
+        },
+        {
+          "description" : "सूर्यास्त के रंगों वाला गर्म ग्रेडिएंट कार्ड बैक।",
+          "displayName" : "सूर्यास्त थीम",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Un retro sfumato nei caldi toni del tramonto.",
+          "displayName" : "Tema Tramonto",
+          "locale" : "it"
+        },
+        {
+          "description" : "夕焼け色の温かなグラデーションのカード裏面。",
+          "displayName" : "夕焼けのテーマ",
+          "locale" : "ja"
+        },
+        {
+          "description" : "노을빛의 따뜻한 그러데이션 카드 뒷면.",
+          "displayName" : "노을 테마",
+          "locale" : "ko"
+        },
+        {
+          "description" : "Een warm kleurverloop in zonsondergangtinten.",
+          "displayName" : "Zonsondergangthema",
+          "locale" : "nl"
+        },
+        {
+          "description" : "En varm kortbakside i solnedgangens fargetoner.",
+          "displayName" : "Solnedgangstema",
+          "locale" : "no"
+        },
+        {
+          "description" : "Ciepły rewers z gradientem w barwach zachodu słońca.",
+          "displayName" : "Motyw Zachód słońca",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Um verso em degradê quente com tons de pôr do sol.",
+          "displayName" : "Tema Pôr do Sol",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Um verso em degradé quente com tons de pôr do sol.",
+          "displayName" : "Tema Pôr do Sol",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Тёплый градиент рубашки в тонах заката.",
+          "displayName" : "Тема «Закат»",
+          "locale" : "ru"
+        },
+        {
+          "description" : "En varm kortbaksida i solnedgångens toner.",
+          "displayName" : "Solnedgångstema",
+          "locale" : "sv"
+        },
+        {
+          "description" : "Gün batımı tonlarında sıcak, geçişli bir kart arkası.",
+          "displayName" : "Gün Batımı Teması",
+          "locale" : "tr"
+        },
+        {
+          "description" : "Mặt sau lá bài chuyển màu ấm áp sắc hoàng hôn.",
+          "displayName" : "Chủ đề Hoàng Hôn",
+          "locale" : "vi"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.SunsetGradient",
@@ -685,7 +1440,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "1.99",
+      "displayPrice" : "2.99",
       "familyShareable" : true,
       "internalID" : "6827360573",
       "localizations" : [
@@ -693,6 +1448,116 @@
           "description" : "An angel pouring water between two cups, in a wreath.",
           "displayName" : "Tarot Theme",
           "locale" : "en_US"
+        },
+        {
+          "description" : "ملاك يسكب الماء بين كأسين داخل إكليل.",
+          "displayName" : "سمة التاروت",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "En engel hælder vand mellem to bægre i en krans.",
+          "displayName" : "Tarottema",
+          "locale" : "da"
+        },
+        {
+          "description" : "Ein Engel gießt Wasser zwischen zwei Kelchen, im Kranz.",
+          "displayName" : "Tarot-Design",
+          "locale" : "de"
+        },
+        {
+          "description" : "Un ángel vierte agua entre dos copas, en una corona.",
+          "displayName" : "Tema Tarot",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Un ángel vierte agua entre dos copas, en una corona.",
+          "displayName" : "Tema Tarot",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Enkeli kaataa vettä maljasta toiseen seppeleessä.",
+          "displayName" : "Tarot-teema",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Un ange verse de l'eau entre deux coupes, en couronne.",
+          "displayName" : "Thème Tarot",
+          "locale" : "fr"
+        },
+        {
+          "description" : "माला के बीच दो प्यालों में पानी उँडेलता एक देवदूत।",
+          "displayName" : "टैरो थीम",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Un angelo versa acqua tra due coppe, in una ghirlanda.",
+          "displayName" : "Tema Tarocchi",
+          "locale" : "it"
+        },
+        {
+          "description" : "花輪の中、二つの杯の間で水を注ぐ天使。",
+          "displayName" : "タロットのテーマ",
+          "locale" : "ja"
+        },
+        {
+          "description" : "화환 속에서 두 잔 사이로 물을 붓는 천사.",
+          "displayName" : "타로 테마",
+          "locale" : "ko"
+        },
+        {
+          "description" : "Een engel giet water tussen twee bekers, in een krans.",
+          "displayName" : "Tarotthema",
+          "locale" : "nl"
+        },
+        {
+          "description" : "En engel heller vann mellom to beger, i en krans.",
+          "displayName" : "Tarottema",
+          "locale" : "no"
+        },
+        {
+          "description" : "Anioł przelewa wodę między dwoma kielichami, w wieńcu.",
+          "displayName" : "Motyw Tarot",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Um anjo derrama água entre duas taças, numa guirlanda.",
+          "displayName" : "Tema Tarô",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Um anjo verte água entre duas taças, numa grinalda.",
+          "displayName" : "Tema Tarot",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Ангел переливает воду из чаши в чашу, в венке.",
+          "displayName" : "Тема «Таро»",
+          "locale" : "ru"
+        },
+        {
+          "description" : "En ängel häller vatten mellan två bägare, i en krans.",
+          "displayName" : "Tarottema",
+          "locale" : "sv"
+        },
+        {
+          "description" : "Çelenk içinde iki kupa arasında su döken bir melek.",
+          "displayName" : "Tarot Teması",
+          "locale" : "tr"
+        },
+        {
+          "description" : "Thiên thần rót nước giữa hai chiếc cốc, trong vòng hoa.",
+          "displayName" : "Chủ đề Tarot",
+          "locale" : "vi"
+        },
+        {
+          "description" : "花环中，天使在两只杯间倒水。",
+          "displayName" : "塔罗主题",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "花環中，天使在兩隻杯間倒水。",
+          "displayName" : "塔羅主題",
+          "locale" : "zh_Hant"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.Tarot",
@@ -717,6 +1582,131 @@
       ],
       "productID" : "Sawyer.DeckedOut.Theme.ThaiFlag",
       "referenceName" : "Thai Flag",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "6827754875",
+      "localizations" : [
+        {
+          "description" : "A psychedelic collage in the spirit of the sixties.",
+          "displayName" : "The Test Theme",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "كولاج سايكيديلي بروح الستينيات.",
+          "displayName" : "سمة الاختبار",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "En psykedelisk collage i tressernes ånd.",
+          "displayName" : "Tema: Testen",
+          "locale" : "da"
+        },
+        {
+          "description" : "Eine psychedelische Collage im Geist der Sechziger.",
+          "displayName" : "Design „Der Test“",
+          "locale" : "de"
+        },
+        {
+          "description" : "Un collage psicodélico con el espíritu de los sesenta.",
+          "displayName" : "Tema La Prueba",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Un collage psicodélico con el espíritu de los sesenta.",
+          "displayName" : "Tema La Prueba",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Psykedeelinen kollaasi 60-luvun hengessä.",
+          "displayName" : "Testi-teema",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Un collage psychédélique dans l'esprit des sixties.",
+          "displayName" : "Thème Le Test",
+          "locale" : "fr"
+        },
+        {
+          "description" : "साठ के दशक की भावना में एक साइकेडेलिक कोलाज।",
+          "displayName" : "परीक्षा थीम",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Un collage psichedelico nello spirito degli anni '60.",
+          "displayName" : "Tema La Prova",
+          "locale" : "it"
+        },
+        {
+          "description" : "60年代の精神を映したサイケデリックなコラージュ。",
+          "displayName" : "ザ・テストのテーマ",
+          "locale" : "ja"
+        },
+        {
+          "description" : "60년대 감성의 사이키델릭 콜라주.",
+          "displayName" : "더 테스트 테마",
+          "locale" : "ko"
+        },
+        {
+          "description" : "Een psychedelische collage in de geest van de jaren 60.",
+          "displayName" : "Thema De Test",
+          "locale" : "nl"
+        },
+        {
+          "description" : "En psykedelisk collage i sekstitallets ånd.",
+          "displayName" : "Tema: Testen",
+          "locale" : "no"
+        },
+        {
+          "description" : "Psychodeliczny kolaż w duchu lat sześćdziesiątych.",
+          "displayName" : "Motyw Próba",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Uma colagem psicodélica no espírito dos anos 60.",
+          "displayName" : "Tema O Teste",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Uma colagem psicadélica no espírito dos anos 60.",
+          "displayName" : "Tema O Teste",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Психоделический коллаж в духе шестидесятых.",
+          "displayName" : "Тема «Испытание»",
+          "locale" : "ru"
+        },
+        {
+          "description" : "Ett psykedeliskt collage i sextiotalsanda.",
+          "displayName" : "Tema: Testet",
+          "locale" : "sv"
+        },
+        {
+          "description" : "Altmışların ruhunu taşıyan psikedelik bir kolaj.",
+          "displayName" : "Sınav Teması",
+          "locale" : "tr"
+        },
+        {
+          "description" : "Ảnh ghép ảo giác mang tinh thần thập niên 60.",
+          "displayName" : "Chủ đề Thử Thách",
+          "locale" : "vi"
+        },
+        {
+          "description" : "充满六十年代精神的迷幻拼贴。",
+          "displayName" : "考验主题",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "充滿六十年代精神的迷幻拼貼。",
+          "displayName" : "考驗主題",
+          "locale" : "zh_Hant"
+        }
+      ],
+      "productID" : "Sawyer.DeckedOut.Theme.TheTest",
+      "referenceName" : "The Test",
       "type" : "NonConsumable"
     },
     {
@@ -753,6 +1743,11 @@
           "description" : "Національний прапор України!",
           "displayName" : "Синьо-жовтий прапор",
           "locale" : "uk"
+        },
+        {
+          "description" : "Национальный флаг Украины!",
+          "displayName" : "Флаг Украины",
+          "locale" : "ru"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.UkrainianFlag",
@@ -808,6 +1803,96 @@
           "description" : "A spooky spider web card back.",
           "displayName" : "Web Theme",
           "locale" : "en_US"
+        },
+        {
+          "description" : "ظهر ورق مخيف بشبكة عنكبوت.",
+          "displayName" : "سمة شبكة العنكبوت",
+          "locale" : "ar_SA"
+        },
+        {
+          "description" : "En uhyggelig kortbagside med edderkoppespind.",
+          "displayName" : "Edderkoppespind-tema",
+          "locale" : "da"
+        },
+        {
+          "description" : "Eine gruselige Kartenrückseite mit Spinnennetz.",
+          "displayName" : "Spinnennetz-Design",
+          "locale" : "de"
+        },
+        {
+          "description" : "Un escalofriante reverso de carta con telaraña.",
+          "displayName" : "Tema Telaraña",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Un escalofriante reverso de carta con telaraña.",
+          "displayName" : "Tema Telaraña",
+          "locale" : "es_MX"
+        },
+        {
+          "description" : "Aavemainen hämähäkinverkko korttien selkäpuolella.",
+          "displayName" : "Hämähäkinverkkoteema",
+          "locale" : "fi"
+        },
+        {
+          "description" : "Un dos de carte inquiétant orné d'une toile d'araignée.",
+          "displayName" : "Thème Toile d'Araignée",
+          "locale" : "fr"
+        },
+        {
+          "description" : "मकड़ी के जाले वाला डरावना कार्ड बैक।",
+          "displayName" : "मकड़ी का जाला थीम",
+          "locale" : "hi"
+        },
+        {
+          "description" : "Un retro spettrale con una ragnatela.",
+          "displayName" : "Tema Ragnatela",
+          "locale" : "it"
+        },
+        {
+          "description" : "不気味な蜘蛛の巣のカード裏面。",
+          "displayName" : "蜘蛛の巣のテーマ",
+          "locale" : "ja"
+        },
+        {
+          "description" : "Een griezelige kaartachterkant met een spinnenweb.",
+          "displayName" : "Spinnenwebthema",
+          "locale" : "nl"
+        },
+        {
+          "description" : "En skummel kortbakside med edderkoppnett.",
+          "displayName" : "Edderkoppnett-tema",
+          "locale" : "no"
+        },
+        {
+          "description" : "Upiorny rewers karty z pajęczyną.",
+          "displayName" : "Motyw Pajęczyna",
+          "locale" : "pl"
+        },
+        {
+          "description" : "Um verso de carta assustador com teia de aranha.",
+          "displayName" : "Tema Teia de Aranha",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Um verso de carta assustador com teia de aranha.",
+          "displayName" : "Tema Teia de Aranha",
+          "locale" : "pt_PT"
+        },
+        {
+          "description" : "Жуткая рубашка карт с паутиной.",
+          "displayName" : "Тема «Паутина»",
+          "locale" : "ru"
+        },
+        {
+          "description" : "Örümcek ağlı ürkütücü bir kart arkası.",
+          "displayName" : "Örümcek Ağı Teması",
+          "locale" : "tr"
+        },
+        {
+          "description" : "Mặt sau lá bài mạng nhện rùng rợn.",
+          "displayName" : "Chủ đề Mạng Nhện",
+          "locale" : "vi"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.Web",
