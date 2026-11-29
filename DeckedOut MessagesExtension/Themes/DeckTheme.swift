@@ -421,9 +421,26 @@ extension DeckTheme {
     ///
     /// Main-actor isolated because it reads `StoreManager` state; it's only ever read from the menu UI,
     /// which already runs on the main actor.
+    ///
+    /// Worked out once for each change to what it depends on and kept: the menu reads it many times in
+    /// every update of its body, and working it out — a string split for each out-of-region flag — was
+    /// a third of the main thread's time in the theme picker (Instruments, 2026-11-29).
     @MainActor
     static var available: [DeckTheme] {
         let deviceRegion = Locale.current.region?.identifier
+        let revision = StoreManager.shared.themeAvailabilityRevision
+        if let cached = availableCache, cached.revision == revision, cached.deviceRegion == deviceRegion {
+            return cached.themes
+        }
+        let themes = computeAvailable(deviceRegion: deviceRegion)
+        availableCache = (revision, deviceRegion, themes)
+        return themes
+    }
+
+    @MainActor private static var availableCache: (revision: Int, deviceRegion: String?, themes: [DeckTheme])?
+
+    @MainActor
+    private static func computeAvailable(deviceRegion: String?) -> [DeckTheme] {
         let store = StoreManager.shared
         let storeRegion = store.storefrontCountryCode.flatMap { storefrontAlpha3ToAlpha2[$0] }
         return all.filter { theme in

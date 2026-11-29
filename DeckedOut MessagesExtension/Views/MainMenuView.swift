@@ -63,14 +63,25 @@ struct MainMenuView: View {
     ]
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
+    /// The theme on show in the picker.
+    private var activeTheme: DeckTheme { themes[activeThemeIndex] }
+
+    /// A position the menu measures but never draws from: read only as an animation starts, to aim it.
+    /// It's kept in a reference rather than in `@State` because it's written whenever the title moves —
+    /// every frame of a theme's title sliding in, of the picker turning over, of the sheet being dragged —
+    /// and a `@State` write there re-ran this whole body on every one of those frames, which is most of
+    /// what made the theme picker hitch (Instruments, 2026-11-29).
+    private final class Measurement {
+        var y: CGFloat?
+    }
     private var isThemeSelected: Bool { activeThemeIndex == selectedThemeIndex }
     private var isActiveThemeWinLocked: Bool {
-        guard let required = themes[activeThemeIndex].requiredWins else { return false }
+        guard let required = activeTheme.requiredWins else { return false }
         return WinTracker.shared.totalWins < required
     }
     /// True while the theme picker is open and displaying the American Flag theme — drives the eagle flyover.
     private var isAmericaThemeActive: Bool {
-        showingThemes && themes[activeThemeIndex].logoCard == "cardBackAmerica"
+        showingThemes && activeTheme.logoCard == "cardBackAmerica"
     }
     // Eagle flyover (American Flag theme) — a one-shot pass across the screen, not a fly-in-and-rest:
     // starts off-screen right, flies left, and exits off-screen left. It doesn't cross flat: a single
@@ -89,7 +100,7 @@ struct MainMenuView: View {
 
     /// True while the theme picker is open and displaying the Spiderweb theme — drives the spider drop.
     private var isSpiderThemeActive: Bool {
-        showingThemes && themes[activeThemeIndex].logoCard == "cardBackWeb"
+        showingThemes && activeTheme.logoCard == "cardBackWeb"
     }
     // Spider drop (Spiderweb theme) — a round trip rather than the eagle's one-way pass: the spider
     // descends upside down from off-screen top until it covers the 🕸️ that ends the theme's title, holds
@@ -100,7 +111,8 @@ struct MainMenuView: View {
     @State private var spiderRotation: Double = 0
     @State private var spiderOpacity: Double = 1
     @State private var spiderDropGeneration = 0 //bumped on each new drop so stale completion timers can no-op instead of clobbering a newer drop
-    @State private var spiderStartOffsetY: CGFloat = -500 //replaced once the title's position in the menu is measured
+    @State private var spiderStart = Measurement() //how far above the web the spider parks off-screen, once the title's position in the menu is measured
+    private var spiderStartOffsetY: CGFloat { spiderStart.y ?? -500 }
     private static let menuSpace = "MainMenu" //the coordinate space of the whole menu, which is all of it that shows
     private let spiderDescentDuration: Double = 1.5
     private let spiderHoldDuration: Double = 1.0
@@ -109,7 +121,7 @@ struct MainMenuView: View {
 
     /// True while the theme picker is open and displaying the Koi theme — drives the koi's leap.
     private var isKoiThemeActive: Bool {
-        showingThemes && themes[activeThemeIndex].logoCard == "cardBackKoi"
+        showingThemes && activeTheme.logoCard == "cardBackKoi"
     }
     // Koi leap (Koi theme) — two halves of a single jump whose apex sits off the top of the screen: the
     // fish swims in level from the left edge, banks upward and leaps out over the top, then re-enters
@@ -121,14 +133,15 @@ struct MainMenuView: View {
     @State private var koiProgress: Double = 0
     @State private var koiOpacity: Double = 1
     @State private var koiLeapGeneration = 0 //bumped on each new leap so stale completion timers can no-op instead of clobbering a newer leap
-    @State private var koiExitOffsetY: CGFloat = -200 //replaced once the fish's on-screen position is measured
+    @State private var koiExit = Measurement() //how far above the waterline the fish clears the screen, once its on-screen position is measured
+    @State private var koiExitOffsetY: CGFloat = -200 //`koiExit`, taken as each leap starts
     private let koiLeapDuration: Double = 3.0
 
     /// The theme on show whose title ends in a shapeshifting emoji, or nil while the picker is closed or
     /// showing any other theme. Keyed by the theme rather than a plain on/off, so moving straight from
     /// Tarot to Enchanted (they sit side by side) restarts the cycle with the new theme's emoji.
     private var activeTitleShapeshift: TitleShapeshift? {
-        showingThemes ? TitleShapeshift.of(themes[activeThemeIndex].logoCard) : nil
+        showingThemes ? TitleShapeshift.of(activeTheme.logoCard) : nil
     }
     // Title shapeshift (Enchanted and Tarot) — the only one of these that loops instead of playing once: the
     // emoji ending the title (Enchanted's 🦊, Tarot's 🔮) shrinks away and another grows back in its place,
@@ -148,7 +161,7 @@ struct MainMenuView: View {
 
     /// True while the theme picker is open and displaying the Prism theme — drives the light through the title.
     private var isPrismThemeActive: Bool {
-        showingThemes && themes[activeThemeIndex].logoCard == "cardBackPrism"
+        showingThemes && activeTheme.logoCard == "cardBackPrism"
     }
     // Prism light (Prism theme) — the card back acted out by the title. A short pulse of white light shoots
     // in from the side of the screen and vanishes into the start of the name; a band of spectrum crosses the
@@ -228,33 +241,17 @@ struct MainMenuView: View {
                 EmptyView()
             }
 
+            //Hidden from VoiceOver behind a submenu. (These were `accessibilityRepresentation`s of themselves,
+            //which built each section twice over on every update of the menu.)
             VStack {// Main view
                 topSection
-                    .accessibilityRepresentation {
-                        if !isInSubmenu {
-                            topSection
-                        } else {
-                            EmptyView()
-                        }
-                    }
+                    .accessibilityHidden(while: isInSubmenu)
 
                 midSection
-                    .accessibilityRepresentation {
-                        if !isInSubmenu {
-                            midSection
-                        } else {
-                            EmptyView()
-                        }
-                    }
+                    .accessibilityHidden(while: isInSubmenu)
 
                 bottomSection
-                    .accessibilityRepresentation {
-                        if !isInSubmenu {
-                            bottomSection
-                        } else {
-                            EmptyView()
-                        }
-                    }
+                    .accessibilityHidden(while: isInSubmenu)
             }
         }
         .accessibilityHidden(showingRules)
@@ -305,15 +302,9 @@ struct MainMenuView: View {
             
             mainTitle
                 .accessibilityRepresentation {
-                    //if !isInSubmenu {
-                        if showingThemes {
-                            themeTitleFace
-                        } else {
-                            gameTitleFace
-                        }
-                    //} else {
-                    //    EmptyView()
-                    //}
+                    //The label of the face on show and nothing else: the face itself, built again here, was a
+                    //second title — spider, fitting and all — on every update of the menu.
+                    showingThemes ? themeTitleAccessibilityLabel : gameTitleAccessibilityLabel
                 }
 
             mainSubtitle
@@ -445,19 +436,27 @@ struct MainMenuView: View {
             ))
             .animation(.easeInOut.speed(motionSpeed), value: activeGameIndex)
             .modifier(FlipOpacity(rotation: showingThemes ? 180 : 0))
-            .accessibilityLabel(Text("Selected game: \(availableGames[activeGameIndex].displayTitle)", comment: "VoiceOver accessibility label that announces the currently selected game, e.g. 'Selected game: Crazy 8s'"))
+            .accessibilityLabel(gameTitleAccessibilityLabel)
             .accessibilityHidden(showingThemes)
+    }
+
+    private var gameTitleAccessibilityLabel: Text {
+        Text("Selected game: \(availableGames[activeGameIndex].displayTitle)", comment: "VoiceOver accessibility label that announces the currently selected game, e.g. 'Selected game: Crazy 8s'")
+    }
+
+    private var themeTitleAccessibilityLabel: Text {
+        Text("Selected theme: \(themeName)", comment: "VoiceOver accessibility label that announces the currently selected card-back theme, e.g. 'Selected theme: Sunset'")
     }
 
     /// The active theme's name in the player's language. The catalogs hold the name alone; its emoji comes
     /// from ``DeckTheme/emoji``.
     private var themeName: String {
-        String(localized: String.LocalizationValue(themes[activeThemeIndex].title))
+        String(localized: String.LocalizationValue(activeTheme.title))
     }
 
     /// The whole title as drawn, emoji included — what ``titleFit(_:)`` measures.
     private var themeTitleString: String {
-        themeName + (themes[activeThemeIndex].emoji.map { " " + $0 } ?? "")
+        themeName + (activeTheme.emoji.map { " " + $0 } ?? "")
     }
 
     /// The active theme's name with its emoji after it — on its left in Arabic, where the menu lays out
@@ -465,7 +464,7 @@ struct MainMenuView: View {
     /// can find the web.
     @ViewBuilder
     private var themeTitleText: some View {
-        let theme = themes[activeThemeIndex]
+        let theme = activeTheme
         if let parts = prismTitleParts {
             prismTitle(parts)
         } else if let emoji = theme.emoji {
@@ -486,7 +485,7 @@ struct MainMenuView: View {
     /// purple) — words and emoji alike, since this is one shadow over the whole title; every other theme
     /// keeps the menu's usual faint white.
     private var themeTitleGlow: Color {
-        TitleShapeshift.of(themes[activeThemeIndex].logoCard)?.glow ?? .white.opacity(0.33)
+        TitleShapeshift.of(activeTheme.logoCard)?.glow ?? .white.opacity(0.33)
     }
 
     private var themeTitleFace: some View {
@@ -509,7 +508,7 @@ struct MainMenuView: View {
             .animation(.easeInOut.speed(motionSpeed), value: activeThemeIndex)
             .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
             .modifier(FlipOpacity(rotation: showingThemes ? 0 : 180))
-            .accessibilityLabel(Text("Selected theme: \(themeName)", comment: "VoiceOver accessibility label that announces the currently selected card-back theme, e.g. 'Selected theme: Sunset'"))
+            .accessibilityLabel(themeTitleAccessibilityLabel)
             .accessibilityHidden(!showingThemes)
     }
 
@@ -572,17 +571,14 @@ struct MainMenuView: View {
     /// Type size, and through the title's scaleEffects — without any of it having to be measured.
     private var spiderOverlay: some View {
         Text("🕷️")
-            .background( //measures how far up the spider must travel to clear the top of the menu
-                GeometryReader { proxy in
-                    Color.clear
-                        .onAppear { updateSpiderStartOffset(from: proxy.frame(in: .named(Self.menuSpace))) }
-                        .onChange(of: proxy.frame(in: .named(Self.menuSpace))) { _, frame in
-                            updateSpiderStartOffset(from: frame)
-                        }
-                }
-            )
             .rotationEffect(.degrees(spiderRotation))
             .offset(y: spiderOffsetY)
+            //Measures how far up the spider must travel to clear the top of the menu. Taken outside the
+            //spider's own rotation and offset, so it's where the spider rests on the web, wherever the
+            //drop has it.
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.menuSpace)) } action: { frame in
+                updateSpiderStartOffset(from: frame)
+            }
             .opacity(isSpiderDropping ? spiderOpacity : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -593,7 +589,7 @@ struct MainMenuView: View {
     /// larger than it's computed here, which only ever carries the spider further off-screen.
     private func updateSpiderStartOffset(from frame: CGRect) {
         guard frame.height > 0 else { return } //nothing laid out yet — keep the placeholder
-        spiderStartOffsetY = -(frame.maxY + frame.height * 0.25) //just clear of the top, so it shows as soon as it starts down
+        spiderStart.y = -(frame.maxY + frame.height * 0.25) //just clear of the top, so it shows as soon as it starts down
     }
 
     private func startSpiderDrop() {
@@ -656,21 +652,18 @@ struct MainMenuView: View {
     private var koiOverlay: some View {
         Text("🐟")
             .font(.system(size: isExpanded ? 40 : 30))
-            .background( //measures how far up the fish must travel to clear the top of the screen
-                GeometryReader { proxy in
-                    Color.clear
-                        .onAppear { updateKoiExitOffset(from: proxy.frame(in: .global)) }
-                        .onChange(of: proxy.frame(in: .global)) { _, frame in
-                            updateKoiExitOffset(from: frame)
-                        }
-                }
-            )
             //🐟 is drawn facing left and the whole leap travels right, so it's mirrored once here,
             //underneath KoiArc, leaving that free to rotate it into the direction of travel as normal.
             .scaleEffect(x: -1)
             .modifier(KoiArc(progress: koiProgress,
                              screenWidth: UIScreen.main.bounds.width,
                              exitY: koiExitOffsetY))
+            //Measures how far up the fish must travel to clear the top of the screen. Taken outside
+            //KoiArc, so it's where the fish rests rather than wherever the leap has carried it — measured
+            //inside, the arc's height fed back into itself on every frame of the leap.
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                updateKoiExitOffset(from: frame)
+            }
             .opacity(isKoiLeaping ? koiOpacity : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -682,7 +675,7 @@ struct MainMenuView: View {
     /// only ever carries the fish further off-screen.
     private func updateKoiExitOffset(from frame: CGRect) {
         guard frame.height > 0 else { return } //nothing laid out yet — keep the placeholder
-        koiExitOffsetY = -(frame.maxY + frame.height)
+        koiExit.y = -(frame.maxY + frame.height)
     }
 
     private func startKoiLeap() {
@@ -698,6 +691,7 @@ struct MainMenuView: View {
         let entry = KoiArc.entryProgress(screenWidth: UIScreen.main.bounds.width)
         withTransaction(resetTransaction) {
             koiProgress = entry //snap back off-screen left, at the waterline
+            koiExitOffsetY = koiExit.y ?? koiExitOffsetY //held for the whole leap, so the arc never changes shape mid-flight
             koiOpacity = 1
             isKoiLeaping = true
         }
@@ -811,7 +805,7 @@ struct MainMenuView: View {
     /// every other theme. The space goes with the 🌈, so the word alone is what's centered. Were the theme ever
     /// to lose its emoji, the light would still pass through the word, with nothing to reveal.
     private var prismTitleParts: (word: String, rainbow: String?, after: String)? {
-        let theme = themes[activeThemeIndex]
+        let theme = activeTheme
         guard theme.logoCard == "cardBackPrism" else { return nil }
         return (themeName, theme.emoji.map { " " + $0 }, "")
     }
@@ -1402,7 +1396,7 @@ struct MainMenuView: View {
 
     //distills the priceText into a stable key — identical labels (e.g. two Owned themes) share an id so no slide fires
     private var priceTextKey: String {
-        let theme = themes[activeThemeIndex]
+        let theme = activeTheme
         guard let productID = theme.productID else { return "owned" }
         if store.isOwned(productID) { return "owned" }
         if let required = theme.requiredWins, WinTracker.shared.totalWins < required {
@@ -1499,7 +1493,7 @@ struct MainMenuView: View {
 
     @ViewBuilder
     private var priceText: some View {
-        let theme = themes[activeThemeIndex]
+        let theme = activeTheme
         let isWinLocked = (theme.requiredWins.map { WinTracker.shared.totalWins < $0 }) ?? false
         let isOwned = !isWinLocked && (theme.productID == nil || store.isOwned(theme.productID!))
         Group {

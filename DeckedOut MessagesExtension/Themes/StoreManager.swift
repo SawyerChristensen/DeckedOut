@@ -22,16 +22,20 @@ final class StoreManager: ObservableObject {
     private var lastDisplayPrices: [String: String]
     private static let lastDisplayPricesKey = "lastDisplayPrices.\(SharedEntitlements.appKey)"
     private static var groupDefaults: UserDefaults? { UserDefaults(suiteName: SharedEntitlements.appGroupID) }
-    @Published private(set) var ownedProductIDs: Set<String> = []
+    @Published private(set) var ownedProductIDs: Set<String> = [] { didSet { themeAvailabilityRevision += 1 } }
     @Published private(set) var purchaseInFlight: String? = nil // productID currently being purchased, if any
     /// The App Store storefront's country, as an ISO 3166-1 *alpha-3* code (e.g. `"AUS"`). `nil` until
     /// `start()` has resolved the storefront. Used as an additional signal for region-gated themes.
-    @Published private(set) var storefrontCountryCode: String? = nil
+    @Published private(set) var storefrontCountryCode: String? = nil { didSet { themeAvailabilityRevision += 1 } }
 
     /// Canonical IDs (e.g. `"Theme.Koi"`) owned through the sister app, PocketPoker. Merged into
     /// `isOwned` / `directlyOwns` so a theme bought in either app is usable in both.
     /// See `SharedEntitlements` for how this crosses the app boundary.
-    @Published private(set) var sisterCanonicalIDs: Set<String> = []
+    @Published private(set) var sisterCanonicalIDs: Set<String> = [] { didSet { themeAvailabilityRevision += 1 } }
+
+    /// Bumped whenever anything `DeckTheme.available` reads from here changes, so that list can be
+    /// worked out once per change rather than on every read — the menu reads it dozens of times a frame.
+    private(set) var themeAvailabilityRevision = 0
 
     /// Non-consumable IAP that grants every other paid IAP.
     static let masterUnlockProductID = "Sawyer.DeckedOut.MasterUnlock"
