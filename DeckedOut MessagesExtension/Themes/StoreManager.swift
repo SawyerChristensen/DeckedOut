@@ -8,6 +8,23 @@
 import Foundation
 import StoreKit
 
+/// What `work` answers, or nil if it hasn't within `limit`: it's cancelled then, and not waited for.
+@MainActor
+func answer<T: Sendable>(within limit: Duration, of work: @escaping @MainActor () async -> T) async -> T? {
+    let (answers, answered) = AsyncStream<T?>.makeStream()
+    let asking = Task { @MainActor in answered.yield(await work()) }
+    let clock = Task { @MainActor in
+        try? await Task.sleep(for: limit)
+        answered.yield(nil)
+    }
+    defer {
+        asking.cancel()
+        clock.cancel()
+    }
+    for await first in answers { return first }
+    return nil
+}
+
 @MainActor
 final class StoreManager: ObservableObject {
     static let shared = StoreManager()
@@ -187,6 +204,18 @@ final class StoreManager: ObservableObject {
         await loadProducts()
     }
 
+    /// The product to buy. If the App Store hasn't sent it yet — the price showing is an earlier
+    /// launch's — it's waited for, but only `productPatience`: a tap on a price never sits spinning.
+    /// The fetch goes on without the tap, for the next one to find it there.
+    private func productToBuy(_ productID: String) async -> Product? {
+        if products[productID] == nil {
+            _ = await answer(within: Self.productPatience) { await self.loadProducts() }
+        }
+        return products[productID]
+    }
+
+    private static let productPatience: Duration = .seconds(3)
+
     func refreshEntitlements() async {
         var owned: Set<String> = []
         var plus: Subscription?
@@ -234,8 +263,7 @@ final class StoreManager: ObservableObject {
     @discardableResult
     func purchase(_ productID: String) async -> Bool {
         if isOwned(productID) { return true }
-        if products[productID] == nil { await loadProducts() }
-        guard let product = products[productID] else { return false }
+        guard let product = await productToBuy(productID) else { return false }
 
         purchaseInFlight = productID
         defer { purchaseInFlight = nil }
@@ -281,9 +309,7 @@ final class StoreManager: ObservableObject {
     /// Buys a consumable and hands it to `consumableHandler`, finishing it once that's paid it out.
     @discardableResult
     func purchaseConsumable(_ productID: String) async -> ConsumablePurchase {
-        // Priced from an earlier launch's answer while this one's is still to come: wait for it.
-        if products[productID] == nil { await loadProducts() }
-        guard let product = products[productID], let consumableHandler else { return .failed }
+        guard let product = await productToBuy(productID), let consumableHandler else { return .failed }
 
         purchaseInFlight = productID
         defer { purchaseInFlight = nil }
@@ -325,9 +351,7 @@ final class StoreManager: ObservableObject {
 
     /// Subscribes to `productID` — Pocket Poker+ — and has it in `plus` once the App Store says so.
     func purchaseSubscription(_ productID: String) async -> SubscriptionPurchase {
-        // Priced from an earlier launch's answer while this one's is still to come: wait for it.
-        if products[productID] == nil { await loadProducts() }
-        guard let product = products[productID] else { return .failed }
+        guard let product = await productToBuy(productID) else { return .failed }
 
         purchaseInFlight = productID
         defer { purchaseInFlight = nil }
