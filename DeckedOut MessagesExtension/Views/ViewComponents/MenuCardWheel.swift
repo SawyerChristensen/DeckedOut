@@ -32,7 +32,8 @@ import SwiftUI
 /// `Animatable` card, and the third is an integer (`themeOffset`) rather than a movement.
 struct MenuCardWheel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var motionSpeed: Double { reduceMotion ? 0.4 : 1.0 } //animations run at 40% speed (2.5x slower) when Reduce Motion is enabled
+    private var motionSpeed: Double { Self.motionSpeed(reduceMotion: reduceMotion) }
+    private static func motionSpeed(reduceMotion: Bool) -> Double { reduceMotion ? 0.4 : 1.0 } //animations run at 40% speed (2.5x slower) when Reduce Motion is enabled
     @ObservedObject private var currentTheme = CurrentTheme.shared
 
     let games: [MenuGame]
@@ -76,7 +77,7 @@ struct MenuCardWheel: View {
     /// animating made a tap during the settle launch the hand with whatever speed the settle
     /// happened to be carrying — the "fans up MUCH faster than if I wait" case. On its own
     /// modifier the lift always starts from rest, so the fan-up runs at one speed every time.
-    private let selectionLift: CGFloat = -500
+    static let selectionLift: CGFloat = -500
     private let visibleCount = 21 // Number of card slots in the hand
 
     // MARK: - State
@@ -165,8 +166,29 @@ struct MenuCardWheel: View {
         .interactiveSpring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed)
     }
 
+    /// How long the hand takes to rise into a submenu, as its spring's response: the number to turn for
+    /// a slower or a quicker launch. The menu's own half of the rise (`MainMenuView`'s `userSelectedGame`)
+    /// and the moment the hand is hidden once it's gone are both worked out from it.
+    static let riseResponse: Double = 0.7
+    /// The way back down is left quicker than the way up: it's only the menu coming back.
+    private static let returnResponse: Double = 0.6
+
+    /// The spring the hand rises into a submenu on (`rising`), or comes back down on.
+    ///
+    /// `startingFresh`, so the rise is the same rise whether the hand has been at rest or is a second
+    /// into settling from its way back down. The spring from the way down is still running then, long
+    /// after the hand has stopped to the eye, and a rise merged into it started some frames sooner than
+    /// one from rest: ahead of everything else the tap set off. `HandWipe` takes this same animation to
+    /// hide the title as the cards cross it.
+    static func selectionAnimation(reduceMotion: Bool, rising: Bool) -> Animation {
+        .spring(response: rising ? riseResponse : returnResponse, dampingFraction: 0.7)
+            .speed(motionSpeed(reduceMotion: reduceMotion))
+            .startingFresh
+    }
+
+    /// For the selection as it stands: read once it's changed, this is the spring for the way it's going.
     private var selectionAnimation: Animation {
-        .spring(response: 0.6, dampingFraction: 0.7).speed(motionSpeed)
+        Self.selectionAnimation(reduceMotion: reduceMotion, rising: hasSelectedGame)
     }
 
     /// Helper function to programmatically move the wheel
@@ -182,7 +204,7 @@ struct MenuCardWheel: View {
     }
 
     private func selectCentredGame() {
-        withAnimation(selectionAnimation) {
+        withAnimation(Self.selectionAnimation(reduceMotion: reduceMotion, rising: true)) {
             hasSelectedGame = true
         }
         userSelectedGame(activeGameIndex) //parent view should handle exact parent view changes
@@ -256,7 +278,7 @@ struct MenuCardWheel: View {
                     // this offset is a flat 0 the whole time the hand is at rest, whatever the settle is
                     // doing to the arc, so the rise always starts from a standstill.
                     .rotationEffect(.degrees(hasSelectedGame ? distance * selectionFanBoost : 0))
-                    .offset(y: hasSelectedGame ? selectionLift - yOffset : 0)
+                    .offset(y: hasSelectedGame ? Self.selectionLift - yOffset : 0)
                     .shadow(color: .black.opacity(0.10), radius: 10, y: 20)
                     .onTapGesture {
                         if slot == currentCenterIndex {

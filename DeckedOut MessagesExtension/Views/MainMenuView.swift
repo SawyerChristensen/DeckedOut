@@ -340,7 +340,7 @@ struct MainMenuView: View {
                 )
                 .ignoresSafeArea()
         )
-        .opacity(isTitleBarHidden ? 0 : 1)
+        .wipedAway(byHandLifted: isInSubmenu) //by the cards themselves, not on a timer beside them
         .accessibilityHidden(isTitleBarHidden)
     }
     
@@ -521,17 +521,19 @@ struct MainMenuView: View {
             .opacity(isEagleFlying ? eagleOpacity : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            //A new eagle for each flight: the one before takes its animations with it, where an eagle kept
+            //on would go on running them underneath the new flight (see startEagleFlight).
+            .id(eagleFlightGeneration)
     }
 
     private func startEagleFlight() {
         eagleFlightGeneration += 1
         let generation = eagleFlightGeneration //stamps this flight so stale timers below can recognize they've been superseded
 
-        //A plain assignment isn't enough to guarantee an instant snap: if the previous flight's linear
-        //animation is still interpolating eagleProgress when this runs, SwiftUI retargets that animation
-        //in place rather than cutting it off, so the new glide starts blended with the old one's leftover
-        //momentum (fast, then settling into the real speed). Disabling animations for the reset forces a
-        //hard, non-interpolated snap so every restart begins from a clean, motionless state.
+        //Snaps the eagle back without animating it there. That alone doesn't end a flight still under way:
+        //SwiftUI keeps the old animation running and adds what's left of it to the new one, so a restarted
+        //glide set out from far beyond the screen at several times its speed. What ends it is eagleOverlay's
+        //id, this flight's generation: a restart gets a new eagle, with nothing in flight.
         var resetTransaction = Transaction()
         resetTransaction.disablesAnimations = true
         withTransaction(resetTransaction) {
@@ -582,6 +584,7 @@ struct MainMenuView: View {
             .opacity(isSpiderDropping ? spiderOpacity : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            .id(spiderDropGeneration) //a new spider for each drop, as the eagle is for each flight
     }
 
     /// Where the spider parks when off-screen, as an offset from the web it hangs above. `frame` is the
@@ -596,8 +599,8 @@ struct MainMenuView: View {
         spiderDropGeneration += 1
         let generation = spiderDropGeneration //stamps this drop so stale timers below can recognize they've been superseded
 
-        //Same reasoning as the eagle's reset: a plain assignment would retarget a still-running animation
-        //rather than cut it off, so a restarted drop would inherit the previous one's leftover momentum.
+        //As the eagle's reset: snapped back without animating, and spiderOverlay's id ends whatever the
+        //last drop still had running, which would otherwise be added to this one.
         var resetTransaction = Transaction()
         resetTransaction.disablesAnimations = true
         withTransaction(resetTransaction) {
@@ -667,6 +670,7 @@ struct MainMenuView: View {
             .opacity(isKoiLeaping ? koiOpacity : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            .id(koiLeapGeneration) //a new fish for each leap, as the eagle is for each flight
     }
 
     /// How far above the waterline the koi has to be to clear the top of the screen, as an offset from
@@ -682,8 +686,8 @@ struct MainMenuView: View {
         koiLeapGeneration += 1
         let generation = koiLeapGeneration //stamps this leap so stale timers below can recognize they've been superseded
 
-        //Same reasoning as the eagle's reset: a plain assignment would retarget a still-running animation
-        //rather than cut it off, so a restarted leap would inherit the previous one's leftover momentum.
+        //As the eagle's reset: snapped back without animating, and koiOverlay's id ends whatever the last
+        //leap still had running, which would otherwise be added to this one.
         var resetTransaction = Transaction()
         resetTransaction.disablesAnimations = true
         //Not from the very start of the arc but from just off the left edge, already swimming: the arc's
@@ -918,15 +922,17 @@ struct MainMenuView: View {
             Text(verbatim: parts.word)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { prismWordSize = $0 }
                 .overlay {
-                    if isPrismShining { prismSweepView(parts.word) }
+                    //New lights for each shine, as the eagle is new for each flight: a shine restarted while
+                    //the last still ran would otherwise have that one's motion added to its own.
+                    if isPrismShining { prismSweepView(parts.word).id(prismShineGeneration) }
                 }
                 .background(alignment: .leading) {
-                    if isPrismShining { prismBeam }
+                    if isPrismShining { prismBeam.id(prismShineGeneration) }
                 }
                 .background(alignment: .trailing) {
                     //Anchored on the word's end, where the light leaves it. A point wide, not zero: a view with
                     //no area isn't drawn at all, even though the stripes all lie outside its frame.
-                    if isPrismShining { prismBurst.frame(width: 1) }
+                    if isPrismShining { prismBurst.frame(width: 1).id(prismShineGeneration) }
                 }
             if let rainbow = parts.rainbow {
                 prismRainbowView(rainbow)
@@ -939,8 +945,8 @@ struct MainMenuView: View {
         prismShineGeneration += 1
         let generation = prismShineGeneration //stamps this shine so stale timers below can recognize they've been superseded
 
-        //Same reasoning as the eagle's reset: a plain assignment would retarget a still-running animation
-        //rather than cut it off, so a restarted shine would inherit the previous one's leftover motion.
+        //As the eagle's reset: snapped back without animating, and the lights' ids (in prismTitle) end
+        //whatever the last shine still had running, which would otherwise be added to this one.
         var resetTransaction = Transaction()
         resetTransaction.disablesAnimations = true
         withTransaction(resetTransaction) {
@@ -1100,7 +1106,7 @@ struct MainMenuView: View {
                 GeometryReader { proxy in
                     menuButtons(in: proxy.size)
                 }
-                .opacity(isTitleBarHidden ? 0 : 1)
+                .wipedAway(byHandLifted: isInSubmenu)
                 .accessibilityHidden(isTitleBarHidden)
             }
     }
@@ -1334,13 +1340,14 @@ struct MainMenuView: View {
                 // transaction the subtree ends up carrying decides how fast the hand lifts, and an
                 // in-flight settle spring is enough to change which one that is. With a shorter
                 // animation here the hand rose in 0.2s after a flick and 0.6s from rest, so the
-                // fixed delay on the title-bar fade below (tuned for the slow case) left the menu
+                // fixed delay the title-bar fade then had (tuned for the slow case) left the menu
                 // elements still on screen after the cards had swiped past them. Same animation
-                // both sides, one speed either way.
-                withAnimation(.spring(response: 0.6, dampingFraction: 0.7).speed(motionSpeed)) {
+                // both sides, one speed either way. (The title is wiped by the hand itself now,
+                // `HandWipe`, and has no delay to get wrong.)
+                withAnimation(.spring(response: MenuCardWheel.riseResponse, dampingFraction: 0.7).speed(motionSpeed).startingFresh) {
                     activeSubmenu = availableGames[index].type
                 }
-                withAnimation(.linear(duration: 0.05).delay(0.12).speed(motionSpeed)) { //wait a bit then trigger a fast fade
+                withAnimation(.linear(duration: 0.05).delay(0.12).speed(motionSpeed)) { //out of VoiceOver's reach a moment in. What's seen of the title going is `wipedAway`'s
                     isTitleBarHidden = true
                     if !hasCompletedOnboarding {
                         hasCompletedOnboarding = true
@@ -1348,7 +1355,7 @@ struct MainMenuView: View {
                 }
                 let speed = motionSpeed
                 Task {
-                    try? await Task.sleep(nanoseconds: UInt64(300_000_000.0 / speed)) // 0.3 seconds (scaled for reduce motion)
+                    try? await Task.sleep(for: .seconds(MenuCardWheel.riseResponse / 2 / speed)) // half the rise's response, by when the hand is all but gone (scaled for reduce motion)
                     isCardWheelHidden = true //hide AFTER the animation to render the cards invisible so they dont clip in when transitioning between compact and expanded in the subview
                 }
             },
@@ -1917,7 +1924,7 @@ struct MainMenuView: View {
             withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
                 activeSubmenu = nil
             }
-            withAnimation(.linear(duration: 0.05).delay(0.1).speed(motionSpeed)) { // Bring the title back
+            withAnimation(.linear(duration: 0.05).delay(0.1).speed(motionSpeed)) { // Back in VoiceOver's reach. The hand shows the title again on its way down (`wipedAway`)
                 isTitleBarHidden = false
             }
             let speed = motionSpeed
