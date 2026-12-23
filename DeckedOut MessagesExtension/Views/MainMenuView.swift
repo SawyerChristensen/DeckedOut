@@ -204,6 +204,11 @@ struct MainMenuView: View {
     @State private var containerWidth: CGFloat = 375 //the menu's width, replaced once laid out; what a title may fill (`titleFit`)
     @State private var showingThemes: Bool = false
     @State private var showingRestore: Bool = false
+    /// How long "Restore Purchases" keeps the price line, untapped, before the price takes it back.
+    private let restoreOfferDuration: Duration = .seconds(4)
+    /// Which price line the themes for sale share (`priceTextKey`): a new one each time the picker moves off one
+    /// with "Restore Purchases" showing.
+    @State private var priceLineRevision = 0
     @State private var isRestoring: Bool = false
     @AppStorage("hasCompletedMainMenuOnboarding") private var hasCompletedOnboarding: Bool = false
     @State private var hasDraggedCards: Bool = false //session-only flag; flips on first wheel movement to advance the onboarding subtitle
@@ -1021,6 +1026,18 @@ struct MainMenuView: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.7).speed(motionSpeed), value: isExpanded)
         .scaleEffect(isExpanded ? 1.2 : 1)
         .rotation3DEffect(.degrees(showingThemes ? -180 : 0), axis: (x: 0, y: 1, z: 0))
+        // Here rather than on `priceFace`, whose identity changes with its label (`priceTextKey`).
+        .task(id: showingRestore && !isRestoring) {
+            guard showingRestore, !isRestoring else { return }
+            try? await Task.sleep(for: restoreOfferDuration)
+            guard !Task.isCancelled else { return } //tapped, or already put away by a swipe or leaving the picker
+            withAnimation(.snappy.speed(motionSpeed)) {
+                showingRestore = false
+            }
+        }
+        .onChange(of: showingThemes) { _, isShowing in
+            if !isShowing, !isRestoring { showingRestore = false } //a restore under way keeps its spinner
+        }
     }
     
     private var winCounterFace: some View {
@@ -1328,6 +1345,13 @@ struct MainMenuView: View {
                 if activeThemeIndex != newIndex {
                     themeTitleTransitionEdge = (direction == .trailing) ? .leading : .trailing
                     withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
+                        // "Restore Purchases" slides out for the next theme's price, as any label does for the
+                        // next. Left on the one line it would roll over instead, part way through a swipe that
+                        // centres the line again faster than the line rolls: a wobble.
+                        if showingRestore, !isRestoring {
+                            priceLineRevision += 1
+                            showingRestore = false
+                        }
                         activeThemeIndex = newIndex
                     }
                 }
@@ -1409,9 +1433,8 @@ struct MainMenuView: View {
         if let required = theme.requiredWins, WinTracker.shared.totalWins < required {
             return "winlock:\(required)"
         }
-        if isRestoring { return "restoring" }
-        if showingRestore { return "restore" }
-        if let price = store.displayPrice(for: productID) { return "price:\(price)" }
+        // "Restore Purchases" and its spinner aren't in any key: they roll into place on the same line (`priceText`).
+        if let price = store.displayPrice(for: productID) { return "price\(priceLineRevision):\(price)" }
         return "loading"
     }
 
@@ -1512,50 +1535,53 @@ struct MainMenuView: View {
             } else if isOwned {
                 Text("Owned") //single branch covers both free themes and paid-but-owned themes so SwiftUI sees no structural change between them
             } else if let productID = theme.productID {
-                if isRestoring {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .tint(.white)
-                } else if showingRestore {
-                    Button {
-                        let speed = motionSpeed
-                        Task {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8).speed(speed)) {
-                                isRestoring = true
+                // The price rolls up into "Restore Purchases", that into its spinner and the spinner back
+                // into the price (`RollingSwap`).
+                RollingSwap(showsFirst: !showingRestore) {
+                    if let price = store.displayPrice(for: productID) {
+                        Button {
+                            withAnimation(.snappy.speed(motionSpeed)) {
+                                showingRestore = true
                             }
-                            await store.restore()
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8).speed(speed)) {
-                                isRestoring = false
-                                showingRestore = false
+                        } label: {
+                            if theme.isFullDeck {
+                                Text("\(price) - Full Deck")
+                            } else {
+                                Text("\(price) - Card Back")
                             }
                         }
-                    } label: {
-                        Text("Restore Purchases").underline()
+                        .buttonStyle(.plain)
+                    } else {
+                        Text(verbatim: "—") // products still loading or fetch failed
                     }
-                    .buttonStyle(.plain)
-                } else if let price = store.displayPrice(for: productID) {
-                    Button {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8).speed(motionSpeed)) {
-                            showingRestore = true
+                } second: {
+                    RollingSwap(showsFirst: !isRestoring) {
+                        Button {
+                            let speed = motionSpeed
+                            Task {
+                                withAnimation(.snappy.speed(speed)) {
+                                    isRestoring = true
+                                }
+                                await store.restore()
+                                withAnimation(.snappy.speed(speed)) {
+                                    showingRestore = false
+                                } completion: {
+                                    // Not before it has rolled off, or the spinner is the button again on its way.
+                                    isRestoring = false
+                                }
+                            }
+                        } label: {
+                            Text("Restore Purchases").underline()
                         }
-                    } label: {
-                        if theme.isFullDeck {
-                            Text("\(price) - Full Deck")
-                        } else {
-                            Text("\(price) - Card Back")
-                        }
+                        .buttonStyle(.plain)
+                    } second: {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(.white)
+                            .frame(height: 0) //drawn past it: a spinner is taller than the text, and would make the line so
                     }
-                    .buttonStyle(.plain)
-                } else {
-                    Text(verbatim: "—") // products still loading or fetch failed
                 }
             }
-        }
-        .onChange(of: activeThemeIndex) { _, _ in
-            showingRestore = false
-        }
-        .onChange(of: showingThemes) { _, newValue in
-            if !newValue { showingRestore = false }
         }
     }
     
