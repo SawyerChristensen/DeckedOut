@@ -26,36 +26,44 @@
       "vi",
       "zh-Hans",
       "zh-Hant",
-      "ar"
+      "ar",
+      "he",
+      "th",
+      "id",
+      "ms"
     ]
   },
   "version_localizations": {
     "whats_new": {
       "_max_chars": 4000,
       "_tone": "Brief, friendly release notes. Use line breaks (\\n) between bullet points.",
-      "en": "A new “Prism” card back and a new “Tarot” full deck!",
-      "en-GB": "A new ‘Prism’ card back and a new ‘Tarot’ full deck!",
-      "da": "En ny kortbagside, »Prisme«, og en ny hel kortstok, »Tarot«!",
-      "de": "Eine neue Kartenrückseite „Prisma“ und ein neues komplettes Deck „Tarot“!",
-      "es": "¡Un nuevo reverso de carta «Prisma» y una nueva baraja completa «Tarot»!",
-      "fi": "Uusi korttien selkäpuoli ”Prisma” ja uusi täysi pakka ”Tarot”!",
-      "fr": "Un nouveau dos de carte « Prisme » et un nouveau jeu complet « Tarot » !",
-      "hi": "एक नया “प्रिज़्म” कार्ड बैक और एक नया “टैरो” पूरा डेक!",
-      "it": "Un nuovo retro carta «Prisma» e un nuovo mazzo completo «Tarocchi»!",
-      "ja": "新しいカード裏面「プリズム」と、新しいフルデッキ「タロット」が登場！",
-      "ko": "새로운 카드 뒷면 “프리즘”과 새로운 풀 덱 “타로”가 추가되었어요!",
-      "nb": "En ny kortbakside, «Prisme», og en ny full kortstokk, «Tarot»!",
-      "nl": "Een nieuwe kaartachterkant “Prisma” en een nieuw volledig kaartspel “Tarot”!",
-      "pl": "Nowy rewers karty „Pryzmat” i nowa pełna talia „Tarot”!",
-      "pt-BR": "Um novo verso de carta “Prisma” e um novo baralho completo “Tarô”!",
-      "pt-PT": "Um novo verso de carta «Prisma» e um novo baralho completo «Tarot»!",
-      "ru": "Новая рубашка карт «Призма» и новая полная колода «Таро»!",
-      "sv": "En ny kortbaksida, ”Prisma”, och en ny hel kortlek, ”Tarot”!",
-      "tr": "Yeni bir “Prizma” kart arkası ve yeni bir “Tarot” tam destesi!",
-      "vi": "Mặt sau lá bài “Lăng Kính” mới và bộ bài đầy đủ “Tarot” mới!",
-      "zh-Hans": "全新牌背“棱镜”和全新整副牌“塔罗”！",
-      "zh-Hant": "全新牌背「稜鏡」與全新整副牌「塔羅」！",
-      "ar": "ظهر جديد للأوراق «المنشور» ومجموعة كاملة جديدة «التاروت»!"
+      "en": "• Tarot now has full artwork on every card\n• Preview full decks before you pick one\n• Your wins now sync across your devices\n• Added support for Hebrew, Thai, Indonesian, and Malay\n• Better layout on iPhone Duo and smaller iPhones",
+      "en-GB": "• Tarot now has full artwork on every card\n• Preview full decks before you pick one\n• Your wins now sync across your devices\n• Added support for Hebrew, Thai, Indonesian and Malay\n• Better layout on iPhone Duo and smaller iPhones",
+      "da": "• Tarot har nu illustrationer på alle kort\n• Se kortene i en hel kortstok, før du vælger den\n• Dine sejre synkroniseres nu mellem dine enheder\n• Tilføjet understøttelse af hebraisk, thai, indonesisk og malajisk\n• Bedre layout på iPhone Duo og mindre iPhones",
+      "de": "• Tarot hat jetzt auf jeder Karte eine eigene Illustration\n• Sieh dir komplette Decks in der Vorschau an, bevor du eines auswählst\n• Deine Siege werden jetzt zwischen deinen Geräten synchronisiert\n• Unterstützung für Hebräisch, Thailändisch, Indonesisch und Malaiisch hinzugefügt\n• Besseres Layout auf dem iPhone Duo und kleineren iPhones",
+      "es": "• La baraja Tarot ahora tiene ilustraciones en todas sus cartas\n• Mira las barajas completas antes de elegir una\n• Tus victorias ahora se sincronizan entre tus dispositivos\n• Añadida compatibilidad con hebreo, tailandés, indonesio y malayo\n• Mejor diseño en el iPhone Duo y en los iPhone más pequeños",
+      "fi": "• Tarot-pakan jokaisessa kortissa on nyt oma kuvituksensa\n• Esikatsele täysiä pakkoja ennen valintaa\n• Voittosi synkronoituvat nyt laitteidesi välillä\n• Lisätty heprean, thain, indonesian ja malaijin kielen tuki\n• Parempi asettelu iPhone Duossa ja pienemmissä iPhoneissa",
+      "fr": "• Chaque carte du jeu Tarot a désormais sa propre illustration\n• Affichez un aperçu des jeux complets avant d'en choisir un\n• Vos victoires se synchronisent désormais entre vos appareils\n• Ajout de la prise en charge de l'hébreu, du thaï, de l'indonésien et du malais\n• Meilleure mise en page sur l'iPhone Duo et les iPhone plus petits",
+      "hi": "• अब टैरो के हर कार्ड पर पूरी कलाकृति है\n• चुनने से पहले पूरे डेक का प्रीव्यू देखें\n• आपकी जीत अब आपके सभी डिवाइस पर सिंक होती हैं\n• हिब्रू, थाई, इंडोनेशियाई और मलय भाषाओं का समर्थन जोड़ा गया\n• iPhone Duo और छोटे iPhone पर बेहतर लेआउट",
+      "it": "• Ogni carta del mazzo Tarocchi ha ora la sua illustrazione\n• Guarda l'anteprima dei mazzi completi prima di sceglierne uno\n• Le tue vittorie ora si sincronizzano tra i tuoi dispositivi\n• Aggiunto il supporto per ebraico, thailandese, indonesiano e malese\n• Layout migliorato su iPhone Duo e sugli iPhone più piccoli",
+      "ja": "• 「タロット」の全カードにイラストが付きました！\n• フルデッキを選ぶ前にプレビューできるようになりました\n• 勝利数がデバイス間で同期されるようになりました\n• ヘブライ語、タイ語、インドネシア語、マレー語に対応しました\n• iPhone Duoや小さめのiPhoneでのレイアウトを改善しました",
+      "ko": "• 이제 타로의 모든 카드에 그림이 들어가 있어요!\n• 풀 덱을 고르기 전에 미리 볼 수 있어요\n• 승리 기록이 이제 기기 간에 동기화돼요\n• 히브리어, 태국어, 인도네시아어, 말레이어를 지원해요\n• iPhone Duo와 작은 iPhone에서 레이아웃이 개선되었어요",
+      "nb": "• Tarot har nå illustrasjoner på alle kortene\n• Se kortene i en full kortstokk før du velger den\n• Seirene dine synkroniseres nå mellom enhetene dine\n• Støtte for hebraisk, thai, indonesisk og malayisk er lagt til\n• Bedre layout på iPhone Duo og mindre iPhone-modeller",
+      "nl": "• Tarot heeft nu op elke kaart een eigen illustratie\n• Bekijk volledige kaartspellen voordat je er een kiest\n• Je overwinningen worden nu gesynchroniseerd tussen je apparaten\n• Ondersteuning voor Hebreeuws, Thai, Indonesisch en Maleis toegevoegd\n• Betere weergave op iPhone Duo en kleinere iPhones",
+      "pl": "• Każda karta w talii Tarot ma teraz własną ilustrację\n• Zobacz podgląd pełnej talii, zanim ją wybierzesz\n• Twoje wygrane synchronizują się teraz między urządzeniami\n• Dodano obsługę języków hebrajskiego, tajskiego, indonezyjskiego i malajskiego\n• Lepszy układ na iPhonie Duo i mniejszych iPhone'ach",
+      "pt-BR": "• Todas as cartas do baralho Tarô agora têm ilustrações\n• Veja os baralhos completos antes de escolher um\n• Suas vitórias agora são sincronizadas entre seus dispositivos\n• Adicionado suporte a hebraico, tailandês, indonésio e malaio\n• Layout melhorado no iPhone Duo e em iPhones menores",
+      "pt-PT": "• Todas as cartas do baralho Tarot têm agora ilustrações\n• Vê os baralhos completos antes de escolheres um\n• As tuas vitórias são agora sincronizadas entre os teus dispositivos\n• Adicionado suporte para hebraico, tailandês, indonésio e malaio\n• Melhor apresentação no iPhone Duo e em iPhones mais pequenos",
+      "ru": "• У каждой карты колоды «Таро» теперь своя иллюстрация\n• Полные колоды можно посмотреть перед выбором\n• Победы теперь синхронизируются между вашими устройствами\n• Добавлена поддержка иврита, тайского, индонезийского и малайского языков\n• Улучшен интерфейс на iPhone Duo и небольших iPhone",
+      "sv": "• Tarot har nu illustrationer på alla kort\n• Förhandsvisa hela kortlekar innan du väljer en\n• Dina vinster synkroniseras nu mellan dina enheter\n• Stöd för hebreiska, thailändska, indonesiska och malajiska har lagts till\n• Bättre layout på iPhone Duo och mindre iPhone-modeller",
+      "tr": "• Tarot destesindeki her kartın artık kendi çizimi var\n• Tam desteleri seçmeden önce önizleyin\n• Galibiyetleriniz artık cihazlarınız arasında eşzamanlanıyor\n• İbranice, Tayca, Endonezce ve Malayca desteği eklendi\n• iPhone Duo ve daha küçük iPhone'larda daha iyi yerleşim",
+      "vi": "• Mọi lá bài trong bộ Tarot giờ đều có hình minh họa riêng\n• Xem trước bộ bài đầy đủ trước khi chọn\n• Số ván thắng giờ được đồng bộ giữa các thiết bị của bạn\n• Đã thêm hỗ trợ tiếng Do Thái, tiếng Thái, tiếng Indonesia và tiếng Mã Lai\n• Bố cục tốt hơn trên iPhone Duo và các iPhone nhỏ hơn",
+      "zh-Hans": "• “塔罗”的每张牌现在都有专属插画！\n• 选择整副牌前可先预览\n• 胜场数现可在你的设备间同步\n• 新增希伯来语、泰语、印尼语和马来语支持\n• 优化了在 iPhone Duo 和小屏 iPhone 上的布局",
+      "zh-Hant": "• 「塔羅」的每張牌現在都有專屬插畫！\n• 選擇整副牌前可先預覽\n• 勝場數現可在你的裝置間同步\n• 新增希伯來語、泰語、印尼語和馬來語支援\n• 改進了在 iPhone Duo 和小螢幕 iPhone 上的版面",
+      "ar": "• أصبحت لكل ورقة في مجموعة «التاروت» رسمة خاصة بها\n• عاين المجموعات الكاملة قبل اختيار إحداها\n• تتم الآن مزامنة انتصاراتك بين أجهزتك\n• تمت إضافة دعم اللغات العبرية والتايلاندية والإندونيسية والملايو\n• تخطيط أفضل على iPhone Duo وأجهزة iPhone الأصغر",
+      "he": "• לכל קלף בחפיסת הטארוט יש עכשיו איור משלו\n• אפשר לראות תצוגה מקדימה של חפיסות מלאות לפני שבוחרים\n• הניצחונות שלכם מסתנכרנים עכשיו בין המכשירים\n• נוספה תמיכה בעברית, בתאית, באינדונזית ובמלאית\n• פריסה טובה יותר ב-iPhone Duo ובמכשירי iPhone קטנים יותר",
+      "th": "• ไพ่ทาโรต์ทุกใบมีภาพวาดของตัวเองแล้ว\n• ดูตัวอย่างไพ่ทั้งสำรับได้ก่อนเลือก\n• จำนวนชัยชนะซิงค์ระหว่างอุปกรณ์ของคุณแล้ว\n• รองรับภาษาฮีบรู ไทย อินโดนีเซีย และมาเลย์\n• เลย์เอาต์ดีขึ้นบน iPhone Duo และ iPhone รุ่นเล็ก",
+      "id": "• Setiap kartu Tarot kini punya ilustrasi sendiri\n• Lihat pratinjau dek lengkap sebelum memilih\n• Kemenanganmu kini disinkronkan di semua perangkatmu\n• Kini mendukung bahasa Ibrani, Thai, Indonesia, dan Melayu\n• Tata letak lebih baik di iPhone Duo dan iPhone yang lebih kecil",
+      "ms": "• Setiap kad Tarot kini mempunyai ilustrasi sendiri\n• Pratonton dek penuh sebelum memilih\n• Kemenangan anda kini disegerakkan antara peranti anda\n• Sokongan untuk bahasa Ibrani, Thai, Indonesia dan Melayu telah ditambah\n• Susun atur lebih baik pada iPhone Duo dan iPhone yang lebih kecil"
     },
     "_common_notices": {
       "_comment": "Cached translations for recurring release notes so routine updates skip the Claude translation step. When the whole changelog is one of these phrases, set whats_new to that block (every locale in _meta.locales is already filled here). Keep the locale set in sync with whats_new.",
@@ -82,7 +90,11 @@
         "vi": "Sửa lỗi",
         "zh-Hans": "错误修复",
         "zh-Hant": "錯誤修復",
-        "ar": "إصلاح الأخطاء"
+        "ar": "إصلاح الأخطاء",
+        "he": "תיקוני באגים",
+        "th": "แก้ไขข้อบกพร่อง",
+        "id": "Perbaikan bug",
+        "ms": "Pembetulan pepijat"
       }
     },
     "_inherit_notes": "promotional_text defaults to inheriting from the most recent prior App Store version per locale — leave it null to inherit. name, subtitle, whats_new, description and keywords are all kept explicit per locale here; edit the value you want to change and re-run.",
@@ -111,7 +123,11 @@
       "vi": "Thách đấu bạn bè với các trò chơi bài kinh điển mà không phải bận tâm về việc tạo tài khoản hay chuyển đổi ứng dụng. Dù bạn đang chờ tin nhắn phản hồi hay chỉ muốn giết thời gian trong lúc trò chuyện, một ván bài luôn sẵn sàng chỉ với một cú chạm! Tiếp tục ở lại cửa sổ trò chơi để có một trải nghiệm liền mạch, hoặc quay lại chơi tiếp khi bạn rảnh rỗi!\n\nCác trò chơi bao gồm:\nGin Rummy: Trò chơi Gin nguyên bản, kinh điển. Hãy tạo các bộ dây (runs) và bộ đồng cấp (sets).\nTám Quậy: Trở thành người đánh hết bài đầu tiên để giành chiến thắng. Các quân 8 là những lá bài vạn năng!\nBài Golf: Cố gắng giữ điểm số của bạn ở mức thấp nhất trong trò chơi mang tính chiến thuật được yêu thích này.\n\nChỗ ngồi của bạn tại bàn chơi đã sẵn sàng! Hãy bắt đầu ván bài đầu tiên của bạn ngay hôm nay!",
       "zh-Hans": "无需注册账号或切换应用，即可邀请好友畅玩经典纸牌游戏。无论是在等待回复，还是想在聊天时打发时间，只需轻点一下，游戏即刻开启！留在游戏界面中享受无缝体验，或者等有空时再回来继续！\n\n包含游戏：\n金拉米：经典的直金拉米。组成顺子和四张同点牌的牌组。\n疯狂8：率先出完手牌获胜。8点牌可作万能牌！\n高尔夫纸牌：在这款备受喜爱的策略游戏中，努力保持低分。\n\n您的座位已就绪！今天就来发第一手牌吧！",
       "zh-Hant": "無需繁瑣的帳號註冊或切換應用程式，即可與朋友挑戰經典紙牌遊戲。無論是等待回覆，還是想在聊天時打發時間，一場遊戲只需輕點一下！留在遊戲視窗中享受無縫體驗，或等到有空時再回來繼續！\n\n內含遊戲：\n金拉米：經典的直線金拉米。組成順子與組牌。\n瘋狂8：率先出完手牌即勝。8點牌可當萬能牌！\n高爾夫紙牌：在這款策略性十足的熱門遊戲中，盡量保持低分。\n\n您的座位已備妥！今天就來發第一手牌吧！",
-      "ar": "تحدَّ أصدقاءك في ألعاب الورق الكلاسيكية دون عناء إنشاء حسابات أو التنقل بين التطبيقات. سواء كنت تنتظر ردًّا أو تريد فقط قتل الوقت بين الرسائل، فاللعبة دائمًا على بُعد نقرة واحدة! أرسل لعبة في أي محادثة نصية أو محادثة جماعية. ابقَ في نافذة اللعبة لتجربة متواصلة، أو عُد إليها لاحقًا عندما يتسع وقتك!\n\nالألعاب المتضمَّنة:\nجين رامي: لعبة الجين الكلاسيكية. كوِّن تشكيلات من التتابعات والمجموعات.\nالثمانيات المجنونة: تخلَّص من أوراقك أولًا لتفوز. الثمانيات جوكر!\nالغولف: حاول إبقاء نتيجتك منخفضة في هذه اللعبة الاستراتيجية المحبوبة.\n\nمقعدك على الطاولة جاهز! وزِّع أول يد لك اليوم!"
+      "ar": "تحدَّ أصدقاءك في ألعاب الورق الكلاسيكية دون عناء إنشاء حسابات أو التنقل بين التطبيقات. سواء كنت تنتظر ردًّا أو تريد فقط قتل الوقت بين الرسائل، فاللعبة دائمًا على بُعد نقرة واحدة! أرسل لعبة في أي محادثة نصية أو محادثة جماعية. ابقَ في نافذة اللعبة لتجربة متواصلة، أو عُد إليها لاحقًا عندما يتسع وقتك!\n\nالألعاب المتضمَّنة:\nجين رامي: لعبة الجين الكلاسيكية. كوِّن تشكيلات من التتابعات والمجموعات.\nالثمانيات المجنونة: تخلَّص من أوراقك أولًا لتفوز. الثمانيات جوكر!\nالغولف: حاول إبقاء نتيجتك منخفضة في هذه اللعبة الاستراتيجية المحبوبة.\n\nمقعدك على الطاولة جاهز! وزِّع أول يد لك اليوم!",
+      "he": "אתגרו את החברים במשחקי קלפים קלאסיים, בלי לפתוח חשבון ובלי לעבור בין אפליקציות. גם כשמחכים לתשובה וגם כשסתם רוצים להעביר את הזמן בין הודעות, משחק תמיד נמצא במרחק הקשה אחת! שלחו משחק לכל שיחה או צ'אט קבוצתי. הישארו בחלון המשחק לחוויה רציפה, או חזרו אליו מאוחר יותר, כשיהיה לכם זמן!\n\nהמשחקים הכלולים:\nג'ין רמי: ג'ין קלאסי. יוצרים צירופים של סדרות וסטים.\n8 משוגע: מי שנפטר ראשון מכל הקלפים מנצח. 8 הוא ג'וקר!\nגולף: נסו לשמור על ניקוד נמוך במשחק האסטרטגיה האהוב הזה.\n\nהמקום שלכם ליד השולחן מוכן! חלקו את היד הראשונה עוד היום!",
+      "th": "ท้าเพื่อนเล่นเกมไพ่คลาสสิกได้เลย ไม่ต้องสมัครบัญชีหรือสลับแอปให้ยุ่งยาก ไม่ว่าจะรอข้อความตอบกลับหรือแค่อยากฆ่าเวลาระหว่างแชท ก็เริ่มเกมได้ในแตะเดียว! ส่งเกมเข้าแชทไหนหรือแชทกลุ่มไหนก็ได้ จะอยู่ในหน้าต่างเกมเพื่อเล่นต่อเนื่อง หรือค่อยกลับมาเล่นต่อเมื่อมีเวลาก็ได้!\n\nเกมที่มีให้เล่น:\nจินรัมมี่: เกมจินแบบคลาสสิก จัดไพ่ในมือให้เป็นเรียงและตอง\nเครซี่เอท: ใครทิ้งไพ่หมดมือก่อนชนะ ไพ่ 8 เป็นไพ่ไวลด์!\nกอล์ฟ: พยายามทำคะแนนให้ต่ำเข้าไว้ในเกมวางแผนสุดโปรดเกมนี้\n\nที่นั่งของคุณพร้อมแล้ว! มาแจกไพ่มือแรกกันวันนี้เลย!",
+      "id": "Tantang temanmu main game kartu klasik tanpa repot membuat akun atau berpindah aplikasi. Lagi menunggu balasan atau cuma ingin mengisi waktu di sela-sela pesan, permainan selalu bisa dimulai dengan satu ketukan! Kirim permainan ke percakapan atau grup chat mana pun. Tetap di jendela permainan untuk main tanpa jeda, atau kembali lagi nanti saat kamu punya waktu!\n\nPermainan yang tersedia:\nGin Rummy: Gin klasik. Susun kombinasi urutan dan set.\nCrazy 8s: Habiskan kartumu lebih dulu untuk menang. Kartu 8 itu wild!\nGolf: Usahakan skormu tetap rendah di game strategi favorit ini.\n\nKursimu di meja sudah siap! Bagikan kartu pertamamu hari ini!",
+      "ms": "Cabar rakan anda bermain permainan kad klasik tanpa perlu membuat akaun atau bertukar aplikasi. Sama ada anda sedang menunggu balasan atau sekadar mahu mengisi masa antara mesej, permainan sentiasa boleh dimulakan dengan satu ketikan! Hantar permainan ke mana-mana perbualan atau sembang kumpulan. Kekal dalam tetingkap permainan untuk bermain tanpa henti, atau kembali kemudian apabila anda ada masa!\n\nPermainan yang disertakan:\nGin Rummy: Gin klasik. Bina kombinasi turutan dan set.\nCrazy 8s: Habiskan kad anda dahulu untuk menang. Kad 8 ialah kad bebas!\nGolf: Cuba kekalkan skor yang rendah dalam permainan strategi kegemaran ini.\n\nTempat anda di meja sudah sedia! Agihkan kad pertama anda hari ini!"
     },
     "keywords": {
       "_max_chars": 100,
@@ -138,7 +154,11 @@
       "vi": "phỏm,cặp,đôi,từ,xa,lượt,hai,người,bạn,bè,cổ,điển,miễn,phí,nhiều,chơi",
       "zh-Hans": "拉米,疯狂八,棋牌,卡牌,经典,多人,联网,对战,好友,策略,情侣,异地,异地恋,回合制,轮流,双人,两人,快速,单挑,免费,休闲,益智,约会,桌游",
       "zh-Hant": "拉米,瘋狂八,棋牌,卡牌,經典,多人,連網,對戰,好友,策略,情侶,遠距離,遠距離戀愛,輪流,回合制,雙人,兩人,快速,單挑,免費,休閒,益智,約會,桌遊",
-      "ar": "ورق,كوتشينة,شدة,كروت,بطاقات,جولف,لاعبين,اثنين,أصدقاء,تحدي,أزواج,مسافة,عائلة,دور,مجاني,محادثة,تسلية"
+      "ar": "ورق,كوتشينة,شدة,كروت,بطاقات,جولف,لاعبين,اثنين,أصدقاء,تحدي,أزواج,مسافة,عائلة,دور,مجاني,محادثة,تسلية",
+      "he": "קלף,זוגות,זוגי,לשניים,שני,שחקנים,תורות,מרחוק,חברים,משפחה,קבוצה,אונליין,חינם,קלאסי,אסטרטגיה,1v1",
+      "th": "รัมมี่,เพื่อน,คู่รัก,แฟน,ครอบครัว,สองคน,ทางไกล,ผลัดกันเล่น,ออนไลน์,ฟรี,แชท,วางแผน,คลายเครียด,1v1",
+      "id": "remi,rami,pasangan,pacar,ldr,jarak,jauh,giliran,dua,pemain,teman,keluarga,online,gratis,1v1,duel",
+      "ms": "terup,daun,remi,pasangan,jarak,jauh,giliran,dua,pemain,rakan,kawan,keluarga,percuma,1v1,strategi"
     },
     "promotional_text": {
       "_max_chars": 170,
@@ -165,7 +185,11 @@
       "vi": null,
       "zh-Hans": null,
       "zh-Hant": null,
-      "ar": null
+      "ar": null,
+      "he": null,
+      "th": null,
+      "id": null,
+      "ms": null
     }
   },
   "app_info": {
@@ -195,7 +219,11 @@
       "vi": "Game Bài cho iMessage",
       "zh-Hans": "iMessage 纸牌游戏合集",
       "zh-Hant": "iMessage 紙牌遊戲合集",
-      "ar": "ألعاب الورق في iMessage"
+      "ar": "ألعاب الورق في iMessage",
+      "he": "משחקי קלפים ל-iMessage",
+      "th": "เกมไพ่สำหรับ iMessage",
+      "id": "Game Kartu untuk iMessage",
+      "ms": "Permainan Kad iMessage"
     },
     "subtitle": {
       "_max_chars": 30,
@@ -222,7 +250,11 @@
       "vi": "Gin Rummy, Tám Quậy và Golf!",
       "zh-Hans": "金拉米、疯狂8、高尔夫纸牌",
       "zh-Hant": "金拉米、瘋狂8、高爾夫紙牌",
-      "ar": "جين رامي والثمانيات والغولف!"
+      "ar": "جين رامي والثمانيات والغولف!",
+      "he": "ג'ין רמי, 8 משוגע וגולף!",
+      "th": "จินรัมมี่ เครซี่เอท และกอล์ฟ!",
+      "id": "Gin Rummy, Crazy 8s, dan Golf!",
+      "ms": "Gin Rummy, Crazy 8s dan Golf!"
     }
   },
   "achievements": {

@@ -80,14 +80,15 @@ struct GolfGameView: View {
             GeometryReader { geo in
                 Color.clear
                     .onAppear {
-                        let frame = geo.frame(in: .global)
+                        let frame = geo.frame(in: .named(CribbageSpace.name))
                         overlayCenter = CGPoint(x: frame.midX, y: frame.midY)
                     }
-                    .onChange(of: geo.frame(in: .global)) { _, newFrame in
+                    .onChange(of: geo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                         overlayCenter = CGPoint(x: newFrame.midX, y: newFrame.midY)
                     }
             }
         )
+        .coordinateSpace(.named(CribbageSpace.name)) //what the flights are measured in: the table's own points, whatever size it's drawn at
         .overlay {
             if game.phase == .idlePhase {
                 WaitingOverlayView(
@@ -102,11 +103,10 @@ struct GolfGameView: View {
                     .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
             }
         }
-        .accessibilityHidden(showRules)
+        .accessibilityHidden(while: showRules)
         .overlay {
             if showRules {
                 RulesView(gameType: .golf, isExpanded: true, onDismiss: { showRules = false })
-                    .frame(maxWidth: UIScreen.main.bounds.width)
                     .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
             }
         }
@@ -172,9 +172,9 @@ struct GolfGameView: View {
                         GeometryReader { geo in
                             Color.clear
                                 .onAppear {
-                                    deckFrame = calculateProperDeckZone(from: geo.frame(in: .global))
+                                    deckFrame = calculateProperDeckZone(from: geo.frame(in: .named(CribbageSpace.name)))
                                 }
-                                .onChange(of: geo.frame(in: .global)) { _, newFrame in
+                                .onChange(of: geo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                                     deckFrame = calculateProperDeckZone(from: newFrame)
                                 }
                         }
@@ -184,7 +184,7 @@ struct GolfGameView: View {
         }
         .onTapGesture { handleDeckTap() }
         .gesture(
-            DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            DragGesture(minimumDistance: 10, coordinateSpace: .named(CribbageSpace.name))
                 .onChanged { value in
                     handleSourceDrag(source: .deck, location: value.location)
                 }
@@ -232,8 +232,8 @@ struct GolfGameView: View {
                 .background(
                     GeometryReader { geo in
                         Color.clear
-                            .onAppear { discardFrame = geo.frame(in: .global) }
-                            .onChange(of: geo.frame(in: .global)) { _, newFrame in
+                            .onAppear { discardFrame = geo.frame(in: .named(CribbageSpace.name)) }
+                            .onChange(of: geo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                                 discardFrame = newFrame
                             }
                     }
@@ -251,7 +251,7 @@ struct GolfGameView: View {
             }
         }
         .gesture(
-            DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            DragGesture(minimumDistance: 10, coordinateSpace: .named(CribbageSpace.name))
                 .onChanged { value in
                     handleSourceDrag(source: .discard, location: value.location)
                 }

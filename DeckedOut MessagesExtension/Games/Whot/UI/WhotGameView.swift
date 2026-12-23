@@ -78,11 +78,10 @@ struct WhotGameView: View {
         }
         .background(FeltBackgroundView())
         .overlay { statusOverlay }
-        .accessibilityHidden(showRules)
+        .accessibilityHidden(while: showRules)
         .overlay {
             if showRules {
                 RulesView(gameType: .whot, isExpanded: true, onDismiss: { showRules = false })
-                    .frame(maxWidth: UIScreen.main.bounds.width)
                     .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
             }
         }

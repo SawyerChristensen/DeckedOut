@@ -15,8 +15,17 @@ struct RollingSwap<First: View, Second: View>: View {
     let showsFirst: Bool
     @ViewBuilder var first: First
     @ViewBuilder var second: Second
+    @Environment(\.showsOnlyCurrentSwap) private var showsOnlyCurrent
 
     var body: some View {
+        if showsOnlyCurrent {
+            if showsFirst { first } else { second }
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         // Both are in the row the whole time, the one off the line only undrawn, rather than one leaving
         // as the other arrives with a transition: a view on its way in or out is drawn where it stands in
         // whatever layer holds it, and the menu holds this line in layers that start at its left end —
@@ -31,6 +40,13 @@ struct RollingSwap<First: View, Second: View>: View {
                 .modifier(RollingSwapTurn(isShown: !showsFirst))
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Only the view that has the line, with nothing waiting off it: for an `accessibilityRepresentation`.
+    /// `accessibilityHidden` isn't enough there: a swap inside another's shown side is brought back whole
+    /// (see `accessibilityHidden(while:)`), and VoiceOver read what was off the line too.
+    @Entry var showsOnlyCurrentSwap = false
 }
 
 /// A view's turn on the line, or off it. One coming on rises from below and one going off carries on up,

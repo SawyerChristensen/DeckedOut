@@ -66,7 +66,7 @@ struct GolfPlayerHandView: View {
                             let isCancelled = displayedCancelled.contains(index)
 
                             GeometryReader { geo in
-                                let geoFrame = geo.frame(in: .global)
+                                let geoFrame = geo.frame(in: .named(CribbageSpace.name))
 
                                 CardView(frontImage: card.imageName,
                                          rotation: isAnimating ? flipRotation : (isDeparting || isFaceUp ? 0 : -180))
@@ -90,7 +90,7 @@ struct GolfPlayerHandView: View {
                                         onCardTapped?(index)
                                     }
                                     .gesture(
-                                        DragGesture(coordinateSpace: .global)
+                                        DragGesture(coordinateSpace: .named(CribbageSpace.name))
                                             .onChanged { value in
                                                 if draggedCard == nil {
                                                     draggedCard = card
@@ -107,8 +107,8 @@ struct GolfPlayerHandView: View {
                                     .background(
                                         GeometryReader { slotGeo in
                                             Color.clear
-                                                .onAppear { onSlotFrameChanged?(index, slotGeo.frame(in: .global)) }
-                                                .onChange(of: slotGeo.frame(in: .global)) { _, newFrame in
+                                                .onAppear { onSlotFrameChanged?(index, slotGeo.frame(in: .named(CribbageSpace.name))) }
+                                                .onChange(of: slotGeo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                                                     onSlotFrameChanged?(index, newFrame)
                                                 }
                                         }

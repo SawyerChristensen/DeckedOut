@@ -91,8 +91,8 @@ struct GolfOpponentHandView: View {
                             .background(
                                 GeometryReader { geo in
                                     Color.clear
-                                        .onAppear { slotFrames[index] = geo.frame(in: .global) }
-                                        .onChange(of: geo.frame(in: .global)) { _, newFrame in
+                                        .onAppear { slotFrames[index] = geo.frame(in: .named(CribbageSpace.name)) }
+                                        .onChange(of: geo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                                             slotFrames[index] = newFrame
                                         }
                                 }

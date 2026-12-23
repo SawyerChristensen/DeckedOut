@@ -34,13 +34,14 @@ struct GinGameView: View {
             VStack {
                 opponentsHand
                 Spacer()
-                    .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .pad ? game.extensionWidth : UIScreen.main.bounds.width)
+                    .frame(maxWidth: game.extensionWidth)
                 deckAndDiscard
                 utilityButtonSection
                 playersHand
 
             }
         }
+        .coordinateSpace(.named(CribbageSpace.name)) //what the flights are measured in: the table's own points, whatever size it's drawn at
         .background(FeltBackgroundView())
         .overlay {
             if game.phase == .idlePhase {
@@ -56,7 +57,7 @@ struct GinGameView: View {
                     .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
             }
         }
-        .accessibilityHidden(showRules)
+        .accessibilityHidden(while: showRules)
         .overlay {
             if showRules {
                 RulesView(
@@ -65,7 +66,6 @@ struct GinGameView: View {
                     isExpanded: true,
                     onDismiss: { showRules = false }
                 )
-                    .frame(maxWidth: UIScreen.main.bounds.width)
                     .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
             }
         }
@@ -130,9 +130,9 @@ struct GinGameView: View {
                         GeometryReader { geo in
                             Color.clear
                                 .onAppear {
-                                    deckFrame = calculateProperDeckZone(from: geo.frame(in: .global))
+                                    deckFrame = calculateProperDeckZone(from: geo.frame(in: .named(CribbageSpace.name)))
                                 }
-                                .onChange(of: geo.frame(in: .global)) { _, newFrame in
+                                .onChange(of: geo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                                     deckFrame = calculateProperDeckZone(from: newFrame)
                                 }
                         }
@@ -161,8 +161,8 @@ struct GinGameView: View {
                 .background(
                     GeometryReader { geo in
                         Color.clear
-                            .onAppear { discardFrame = geo.frame(in: .global) }
-                            .onChange(of: geo.frame(in: .global)) { _, newFrame in
+                            .onAppear { discardFrame = geo.frame(in: .named(CribbageSpace.name)) }
+                            .onChange(of: geo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                                 discardFrame = newFrame
                             }
                     }
@@ -195,7 +195,7 @@ struct GinGameView: View {
     
     private var utilityButtonSection: some View {
         Spacer()
-            .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .pad ? game.extensionWidth : UIScreen.main.bounds.width)
+            .frame(maxWidth: game.extensionWidth)
             .overlay(
                 HStack(spacing: showButtonShapes ? buttonSize/3 : buttonSize/2) {
                     rulesButton

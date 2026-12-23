@@ -157,7 +157,8 @@ nonisolated final class AudioEngine: @unchecked Sendable {
     private func ensureRunning() -> Bool {
         if engine.isRunning && nodesAreLive { return true }
         // Down without our having paused it: the system stopped it, and the notification saying
-        // so hasn't reached `queue` yet.
+        // so hasn't reached `queue` yet — or never will: since iOS 16, a session deactivated while
+        // the app was suspended stops the engine without an interruption.
         if !engine.isRunning && !isIdlePaused { nodesAreLive = false }
         do {
             if !nodesAreLive {
@@ -175,6 +176,14 @@ nonisolated final class AudioEngine: @unchecked Sendable {
         }
         isIdlePaused = false
         if !nodesAreLive {
+            // Started isn't heard: in a Messages extension launched in the background the hardware
+            // never pulls the engine, and starting a voice there crashes (see `isBeingPulled`).
+            // Stop, and start over with the next sound.
+            guard engine.isBeingPulled() else {
+                print("AudioEngine: \(NotPulled().localizedDescription); trying again with the next sound")
+                engine.stop()
+                return false
+            }
             nodesAreLive = true
             reviveNodes()
         }
@@ -182,12 +191,13 @@ nonisolated final class AudioEngine: @unchecked Sendable {
         return true
     }
 
-    /// Restarts every node on a freshly started engine, and the song where it left off.
+    /// Restarts every node on a freshly started engine, and the song where it left off. Only once
+    /// `ensureRunning` has seen the hardware pull the engine.
     private func reviveNodes() {
         do {
             for i in voices.indices {
                 voices[i].node.stop()
-                try voices[i].node.startPlaying()
+                try start(voices[i].node, pulled: true)
                 voices[i].busyUntil = 0
             }
         } catch {
@@ -195,10 +205,27 @@ nonisolated final class AudioEngine: @unchecked Sendable {
         }
         musicMixer.outputVolume = isMusicSilenced ? 0 : musicVolume
         if let song {
-            startSong(song.sound, from: song.startFrame)
+            startSong(song.sound, from: song.startFrame, pulled: true)
         } else if !playlist.isEmpty && !isMusicSilenced {
-            startSong(nextSong(), from: 0)
+            startSong(nextSong(), from: 0, pulled: true)
         }
+    }
+
+    /// Starts `node`, first making sure the hardware is pulling the engine — unless that was just
+    /// seen (`pulled`) — since a player started on an engine it isn't raises (`isBeingPulled`). If
+    /// the node can't start, every node is left for the next sound to revive (`ensureRunning`).
+    private func start(_ node: AVAudioPlayerNode, pulled: Bool = false) throws {
+        do {
+            guard pulled || engine.isBeingPulled() else { throw NotPulled() }
+            try node.startPlaying()
+        } catch {
+            nodesAreLive = false
+            throw error
+        }
+    }
+
+    private struct NotPulled: LocalizedError {
+        var errorDescription: String? { "The audio hardware isn't pulling the engine" }
     }
 
     // MARK: - Effects
@@ -292,7 +319,7 @@ nonisolated final class AudioEngine: @unchecked Sendable {
         }
         if var song, song.playingSince == nil {
             do {
-                try song.node.startPlaying()
+                try start(song.node)
                 song.playingSince = Self.now
                 self.song = song
             } catch {
@@ -310,8 +337,8 @@ nonisolated final class AudioEngine: @unchecked Sendable {
     }
 
     /// Streams `sound` from `frame` on a node of its own: a player node plays in the format it was
-    /// connected with, and the songs don't share a sample rate.
-    private func startSong(_ sound: Sound?, from frame: AVAudioFramePosition) {
+    /// connected with, and the songs don't share a sample rate. `pulled`: as for `start(_:pulled:)`.
+    private func startSong(_ sound: Sound?, from frame: AVAudioFramePosition, pulled: Bool = false) {
         tearDownSong()
         guard let sound, let url = sound.url else { return }
         let node = AVAudioPlayerNode()
@@ -319,7 +346,7 @@ nonisolated final class AudioEngine: @unchecked Sendable {
             let file = try AVAudioFile(forReading: url)
             guard file.length > 0 else { return }
             // It ran out while the engine was down — on to the next.
-            if frame >= file.length { return startSong(nextSong(), from: 0) }
+            if frame >= file.length { return startSong(nextSong(), from: 0, pulled: pulled) }
 
             engine.attach(node)
             try engine.link(node, to: musicMixer, format: file.processingFormat)
@@ -330,12 +357,17 @@ nonisolated final class AudioEngine: @unchecked Sendable {
                 self?.queue.async { self?.songDidFinish(token) }
             }
             var song = Song(sound: sound, file: file, node: node, token: token, startFrame: frame)
-            if !isMusicSilenced {
-                try node.startPlaying()
-                song.playingSince = Self.now
-            }
             self.song = song
             lastSong = sound
+            guard !isMusicSilenced else { return }
+            do {
+                try start(node, pulled: pulled)
+                song.playingSince = Self.now
+                self.song = song
+            } catch {
+                // Kept, paused at `frame`: the next sound revives the nodes and picks it up there.
+                print("AudioEngine: Error starting \(sound.name): \(error)")
+            }
         } catch {
             print("AudioEngine: Error playing \(sound.name): \(error)")
             if node.engine === engine { engine.detach(node) }
@@ -483,7 +515,8 @@ nonisolated final class AudioEngine: @unchecked Sendable {
     }
 }
 
-// iOS 27 replaced these with versions that throw on failure instead of raising an Objective-C exception.
+// iOS 27 replaced `connect` and `play` (below) with versions that throw on failure instead of
+// raising an Objective-C exception.
 private extension AVAudioEngine {
     nonisolated func link(_ source: AVAudioNode, to destination: AVAudioNode, format: AVAudioFormat?) throws {
         if #available(iOS 27.0, *) {
@@ -495,11 +528,44 @@ private extension AVAudioEngine {
 }
 
 private extension AVAudioPlayerNode {
+    /// `play()`, throwing in place of the Objective-C exception where iOS 27 can. Only once
+    /// `AVAudioEngine.isBeingPulled` has said yes: before iOS 27 nothing can catch what it raises,
+    /// and on 27 it still blocks 5 s before it throws.
     nonisolated func startPlaying() throws {
         if #available(iOS 27.0, *) {
             try playAudio()
         } else {
             play()
         }
+    }
+}
+
+private extension AVAudioEngine {
+    /// Whether the audio hardware is pulling the engine right now: the main mixer's render time
+    /// moves on within `timeout`. It does every IO cycle (about every 10 ms, never as much as
+    /// 100 ms), on every node in the graph, playing or not.
+    ///
+    /// Check before starting a player node. `play()` waits up to 5 s for the next IO cycle and,
+    /// if none comes, raises "player did not see an IO cycle.", an Objective-C exception that
+    /// crashed PocketPoker's Messages extension, launched in the background, on this same engine.
+    /// `isRunning` doesn't tell: an engine the hardware isn't pulling still reads as running, and
+    /// its `lastRenderTime` stays set, only stale. Blocks the caller for up to `timeout`; a cycle
+    /// or two when the hardware is running. (In step with PocketPoker's `b8fe558`.)
+    nonisolated func isBeingPulled(within timeout: TimeInterval = 0.25) -> Bool {
+        guard isRunning else { return false }
+        let mixer = mainMixerNode
+        let deadline = DispatchTime.now() + timeout
+        var firstSeen: AVAudioFramePosition?
+        repeat {
+            if let time = mixer.lastRenderTime, time.isSampleTimeValid {
+                if let firstSeen {
+                    if time.sampleTime != firstSeen { return true }
+                } else {
+                    firstSeen = time.sampleTime
+                }
+            }
+            usleep(1_000)
+        } while DispatchTime.now() < deadline
+        return false
     }
 }

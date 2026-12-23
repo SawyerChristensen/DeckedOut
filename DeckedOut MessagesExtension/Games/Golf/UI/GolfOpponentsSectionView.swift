@@ -36,7 +36,7 @@ struct GolfOpponentsSectionView: View {
         }
     }
     private var screenWidth: CGFloat {
-        UIDevice.current.userInterfaceIdiom == .pad ? game.extensionWidth : UIScreen.main.bounds.width
+        game.extensionWidth
     }
     // Vertical padding applied above AND below the horizontal row divider.
     // Negative values pull rows closer together. Tweak this to control row spacing for 5–6 opponents.

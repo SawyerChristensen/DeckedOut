@@ -18,6 +18,7 @@ class MessagesViewController: MSMessagesAppViewController {
     // MARK: – View Life-Cycle
     override func viewDidLoad() {
         super.viewDidLoad()
+        PageFelt.lay(on: view) //the page is the felt, and every screen is laid on it clear
         // Before any view goes up, so nothing can start audio under the default category and stop the player's own music.
         AudioEngine.claimAmbientSession()
         setupFeedbackSystems()
@@ -44,7 +45,11 @@ class MessagesViewController: MSMessagesAppViewController {
     
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
-        let currentWidth = hostedWidth //the width the table is laid out at, which on iPad is not the card's — see layoutFittedView()
+        //the screen the extension is on, for how far the menu's submenus slide (`HostScreen`)
+        if let screen = view.window?.windowScene?.screen, HostScreen.shared.size != screen.bounds.size {
+            HostScreen.shared.size = screen.bounds.size
+        }
+        let currentWidth = hostedWidth //the width the table is laid out at, which in a small card isn't the card's — see layoutFittedView()
         if let engine = activeGameEngine, engine.extensionWidth != currentWidth {
             engine.extensionWidth = currentWidth
         }
@@ -52,7 +57,7 @@ class MessagesViewController: MSMessagesAppViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        layoutFittedView() //the card changes size with rotation, the keyboard and compact/expanded
+        layoutFittedView() //the card changes size with rotation, the keyboard, compact/expanded, and a Duo opening or closing
     }
 
     private func setupFeedbackSystems() {
@@ -75,6 +80,7 @@ class MessagesViewController: MSMessagesAppViewController {
         // A theme bought in the sister app on this device lands in the shared App Group silently —
         // there's no notification for it, so re-read on every activation. Must be above the guard.
         StoreManager.shared.refreshSisterEntitlements()
+        if presentationStyle != .transcript { WinTracker.shared.sync() } // wins from the player's other devices
         Task { await StoreManager.shared.loadProductsIfMissing() }
         guard let message = conversation.selectedMessage, // Do we have a message? Can we decode it?
             let gameInfo = extractGameInfo(from: message) else { //No message to decode, the user is opening the main menu
@@ -132,6 +138,9 @@ class MessagesViewController: MSMessagesAppViewController {
 
     override func willTransition(to presentationStyle: MSMessagesAppPresentationStyle) {
         super.willTransition(to: presentationStyle)
+        isTransitioning = true //the fit holds still while Messages animates the space, and is redone once it settles
+        isSettling = false //the change's own settle takes over
+        transitions += 1
         updateAccessibilityModal(for: presentationStyle)
 
         let isGameLoaded = activeGameEngine != nil
@@ -154,6 +163,25 @@ class MessagesViewController: MSMessagesAppViewController {
             }
         } else { // view is compact -> Always Menu
             presentMenuView(for: presentationStyle)
+        }
+    }
+    
+    override func didTransition(to presentationStyle: MSMessagesAppPresentationStyle) {
+        super.didTransition(to: presentationStyle)
+        // Fitted again for the space the new style ends up with — a beat after Messages says it's
+        // done, since the sheet is still settling into its last few points when it does, and a fit
+        // worked out then would shrink a phone's screen for a frame. A second report of the same
+        // change waits on from itself: a Duo's launch can report its drawer done twice, the first
+        // while it's still sliding in short of its height, and a fit worked out from then shrank
+        // the menu for a moment and grew it back.
+        transitions += 1
+        let transition = transitions
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self, transition == transitions else { return }
+            isTransitioning = false
+            needsRefit = true
+            keepsNextSettle = true
+            view.setNeedsLayout()
         }
     }
     
@@ -615,8 +643,6 @@ class MessagesViewController: MSMessagesAppViewController {
         guard let engine = activeGameEngine else { return }
         let gameViewController: UIViewController
         
-        engine.extensionWidth = hostedWidth
-        
         if let ginManager = engine as? GinRummyManager {
             if self.children.first is UIHostingController<GinRootView> { return }
             gameViewController = UIHostingController(rootView: GinRootView(game: ginManager))
@@ -666,6 +692,7 @@ class MessagesViewController: MSMessagesAppViewController {
         }
         
         presentView(gameViewController)
+        engine.extensionWidth = hostedWidth //once the table is up: it's fitted to its own height, not the menu's
         SoundManager.instance.startBackgroundMusic(owner: self)
     }
     
@@ -676,13 +703,16 @@ class MessagesViewController: MSMessagesAppViewController {
         //add the new view controller
         self.addChild(viewController)
         viewController.view.frame = self.view.bounds
+        viewController.view.backgroundColor = .clear //a hosting view is white: the felt is the page under it (`PageFelt`)
         self.view.addSubview(viewController.view)
 
         if fitsHostedViewToDesignSize {
             // Sized and scaled by hand in layoutFittedView() — edge constraints would pin the
-            // view's bounds to the card's, which is exactly the size it must NOT be laid out at.
+            // view's bounds to the card's, which is exactly the size it must NOT be laid out at
+            // when the card is smaller than the design.
             viewController.view.translatesAutoresizingMaskIntoConstraints = true
             viewController.view.autoresizingMask = []
+            needsRefit = true //a table and the menu are fitted to different heights
             layoutFittedView()
         } else {
             viewController.view.translatesAutoresizingMaskIntoConstraints = false
@@ -697,49 +727,187 @@ class MessagesViewController: MSMessagesAppViewController {
         viewController.didMove(toParent: self)
     }
 
-    // MARK: - Fitting the phone layout to iPad's card
+    // MARK: - Fitting the phone layout to a smaller space
     //
     // Every interactive screen — menu, submenus, tables, rules — was designed against an iPhone's
-    // Messages sheet, and on an iPhone that is always what it gets. On an iPad it isn't: Messages
-    // hosts the extension in a floating card whose size has nothing to do with the device (roughly
-    // 393x703 on one 11" iPad, 320x481 on another, and different again in landscape), while still
-    // calling it `.expanded`. Laid out straight into a card smaller than the design, the screens
-    // don't reflow — they overflow: the title runs edge to edge, the hand climbs over the buttons,
-    // and the top and bottom of the submenu are cut off. It reads as the whole app being zoomed in.
+    // Messages sheet, and on most iPhones it's what they get. Anywhere else the space can be
+    // smaller: Messages hosts the extension on an iPad in a floating card whose size has nothing to do
+    // with the device (393x703 on one 11" iPad, 320x481 on another, different again in landscape), an
+    // iPhone Duo's sheets are shorter shut and on its side, and a small iPhone's are shorter too. Laid
+    // out straight into a space smaller than the design, the screens don't reflow — they overflow: the
+    // title runs edge to edge, the hand climbs over the buttons, the top and bottom of a table are cut
+    // off.
     //
-    // So on iPad the hosted view is laid out at the size it was designed for and then scaled, as
-    // one piece, down to the card. Nothing inside has to know: every screen sees a phone-sized
-    // container, in any card, on any iPad, in either orientation. It only ever scales DOWN — a card
-    // at least as large as the design (older iPadOS's near-fullscreen sheet) is left at 1:1.
+    // So a space smaller than the design has the hosted view laid out at the size it was designed for
+    // and then scaled, as one piece, down to fit. Nothing inside has to know: every screen sees at
+    // least the space it was made for. Decided by the space alone, never the device, and it only ever
+    // scales DOWN — a space at least as large as the design is laid out 1:1, as it always was.
 
-    /// The space an expanded screen needs: an iPhone sheet, less its safe areas.
-    private static let expandedDesignSize = CGSize(width: 393, height: 700)
-    /// The space a compact screen needs: the keyboard-height drawer on an iPhone.
-    private static let compactDesignSize = CGSize(width: 393, height: 280)
+    /// The space an expanded table needs: the narrowest iPhone's width, and room for Golf's two grids
+    /// of cards with the deck between them, the tallest table. No taller than that, so every iPhone
+    /// whose sheet already holds it (793 points on an iPhone 15 or 16) keeps its tables at full size.
+    /// (PocketPoker's tables need more: 812.)
+    private static let tableDesignSize = CGSize(width: 375, height: 790)
+    /// The space the expanded menu needs, which is less: held to a table's, it would be drawn smaller
+    /// than it has to be on an iPad or an iPhone Duo.
+    private static let menuDesignSize = CGSize(width: 375, height: 700)
+    /// The space a compact screen needs: the drawer an iPhone gives it over the keyboard's height.
+    private static let compactDesignSize = CGSize(width: 375, height: 280)
 
-    /// iPad only, and never a transcript bubble — those are sized by `contentSizeThatFits`.
-    private var fitsHostedViewToDesignSize: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad && presentationStyle != .transcript
+    /// Whether Messages is moving between compact and expanded. The space can pass through sizes on
+    /// the way, and arrives a moment before Messages says it's done, so the fit isn't worked out
+    /// afresh from it: a phone would see its screens shrink and grow back mid-change. It's fitted for
+    /// where the change is heading instead (`heading(to:)`), and worked out exactly once it settles.
+    private var isTransitioning = false
+    /// Counts transitions and Messages' reports of their ends, so a fit waiting on one that's been
+    /// overtaken — by the next change, or by another report of this one's end — waits on.
+    private var transitions = 0
+    /// The scale `layoutFittedView` last applied.
+    private var appliedFitScale: CGFloat = 1
+    /// The space's width when the scale was last worked out, nil until it first is.
+    private var fittedWidth: CGFloat?
+    /// Set once Messages has finished moving the space, so the next layout works the scale out afresh.
+    private var needsRefit = true
+    /// The space each presentation style last settled at, and the window it was in: where a change
+    /// to that style is heading the next time.
+    private var settledSpaces: [MSMessagesAppPresentationStyle: (space: CGSize, window: CGSize)] = [:]
+    /// Set once a compact/expanded change or a settle (`isSettling`) has finished, so the space the
+    /// next layout settles at is kept for later launches too (`SettledSheets`). Only those: a
+    /// launch's first layouts pass through other sizes on the way in (a Duo's drawer starts out the
+    /// size of the whole window), and keeping one of those would mislead the next launch.
+    private var keepsNextSettle = false
+    /// Whether the space is still arriving after a change outside a compact/expanded one that a drag
+    /// can't make: to a new width (a rotation, a Duo opening or closing), or from the size of the
+    /// whole window, a launch's stand-in for the sheet. Messages doesn't always say: a Duo's launch
+    /// can report its drawer done while it's still the whole window, then bring it in at 266 points
+    /// and grow it to 300 without a word, and a fit worked out at the 266 was held for good once the
+    /// height alone changed. Until the space has held still a moment, the fit is for where this
+    /// width last settled, or for each size as it comes if it's never been seen.
+    private var isSettling = false
+    /// The space the settle last saw, and a count of its changes, so it ends after the last one.
+    private var settlingSpace: CGSize = .zero
+    private var settlingMoves = 0
+    /// Whether the space was the whole window when the scale was last worked out.
+    private var fittedWholeWindow = false
+
+    /// Never a transcript bubble — those are sized by `contentSizeThatFits`.
+    private var fitsHostedViewToDesignSize: Bool { presentationStyle != .transcript }
+
+    /// Whether the next layout works the scale out from the space it's given, rather than holding
+    /// it: not mid-change or mid-settle, and either one has just ended or the width is new.
+    private var refitsFromSpace: Bool {
+        !isTransitioning && !isSettling && (needsRefit || fittedWidth != view.bounds.width)
     }
 
-    /// How far the hosted view is scaled down to fit the card; 1 when it already fits.
+    /// How far the hosted view is scaled down to fit; 1 when the space already fits the design.
+    ///
+    /// Worked out from the space only when it has settled: on the first layout, once a
+    /// compact/expanded change is over, and once the space has held still after a change Messages
+    /// didn't report (`isSettling`). During a change it's the fit for where the change is heading,
+    /// from its first frame — holding the old style's scale instead drew an expanded screen at the
+    /// compact drawer's 1:1 into a Duo's sheet, too big for it, until the fit caught up a quarter
+    /// of a second later and it shrank. Otherwise a change in height alone keeps the scale — that's
+    /// the sheet being dragged, which Messages doesn't report as a transition until the finger lets
+    /// go. Refitting to every height on the way down would shrink the whole screen, felt and all,
+    /// and open bands at the sides; held, the sheet slides down over a screen that stays pinned to
+    /// its top, as it always did.
     private var fitScale: CGFloat {
-        let card = view.bounds.size
-        guard fitsHostedViewToDesignSize, card.width > 0, card.height > 0 else { return 1 }
-        let design = presentationStyle == .compact ? Self.compactDesignSize : Self.expandedDesignSize
-        return min(1, card.width / design.width, card.height / design.height)
+        guard fitsHostedViewToDesignSize else { return 1 }
+        if isTransitioning { return fit(heading(to: presentationStyle)) }
+        if isSettling { return fit(settledSpace(presentationStyle) ?? view.bounds.size) }
+        if !refitsFromSpace { return appliedFitScale }
+        return fit(view.bounds.size)
     }
 
-    /// The width the hosted screen is actually laid out at — the card's, in design space.
+    /// The design scaled down, if need be, to fit `space`, for the current presentation style.
+    private func fit(_ space: CGSize) -> CGFloat {
+        guard space.width > 0, space.height > 0 else { return 1 }
+        let design = presentationStyle == .compact ? Self.compactDesignSize
+            : isShowingGameView ? Self.tableDesignSize : Self.menuDesignSize
+        return min(1, space.width / design.width, space.height / design.height)
+    }
+
+    /// The space a change to `style` is heading for, at the width the space has now: where that
+    /// style last settled in this window, in this launch or an earlier one, or the very first time,
+    /// the most it can be. An expanded sheet reaches up to the window's top inset and no further (on
+    /// most iPhones that's taller than the design, so they're never scaled mid-change, kept or not);
+    /// a compact drawer is never shorter than the design's. The guess is a few points
+    /// off where Messages leaves a margin above the sheet, as on a Duo shut (670 of 678), which the
+    /// fit corrects once the change settles — only ever the first time, since that's then kept.
+    private func heading(to style: MSMessagesAppPresentationStyle) -> CGSize {
+        if let settled = settledSpace(style) { return settled }
+        guard let window = view.window else { return view.bounds.size }
+        switch style {
+        case .compact: return CGSize(width: view.bounds.width, height: Self.compactDesignSize.height)
+        default: return CGSize(width: view.bounds.width, height: window.bounds.height - window.safeAreaInsets.top)
+        }
+    }
+
+    /// Where `style` last settled at the space's width in this window, in this launch or an earlier
+    /// one; nil if it hasn't.
+    private func settledSpace(_ style: MSMessagesAppPresentationStyle) -> CGSize? {
+        let width = view.bounds.width
+        guard let window = view.window else { return nil }
+        if let height = SettledSheets.height(style, window: window.bounds.size, width: width) {
+            return CGSize(width: width, height: height)
+        }
+        if let settled = settledSpaces[style], settled.window == window.bounds.size, settled.space.width == width {
+            return settled.space
+        }
+        return nil
+    }
+
+    /// Starts or extends the settle that follows a change of the space Messages didn't report
+    /// (`isSettling`): it ends, and the fit is worked out from the space, a quarter of a second after
+    /// the space last changed.
+    private func settle(_ space: CGSize) {
+        if !isSettling {
+            guard !isTransitioning, !needsRefit, let fittedWidth else { return }
+            let leftWholeWindow = fittedWholeWindow && space != view.window?.bounds.size
+            guard fittedWidth != space.width || leftWholeWindow else { return }
+            isSettling = true
+            settlingSpace = .zero
+        }
+        guard space != settlingSpace else { return }
+        settlingSpace = space
+        settlingMoves += 1
+        let move = settlingMoves
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self, move == settlingMoves, isSettling, !isTransitioning else { return }
+            isSettling = false
+            needsRefit = true
+            keepsNextSettle = true
+            view.setNeedsLayout()
+        }
+    }
+
+    /// The width the hosted screen is actually laid out at: the space's, in design points.
     private var hostedWidth: CGFloat { view.bounds.width / fitScale }
 
     private func layoutFittedView() {
-        guard fitsHostedViewToDesignSize, let hosted = children.first?.view else { return }
-        let card = view.bounds
+        guard fitsHostedViewToDesignSize, let hosted = children.first?.view,
+              hosted.translatesAutoresizingMaskIntoConstraints else { return }
+        let space = view.bounds
+        if space.width > 0, space.height > 0 { settle(space.size) }
         let scale = fitScale
+        if refitsFromSpace, space.width > 0, space.height > 0 {
+            fittedWidth = space.width
+            fittedWholeWindow = space.size == view.window?.bounds.size
+            needsRefit = false
+            if let window = view.window {
+                settledSpaces[presentationStyle] = (space.size, window.bounds.size)
+                // Not the whole window: that's a launch's stand-in for the sheet, never a sheet,
+                // and where a sheet does fill it the guess is the window anyway.
+                if keepsNextSettle, space.size != window.bounds.size {
+                    SettledSheets.keep(space.size, presentationStyle, window: window.bounds.size)
+                }
+            }
+            keepsNextSettle = false
+        }
+        appliedFitScale = scale
         // bounds + center rather than frame: frame is undefined once a transform is applied.
-        let bounds = CGRect(x: 0, y: 0, width: card.width / scale, height: card.height / scale)
-        let center = CGPoint(x: card.midX, y: card.midY)
+        let bounds = CGRect(x: 0, y: 0, width: space.width / scale, height: space.height / scale)
+        let center = CGPoint(x: space.midX, y: space.midY)
         let transform = CGAffineTransform(scaleX: scale, y: scale)
         if hosted.bounds != bounds { hosted.bounds = bounds }
         if hosted.center != center { hosted.center = center }
@@ -1208,6 +1376,45 @@ class MessagesViewController: MSMessagesAppViewController {
     }
 }
 
+
+/// The screen the extension is showing on, as its window's scene has it — never `UIScreen.main`,
+/// which on a device with two screens (an iPhone Duo) can be the other one. For how far the menu's
+/// submenus slide. The felt is the page's own colour (`PageFelt`), whatever size that is.
+@Observable
+final class HostScreen {
+    static let shared = HostScreen()
+    /// Zero until the extension's view is first in a window.
+    var size: CGSize = .zero
+
+    /// `size`, or until it's known, a big phone's — more than enough to cover.
+    var sizeOrPhone: CGSize { size == .zero ? CGSize(width: 440, height: 956) : size }
+}
+
+/// The sizes Messages settled its sheets at, kept between launches in the extension's own defaults,
+/// so the first compact/expanded change after a launch is fitted for where it's really heading
+/// rather than for a guess (`MessagesViewController.heading(to:)`). Keyed by style, window and
+/// width — a phone, a Duo shut or open, an iPad's card each settle at their own — and only ever
+/// written once a change has settled, so it's always the latest size Messages really gave.
+@MainActor
+private enum SettledSheets {
+    private static let key = "fit.settledSheets"
+    private static var heights = UserDefaults.standard.dictionary(forKey: key) as? [String: Double] ?? [:]
+
+    private static func id(_ style: MSMessagesAppPresentationStyle, window: CGSize, width: CGFloat) -> String {
+        "\(style.rawValue) \(window.width)x\(window.height) \(width)"
+    }
+
+    static func height(_ style: MSMessagesAppPresentationStyle, window: CGSize, width: CGFloat) -> CGFloat? {
+        heights[id(style, window: window, width: width)].map { CGFloat($0) }
+    }
+
+    static func keep(_ space: CGSize, _ style: MSMessagesAppPresentationStyle, window: CGSize) {
+        let id = id(style, window: window, width: space.width)
+        guard heights[id] != Double(space.height) else { return }
+        heights[id] = Double(space.height)
+        UserDefaults.standard.set(heights, forKey: key)
+    }
+}
 
 enum GameType: String, Codable {
     case ginRummy

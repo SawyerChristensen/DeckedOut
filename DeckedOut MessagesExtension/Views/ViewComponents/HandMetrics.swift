@@ -106,9 +106,4 @@ enum HandMetrics {
             riseStep: fanRisePerCard * scale
         )
     }
-
-    /// The width a fanned hand has to work with: the extension's own width on iPad, the screen on iPhone.
-    static func availableWidth(extensionWidth: CGFloat) -> CGFloat {
-        UIDevice.current.userInterfaceIdiom == .pad ? extensionWidth : UIScreen.main.bounds.width
-    }
 }

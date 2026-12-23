@@ -20,7 +20,7 @@ import PocketPokerKit
 /// look to the same layout (`Style.enchanted`: its hand-drawn lettering and suits; `Style.tarot`:
 /// its tarot suits under the classic letters), and a back with an ace of spades of its own brings
 /// that (`Style.specialAce`). Playing cards are drawn this way while the cards are enlarged — the
-/// switch at the end of a hand's button row, which starts at the deck's default (Tarot's is enlarged) or
+/// switch at the end of a hand's button row, which starts at the deck's default or
 /// enlarged for a player whose text size is above the default (`CurrentTheme.drawsFronts(at:)`); shrunk,
 /// they're the painted fronts in the catalog. Jokers have no drawn face and are always painted.
 ///

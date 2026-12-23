@@ -7,8 +7,10 @@
 
 import SwiftUI
 
-/// The coordinate space every cribbage anchor and flying card is measured in (SPEC A16). Never `.global`,
-/// which would put every flight off by the extension's safe-area and header insets.
+/// The coordinate space every table's anchors and flying cards are measured in (SPEC A16). Never `.global`,
+/// which would put every flight off by the extension's safe-area and header insets, and is in the screen's
+/// points rather than the table's: on a table scaled down to fit (`MessagesViewController.layoutFittedView`)
+/// a flight measured there falls short.
 enum CribbageSpace {
     static let name = "cribTable"
 }

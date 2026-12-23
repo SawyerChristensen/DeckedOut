@@ -29,13 +29,14 @@ struct Crazy8sGameView: View {
             VStack {
                 opponentsHand
                 Spacer()
-                    .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .pad ? game.extensionWidth : UIScreen.main.bounds.width)
+                    .frame(maxWidth: game.extensionWidth)
                 deckAndDiscard
                 rulesButtonSection
                 playersHand
 
             }
         }
+        .coordinateSpace(.named(CribbageSpace.name)) //what the flights are measured in: the table's own points, whatever size it's drawn at
         .background(FeltBackgroundView())
         .overlay {
             if game.userNeedsToChooseSuit {
@@ -56,11 +57,10 @@ struct Crazy8sGameView: View {
                     .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
             }
         }
-        .accessibilityHidden(showRules)
+        .accessibilityHidden(while: showRules)
         .overlay {
             if showRules {
                 RulesView(gameType: .crazy8s, crazy8sVariant: game.variant, isExpanded: true, onDismiss: { showRules = false })
-                    .frame(maxWidth: UIScreen.main.bounds.width)
                     .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
             }
         }
@@ -133,9 +133,9 @@ struct Crazy8sGameView: View {
                         GeometryReader { geo in
                             Color.clear
                                 .onAppear {
-                                    deckFrame = calculateProperDeckZone(from: geo.frame(in: .global))
+                                    deckFrame = calculateProperDeckZone(from: geo.frame(in: .named(CribbageSpace.name)))
                                 }
-                                .onChange(of: geo.frame(in: .global)) { _, newFrame in
+                                .onChange(of: geo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                                     deckFrame = calculateProperDeckZone(from: newFrame)
                                 }
                         }
@@ -173,8 +173,8 @@ struct Crazy8sGameView: View {
                 .background(
                     GeometryReader { geo in
                         Color.clear
-                            .onAppear { discardFrame = geo.frame(in: .global) }
-                            .onChange(of: geo.frame(in: .global)) { _, newFrame in
+                            .onAppear { discardFrame = geo.frame(in: .named(CribbageSpace.name)) }
+                            .onChange(of: geo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                                 discardFrame = newFrame
                             }
                     }
@@ -227,7 +227,7 @@ struct Crazy8sGameView: View {
 
     private var rulesButtonSection: some View {
         Spacer()
-            .frame(maxWidth: UIDevice.current.userInterfaceIdiom == .pad ? game.extensionWidth : UIScreen.main.bounds.width)
+            .frame(maxWidth: game.extensionWidth)
             .overlay(
                 HStack(spacing: rulesButtonSize / 2) {
                     Button(action: {

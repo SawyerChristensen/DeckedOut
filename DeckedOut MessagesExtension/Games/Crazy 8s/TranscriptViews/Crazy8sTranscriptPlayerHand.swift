@@ -55,6 +55,7 @@ struct Crazy8sTranscriptPlayerHand: View {
         }
         .offset(y: cardsAreExpanded ? -10 : 0)
         .animation(.spring(response: 0.8, dampingFraction: 1), value: cardsAreExpanded)
+        .environment(\.layoutDirection, .leftToRight) // fanned to show the cards' upright corners; `backLetter` sees to which way the name runs
         .onReceive(timer) { _ in
             handleAnimationTriggers()
         }
@@ -76,8 +77,10 @@ struct Crazy8sTranscriptPlayerHand: View {
     }
     
     private func backLetter(for index: Int) -> String? {
-        guard index < crazy8sTitle.count else { return nil }
-        return crazy8sTitle[index] ///Only return a letter for the first 7 cards
+        // A Hebrew name starts on the rightmost card.
+        let place = DeckInviteChant.direction(of: crazy8sTitle) == .rightToLeft ? cards.count - 1 - index : index
+        guard crazy8sTitle.indices.contains(place) else { return nil }
+        return crazy8sTitle[place] ///Only return a letter for the first 7 cards
     }
     
     private func handleAnimationTriggers() {

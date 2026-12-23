@@ -45,7 +45,7 @@ struct GinPlayerHandView: View {
     private var metrics: HandMetrics.Metrics {
         HandMetrics.metrics(
             count: cards.count,
-            availableWidth: HandMetrics.availableWidth(extensionWidth: game.extensionWidth)
+            availableWidth: game.extensionWidth
         )
     }
     private var cardWidth: CGFloat { metrics.width }
@@ -82,7 +82,7 @@ struct GinPlayerHandView: View {
                 }
                 
                 GeometryReader { geo in
-                    let geoFrame = geo.frame(in: .global)
+                    let geoFrame = geo.frame(in: .named(CribbageSpace.name))
                     
                     CardView(frontImage: card.imageName, rotation: isAnimating ? flipRotation : 0)
                         // Transforms
@@ -104,7 +104,7 @@ struct GinPlayerHandView: View {
                         .accessibilityAction { voiceDiscard(card: card, from: geoFrame, arcOffset: CGSize(width: xOffset, height: yOffset), fanAngle: angle) }
                     
                         .gesture(
-                            DragGesture(coordinateSpace: .global)
+                            DragGesture(coordinateSpace: .named(CribbageSpace.name))
                                 .onChanged { value in
                                     if draggedCard == nil {
                                         draggedCard = card

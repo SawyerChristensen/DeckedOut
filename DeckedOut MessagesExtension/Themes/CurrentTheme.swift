@@ -45,29 +45,38 @@ final class CurrentTheme: ObservableObject {
     /// Whether the equipped deck's playing cards are dealt enlarged — drawn (`CardFace`): the rank as
     /// big as the corner will hold, in the deck's own suits — rather than as the painted fronts. Every
     /// card on the table follows it, an opponent's included (each still in its own deck's look). The
-    /// player's pick for this deck if they've made one; otherwise shrunk, or enlarged for a player whose
+    /// player's pick for this deck if they've made one; otherwise shrunk, or enlarged for a deck whose
+    /// painted fronts can't be read in a hand (`DeckTheme.startsEnlarged`) and for a player whose
     /// text size is above the default (Settings > Display & Brightness > Text Size, or Accessibility >
     /// Display & Text Size > Larger Text) — someone who wants the card readable at a glance, which a
-    /// painted front's small index isn't. At the default size or below, the cards start shrunk. A
+    /// painted front's small index isn't. At the default size or below, other decks start shrunk. A
     /// deck with no painted fronts (`DeckTheme.hasPaintedFronts`) is always enlarged, whatever was picked.
     func drawsFronts(at size: DynamicTypeSize) -> Bool {
-        guard canSwitchFronts else { return true }
-        return frontPicks[selectedName] ?? defaultDrawsFronts(at: size)
+        drawsFronts(of: selectedName, at: size)
+    }
+
+    /// The same for any deck, by its card back: how it would be dealt were it the equipped one.
+    func drawsFronts(of back: String, at size: DynamicTypeSize) -> Bool {
+        guard Self.hasPaintedFronts(back) else { return true }
+        return frontPicks[back] ?? defaultDrawsFronts(of: back, at: size)
     }
 
     /// Whether the equipped deck has painted fronts to shrink its cards to, so the switch at the end of a
-    /// hand's button row can flip it. False for Tarot, whose cards are only drawn.
-    var canSwitchFronts: Bool {
-        DeckTheme.theme(forLogoCard: selectedName)?.hasPaintedFronts != false
+    /// hand's button row can flip it. False for a deck whose cards are only drawn.
+    var canSwitchFronts: Bool { Self.hasPaintedFronts(selectedName) }
+
+    private static func hasPaintedFronts(_ back: String) -> Bool {
+        DeckTheme.theme(forLogoCard: back)?.hasPaintedFronts != false
     }
 
     /// Records the player's pick for the equipped deck — or clears it, when it's the deck's default.
     func setDrawsFronts(_ draws: Bool, at size: DynamicTypeSize) {
-        frontPicks[selectedName] = draws == defaultDrawsFronts(at: size) ? nil : draws
+        frontPicks[selectedName] = draws == defaultDrawsFronts(of: selectedName, at: size) ? nil : draws
     }
 
-    private func defaultDrawsFronts(at size: DynamicTypeSize) -> Bool {
-        size > .large //`.large` is iOS's default text size
+    private func defaultDrawsFronts(of back: String, at size: DynamicTypeSize) -> Bool {
+        DeckTheme.theme(forLogoCard: back)?.startsEnlarged == true
+            || size > .large //`.large` is iOS's default text size
     }
 
     /// Memoizes `UIImage(named:)` existence checks. `UIImage(named:)` decodes the asset on
@@ -106,9 +115,14 @@ final class CurrentTheme: ObservableObject {
     /// custom fronts — e.g. the American Flag theme themes only the jokers and leaves every other
     /// card on the default artwork. Returns `base` when the theme defines no front suffix.
     func themedFrontName(for base: String) -> String {
-        guard let suffix = DeckTheme.theme(forLogoCard: selectedName)?.fronts else { return base }
+        Self.themedFrontName(for: base, of: selectedName)
+    }
+
+    /// The same for any deck, by its card back.
+    static func themedFrontName(for base: String, of back: String) -> String {
+        guard let suffix = DeckTheme.theme(forLogoCard: back)?.fronts else { return base }
         let themed = base + suffix
-        return Self.imageExists(themed) ? themed : base
+        return imageExists(themed) ? themed : base
     }
 
     /// Resolves the themed front name for `base`, falling back to the default artwork when the

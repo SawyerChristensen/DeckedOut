@@ -10,27 +10,27 @@ import SwiftUI
 struct GameOverTranscriptView: View {
     let playerWon: Bool
 
+    @Environment(\.displayScale) private var displayScale
+    /// When the trophy's first glint comes: a second after the bubble comes up.
+    @State private var glintsFrom: TimeInterval?
+
     var body: some View {
         if playerWon {
-            TimelineView(.animation) { timeline in
-                let angle = timeline.date.timeIntervalSinceReferenceDate * (2 * .pi / 3)
-
-                Image(systemName: "trophy.fill")
-                    .font(.system(size: 80))
-                    .foregroundStyle(LinearGradient(colors: [
-                        Color(red: 1.0, green: 1.0, blue: 0.6),
-                        Color(red: 1.0, green: 0.8, blue: 0.33)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                    ))
-                    .shadow(color: Color.winYellow, radius: 5,
-                            x: 4 * sin(angle),
-                            y: -4 * cos(angle))
-                    .shadow(color: .black.opacity(0.15), radius: 2, y: 6)
-                    .padding(.top, 10)
-                    .frame(height: 150)
-            }
+            // Polished gold with a glint on its lip now and then (`GoldTrophyGlint`; none with Reduce
+            // Motion on), and no glow round it, which read too yellow beside the gold. The shadow
+            // falls away from the light on the trophy's upper left; the glint, laid over it, casts none.
+            GoldTrophy.image(size: 80, displayScale: displayScale)
+                .shadow(color: .black.opacity(0.25), radius: 6, x: 3, y: 4)
+                .overlay {
+                    if let glintsFrom {
+                        GoldTrophyGlint(size: 80, start: glintsFrom)
+                    }
+                }
+                .onAppear {
+                    glintsFrom = Date.timeIntervalSinceReferenceDate + 1
+                }
+                .padding(.top, 10)
+                .frame(height: 150)
         } else {
             Image(systemName: "xmark")
                 .font(.system(size: 90))

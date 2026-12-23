@@ -29,11 +29,16 @@ struct DeckTheme: Identifiable {
     /// just a themed card back (and possibly a few themed fronts like the jokers). Drives the store's
     /// "Card Back" vs "Full Deck" label.
     var isFullDeck: Bool = false
-    /// Whether this deck has painted fronts to shrink its cards to. Most do; Tarot has none yet, so it
-    /// always deals its cards enlarged — drawn (`CardFace`), the rank as big as the corner will hold, in
+    /// Whether this deck has painted fronts to shrink its cards to. Every deck does now; one without would
+    /// always deal its cards enlarged — drawn (`CardFace`), the rank as big as the corner will hold, in
     /// its own suits — and the switch at the end of a hand's button row is disabled while it's equipped
     /// (`CurrentTheme.canSwitchFronts`).
     var hasPaintedFronts: Bool = true
+    /// Whether this deck deals its cards enlarged until the player shrinks them, whatever their text size.
+    /// For one whose painted fronts have no rank and suit in the corner, the only part of a card showing
+    /// when it's tucked behind the next one in a hand (`CurrentTheme.drawsFronts(at:)`). Its preview in the
+    /// theme picker opens on the painted fronts all the same.
+    var startsEnlarged: Bool = false
     /// App Store Connect non-consumable IAP product ID. `nil` means this theme is free.
     var productID: String?
     /// Games won (whole games, any kind) required to unlock this theme. `nil` means no win gate.
@@ -93,6 +98,7 @@ extension DeckTheme {
         // MARK: Starter Pack
         DeckTheme(title: "Beginner's Luck", emoji: "🍀", /// with PocketPoker's starter pack only
                   logoCard: "cardBackBeginnersLuck",
+                  fronts: "BeginnersLuck", // only the jokers are themed; every other front falls back to default
                   productID: "Sawyer.DeckedOut.Theme.BeginnersLuck",
                   isPackExclusive: true,
                   rulesColor: Color(red: 100/255, green: 166/255, blue: 73/255), //clover green
@@ -101,13 +107,14 @@ extension DeckTheme {
         // MARK: Custom Series
         DeckTheme(title: "Koi", emoji: "🎏", /// $1
                   logoCard: "cardBackKoi",
+                  fronts: "Koi", // only the jokers are themed; every other front falls back to default
                   productID: "Sawyer.DeckedOut.Theme.Koi",
                   rulesColor: Color(red: 100/255, green: 200/255, blue: 200/255), //blue
                   textColor: Color(red: 251/255, green: 250/255, blue: 204/255)), //orangeish red
 
         DeckTheme(title: "Spiderweb", emoji: "🕸️", /// $1
                   logoCard: "cardBackWeb",
-                  fronts: "Web", // only the ace of spades is themed; every other front falls back to default
+                  fronts: "Web", // only the jokers & ace of spades are themed; every other front falls back to default
                   productID: "Sawyer.DeckedOut.Theme.Web",
                   rulesColor: Color(red: 0.10, green: 0.10, blue: 0.10)),
         
@@ -375,13 +382,13 @@ extension DeckTheme {
         // MARK: Full Deck Series
         DeckTheme(title: "Tarot", emoji: "🔮", /// $2.99, the same as Enchanted
                   logoCard: "cardBackTarot",
-                  // Deals the tarot suits (`CardFace.Style.tarot`), always enlarged, and its own
-                  // painted jokers (`jokerRedTarot`, `jokerBlackTarot`). Once painted fronts named by
-                  // this suffix (`aceClubsTarot`, …) are added, drop `hasPaintedFronts: false` so the
-                  // player can shrink the cards to them.
+                  // The Rider-Waite-Smith minor arcana (`aceClubsTarot`, …): wands are clubs, pentacles
+                  // diamonds, cups hearts and swords spades, with the pages as jacks. Their numerals are
+                  // at the top center and their titles along the bottom, both covered in a fanned hand, so
+                  // it starts enlarged, dealing the tarot suits (`CardFace.Style.tarot`).
                   fronts: "Tarot",
                   isFullDeck: true,
-                  hasPaintedFronts: false,
+                  startsEnlarged: true,
                   productID: "Sawyer.DeckedOut.Theme.Tarot",
                   rulesColor: Color(red: 255/255, green: 230/255, blue: 117/255), //the angel's gold cups
                   textColor: Color(red: 0, green: 0, blue: 0), //black, like the art's ink

@@ -79,6 +79,7 @@ struct GinTranscriptPlayerHand: View {
         }
         .offset(x: handHorizontalOffset, y: handVerticalOffset)
         .animation(.spring(response: 0.8, dampingFraction: 1), value: cardsAreExpanded)
+        .environment(\.layoutDirection, .leftToRight) // the backs spell GIN, in every language
         .onReceive(timer) { _ in
             handleAnimationTriggers()
         }

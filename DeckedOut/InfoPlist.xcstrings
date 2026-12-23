@@ -46,10 +46,22 @@
             "value" : "Jeux de cartes pour iMessage"
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "משחקי קלפים ל-iMessage"
+          }
+        },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "iMessage के लिए कार्ड गेम्स"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game Kartu untuk iMessage"
           }
         },
         "it" : {
@@ -68,6 +80,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iMessage 카드 게임"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permainan Kad iMessage"
           }
         },
         "nb" : {
@@ -116,6 +134,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kortspel i iMessage"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกมไพ่สำหรับ iMessage"
           }
         },
         "tr" : {

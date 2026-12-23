@@ -52,10 +52,22 @@
             "value" : "Jeux de cartes"
           }
         },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "משחקי קלפים"
+          }
+        },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ताश के खेल"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game Kartu"
           }
         },
         "it" : {
@@ -74,6 +86,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "카드 게임"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permainan Kad"
           }
         },
         "nb" : {
@@ -122,6 +140,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kortspel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกมไพ่"
           }
         },
         "tr" : {

@@ -30,7 +30,7 @@ struct Crazy8sOpponentsArcView: View {
     private var handScale: CGFloat { return 1.0 / sqrt(CGFloat(opponentCount)) } // 1 = 1.0, 2 = 0.71, 3 = 0.58, 4 = 0.5, 5 = 0.45...
     private var scaledCardHeight: CGFloat { 150 * handScale }
     private var screenWidth: CGFloat {
-        UIDevice.current.userInterfaceIdiom == .pad ? game.extensionWidth : UIScreen.main.bounds.width
+        game.extensionWidth
     }
     private var frameHeight: CGFloat {
         return (100 / handScale) + 20 // the addition for spacing beyond the arc

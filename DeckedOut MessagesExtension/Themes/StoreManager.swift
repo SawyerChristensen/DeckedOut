@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OSLog
 import StoreKit
 
 /// What `work` answers, or nil if it hasn't within `limit`: it's cancelled then, and not waited for.
@@ -25,6 +26,8 @@ func answer<T: Sendable>(within limit: Duration, of work: @escaping @MainActor (
     return nil
 }
 
+private let storeLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "", category: "Store")
+
 @MainActor
 final class StoreManager: ObservableObject {
     static let shared = StoreManager()
@@ -41,6 +44,11 @@ final class StoreManager: ObservableObject {
     private static var groupDefaults: UserDefaults? { UserDefaults(suiteName: SharedEntitlements.appGroupID) }
     @Published private(set) var ownedProductIDs: Set<String> = [] { didSet { themeAvailabilityRevision += 1 } }
     @Published private(set) var purchaseInFlight: String? = nil // productID currently being purchased, if any
+    /// Why the last purchase failed, in a few characters: "systemError.ASD:500", "noProduct.slow",
+    /// "unverified.invalidSignature" (`code(for:)`). Nil if it went through, was cancelled or is pending.
+    private(set) var purchaseFailure: String?
+    /// Why the products aren't here, the same way: "slow" while they're still being fetched.
+    private var productsFailure: String?
     /// The App Store storefront's country, as an ISO 3166-1 *alpha-3* code (e.g. `"AUS"`). `nil` until
     /// `start()` has resolved the storefront. Used as an additional signal for region-gated themes.
     @Published private(set) var storefrontCountryCode: String? = nil { didSet { themeAvailabilityRevision += 1 } }
@@ -177,17 +185,23 @@ final class StoreManager: ObservableObject {
         if let productsFetch { return await productsFetch.value }
         let ids = productIDs
         guard !ids.isEmpty else { return }
+        productsFailure = "slow"
         let fetch = Task { @MainActor [self] in
             do {
                 let fetched = try await Product.products(for: ids)
                 // An empty answer is a failed fetch too; keep whatever an earlier one found.
-                guard !fetched.isEmpty else { return }
+                guard !fetched.isEmpty else {
+                    productsFailure = "empty"
+                    return
+                }
+                productsFailure = nil
                 products = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0) })
                 lastDisplayPrices = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0.displayPrice) })
                 Self.groupDefaults?.set(lastDisplayPrices, forKey: Self.lastDisplayPricesKey)
             } catch {
                 // Network unavailable, sandbox not signed in, etc. UI falls back to the last price
                 // seen, or "—", until `loadProductsIfMissing()` tries again.
+                productsFailure = Self.code(for: error)
             }
         }
         productsFetch = fetch
@@ -208,13 +222,50 @@ final class StoreManager: ObservableObject {
     /// launch's — it's waited for, but only `productPatience`: a tap on a price never sits spinning.
     /// The fetch goes on without the tap, for the next one to find it there.
     private func productToBuy(_ productID: String) async -> Product? {
+        purchaseFailure = nil
         if products[productID] == nil {
             _ = await answer(within: Self.productPatience) { await self.loadProducts() }
         }
-        return products[productID]
+        guard let product = products[productID] else {
+            failed(productID, "noProduct." + (productsFailure ?? "notSold"))
+            return nil
+        }
+        return product
     }
 
     private static let productPatience: Duration = .seconds(3)
+
+    /// Keeps why buying `productID` failed: in `purchaseFailure`, for whoever counts purchases, and with
+    /// the whole of `error` in the device's log.
+    private func failed(_ productID: String, _ why: String, _ error: (any Error)? = nil) {
+        purchaseFailure = why
+        storeLog.error("Buying \(productID, privacy: .public) failed: \(why, privacy: .public) \(error.map { String(reflecting: $0) } ?? "")")
+    }
+
+    /// `error` in a few characters: its case if it's one of StoreKit's, and the domain and code of it, or
+    /// of each error under it, otherwise.
+    private static func code(for error: any Error) -> String {
+        var parts: [String] = []
+        var next: (any Error)? = error
+        while let error = next, parts.count < 4 {
+            next = nil
+            switch error {
+            case StoreKitError.systemError(let under):
+                parts.append("systemError")
+                next = under
+            case StoreKitError.networkError(let under):
+                parts.append("networkError")
+                next = under
+            case is StoreKitError, is Product.PurchaseError, is VerificationResult<Transaction>.VerificationError:
+                parts.append(String(describing: error))
+            default:
+                let error = error as NSError
+                parts.append("\(error.domain.replacingOccurrences(of: "ErrorDomain", with: "")):\(error.code)")
+                next = error.userInfo[NSUnderlyingErrorKey] as? any Error
+            }
+        }
+        return parts.joined(separator: ".")
+    }
 
     func refreshEntitlements() async {
         var owned: Set<String> = []
@@ -272,19 +323,24 @@ final class StoreManager: ObservableObject {
             let result = try await product.purchase()
             switch result {
             case .success(let verification):
-                if case .verified(let transaction) = verification {
+                switch verification {
+                case .verified(let transaction):
                     ownedProductIDs.insert(transaction.productID)
                     await transaction.finish()
                     publishOwned()
                     return true
+                case .unverified(_, let error):
+                    failed(productID, "unverified." + Self.code(for: error), error)
+                    return false
                 }
-                return false
             case .userCancelled, .pending:
                 return false
             @unknown default:
+                failed(productID, "unknownResult")
                 return false
             }
         } catch {
+            failed(productID, Self.code(for: error), error)
             return false
         }
     }
@@ -309,7 +365,11 @@ final class StoreManager: ObservableObject {
     /// Buys a consumable and hands it to `consumableHandler`, finishing it once that's paid it out.
     @discardableResult
     func purchaseConsumable(_ productID: String) async -> ConsumablePurchase {
-        guard let product = await productToBuy(productID), let consumableHandler else { return .failed }
+        guard let product = await productToBuy(productID) else { return .failed }
+        guard let consumableHandler else {
+            failed(productID, "noHandler")
+            return .failed
+        }
 
         purchaseInFlight = productID
         defer { purchaseInFlight = nil }
@@ -318,11 +378,19 @@ final class StoreManager: ObservableObject {
         do {
             result = try await product.purchase()
         } catch {
+            failed(productID, Self.code(for: error), error)
             return .failed
         }
         switch result {
         case .success(let verification):
-            guard case .verified(let transaction) = verification else { return .failed }
+            let transaction: Transaction
+            switch verification {
+            case .verified(let verified):
+                transaction = verified
+            case .unverified(_, let error):
+                failed(productID, "unverified." + Self.code(for: error), error)
+                return .failed
+            }
             payingOut.insert(transaction.id)
             defer { payingOut.remove(transaction.id) }
             guard await consumableHandler(verification) else { return .notPaidOut }
@@ -333,6 +401,7 @@ final class StoreManager: ObservableObject {
         case .userCancelled:
             return .cancelled
         @unknown default:
+            failed(productID, "unknownResult")
             return .failed
         }
     }
@@ -360,11 +429,19 @@ final class StoreManager: ObservableObject {
         do {
             result = try await product.purchase()
         } catch {
+            failed(productID, Self.code(for: error), error)
             return .failed
         }
         switch result {
         case .success(let verification):
-            guard case .verified(let transaction) = verification else { return .failed }
+            let transaction: Transaction
+            switch verification {
+            case .verified(let verified):
+                transaction = verified
+            case .unverified(_, let error):
+                failed(productID, "unverified." + Self.code(for: error), error)
+                return .failed
+            }
             await transaction.finish()
             await refreshEntitlements()
             return .subscribed
@@ -373,6 +450,7 @@ final class StoreManager: ObservableObject {
         case .userCancelled:
             return .cancelled
         @unknown default:
+            failed(productID, "unknownResult")
             return .failed
         }
     }

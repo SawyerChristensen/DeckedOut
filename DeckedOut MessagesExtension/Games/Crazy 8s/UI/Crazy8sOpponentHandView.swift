@@ -45,7 +45,7 @@ struct Crazy8sOpponentHandView: View {
     private var metrics: HandMetrics.Metrics {
         HandMetrics.metrics(
             count: cards.count,
-            availableWidth: HandMetrics.availableWidth(extensionWidth: game.extensionWidth) / sizeScale,
+            availableWidth: game.extensionWidth / sizeScale,
             scale: sizeScale
         )
     }
@@ -84,8 +84,8 @@ struct Crazy8sOpponentHandView: View {
                     .background( // capture the global frame of this specific slot
                         GeometryReader { geo in
                             Color.clear
-                                .onAppear { slotFrames[index] = geo.frame(in: .global) }
-                                .onChange(of: geo.frame(in: .global)) { _, newFrame in
+                                .onAppear { slotFrames[index] = geo.frame(in: .named(CribbageSpace.name)) }
+                                .onChange(of: geo.frame(in: .named(CribbageSpace.name))) { _, newFrame in
                                     slotFrames[index] = newFrame
                                 }
                         }

@@ -5,19 +5,16 @@
 Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an item into a section above to queue it.
 
 ---
-## 3.8 - New backs
 - [x] Upload new header video to asc
-- [ ] Include the prism and tarot card backs/deck
-  - [x] Joker cards for each
-    - [ ] Does pocket poker need these?
-  - [ ] Front images for tarot... (until then Tarot is Large only and the card size switch is disabled; drop `hasPaintedFronts: false` in `DeckTheme.swift` once they're in)
-  - [ ] iMessage store animations for each (port to pocket poker too)
-
+  - [ ]  Poster frame as first frame
+  - [ ] Localized for every local with menu card assetsm
 
 ## 🚀 Update 4.0.0 — Cribbage
 - [~] Cribbage — 🤖 agent · 👤 human
 - [~] Verify shared IAP entitlements — 👤 human
 - [~] Verify App Store languages for CGFI — 👤 human
+- [ ] Marketing URL `https://owlorchard.com/cardgamesforimessage` on every locale of 4.0.0 — 🤖 agent
+  - 3.8.0's is empty in all 23 locales, and a live version's links can't be changed, so it goes in once 4.0.0 exists in App Store Connect (the API's `marketingUrl` on each `appStoreVersionLocalization`). The address is a redirect on owlorchard.com to the Card Games page, as `/hexchess` is Hex Chess's (Sawyer, 12 December 2026). The support URL is still the old GitHub Pages one; the site's is `owlorchard.com/support.html#card-games`.
 
 ## 🚀 Update 5.0.0 — Spades
 - [~] Spades (4 players) — 🤖 agent · 👤 human
@@ -98,7 +95,7 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [ ] Larger cards with larger accessibility text
 - [ ] Dark felt via overlay (save 1.4 MB)
 - [ ] Smoother card front transitions
-- [ ] Theme preview button
+- [x] Theme preview button
 - [ ] Main menu title animating from the wrong side on fast swipes
 - [ ] Adjust default deck colors
 - [ ] Crazy 8s: clear suit designation before +2 draw animation
@@ -132,9 +129,9 @@ Auto-dev works top to bottom. It never starts anything in 💡 Ideas; move an it
 - [ ] Gin: `.constant` binding in `ginPlayerView`
 - [ ] Group chat usernames
 - [ ] Skip card front fade when the theme is unchanged
-- [ ] Port PocketPoker's Messages fit to phones — its screens are laid out at 375×812 / 375×280 and scaled to any sheet (iPhone, iPhone Duo, iPad); DeckedOut's `MessagesViewController` only scales on iPad
-  - [ ] First the phone-wide fit and host screen (PocketPoker `2a74d89`, Oct 7) and the scale held while the sheet is dragged (`c62ba09`), then check every game's layout on a smaller iPhone and a Duo
-  - [ ] Then the fit drawn right from a change's first frame (`0cc5b4c`, Nov 15): no overshoot expanding on a Duo, settled sheet sizes kept between launches, no menu left shrunk after a launch
+- [x] Port PocketPoker's Messages fit to phones — its screens are laid out at 375×812 / 375×280 and scaled to any sheet (iPhone, iPhone Duo, iPad); DeckedOut's `MessagesViewController` only scales on iPad
+  - [x] First the phone-wide fit and host screen (PocketPoker `2a74d89`, Oct 7) and the scale held while the sheet is dragged (`c62ba09`), then check every game's layout on a smaller iPhone and a Duo
+  - [x] Then the fit drawn right from a change's first frame (`0cc5b4c`, Nov 15): no overshoot expanding on a Duo, settled sheet sizes kept between launches, no menu left shrunk after a launch
 
 ## 🔧 Small Fixes
 - [ ] Shrink Joker card assets

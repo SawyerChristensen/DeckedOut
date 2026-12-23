@@ -34,11 +34,13 @@
 //
 //  Each card renders a single `Character` from `Array(word)`, so a page also has to
 //  be a script with no separate combining marks. Devanagari (hi) and Vietnamese
-//  (vi) both need marks that constraint 2 rules out, so those two locales are left
-//  out of `forms` and fall back to the English chant.
+//  (vi) both need marks that constraint 2 rules out, Thai (th) would put a leading
+//  vowel on a card of its own, and Arabic's (ar) letters join up, so those locales are
+//  left out of `forms` and fall back to the English chant. Hebrew (he) has its own,
+//  dealt from the right (`direction(of:)`).
 //
 
-import Foundation
+import SwiftUI
 
 enum DeckInviteChantGame {
     case golf, gin, crazy8s, cribbage, spades, hearts, euchre, idiot, scopa, whot, yaniv
@@ -64,6 +66,14 @@ enum DeckInviteChant {
         case .whot:    return form.lead + form.whot
         case .yaniv:   return form.lead + form.yaniv
         }
+    }
+
+    /// The way a hand of these letters is dealt: from the right for Hebrew's, from the left for any
+    /// other. By the letters and not the screen, which runs right to left in Arabic too, where the chant
+    /// is in English.
+    static func direction(of words: [String]) -> LayoutDirection {
+        let isHebrew = words.contains { $0.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) } }
+        return isHebrew ? .rightToLeft : .leftToRight
     }
 
     /// The key into `forms`: the bare language subtag, except for Chinese, which is
@@ -132,6 +142,12 @@ enum DeckInviteChant {
         "tr": ChantForm(lead: ["HADI",  "OYNA"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"],
                         spades: [" SPA", "DES!"], hearts: ["KUPA"],          // "Hadi oyna"; "Çılgın 8'li" won't split, keep CRAZY/EIGHT; 4,4 lead
                         euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"], whot: ["WHOT"], yaniv: [" YAN", "IV!!"]),
+        "ms": ChantForm(lead: ["MARI",  "MAIN"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"],
+                        spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"],
+                        euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"], whot: ["WHOT"], yaniv: [" YAN", "IV!!"]), // "Mari main" — come and play; the games keep their English names; 4,4 lead
+        "id": ChantForm(lead: ["MARI",  "MAIN"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"],
+                        spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"],
+                        euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"], whot: ["WHOT"], yaniv: [" YAN", "IV!!"]), // Indonesian too; "AYO" would leave a 3-card page
 
         // Non-Latin scripts. No unaccented-ASCII constraint to satisfy, but they do
         // fall back to the system serif on the decks whose display font is Latin-only
@@ -151,5 +167,10 @@ enum DeckInviteChant {
                              golf: ["高爾夫"], gin: ["金拉米"], crazy8s: ["瘋狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 紅心"], euchre: ["尤克牌"], idiot: [" 傻瓜"], scopa: ["斯科帕"], whot: [" 沃特"], yaniv: ["亞尼夫"]),  // "斯科帕" transliterated, 3 wide; "沃特" transliterated, centred in the 3-wide fan; "亞尼夫" transliterated, 3 wide
         "zh-Hans": ChantForm(lead: ["让我们", "一起玩"],
                              golf: ["高尔夫"], gin: ["金拉米"], crazy8s: ["疯狂8"], cribbage: ["克里比奇"], spades: [" 黑桃"], hearts: [" 红桃"], euchre: ["尤克牌"], idiot: [" 傻瓜"], scopa: ["斯科帕"], whot: [" 沃特"], yaniv: ["亚尼夫"]),  // "亚尼夫" transliterated, 3 wide
+        // "Bo'u nesachek" — come on, let's play. Spelled first letter first, as a word is typed; the hand
+        // puts that one on the right (`direction(of:)`). Gin goes by "rummy" and Cribbage without its
+        // geresh, which would each stand on a card alone.
+        "he": ChantForm(lead: ["בואו", "נשחק"],
+                        golf: ["גולף"], gin: ["רמי!"], crazy8s: ["שמונה", "משוגע"], cribbage: ["קריבג"], spades: ["ספיי", "דס!"], hearts: ["לבבות"], euchre: ["יוקר"], idiot: ["אידי", "וט!!"], scopa: ["סקופה"], whot: ["ווט!"], yaniv: ["יניב"]),
     ]
 }

@@ -211,6 +211,10 @@
 				zh,
 				pl,
 				fi,
+				he,
+				th,
+				ms,
+				id,
 			);
 			mainGroup = BECF99992E04746E007B89C0;
 			minimizedProjectReferenceProxies = 1;

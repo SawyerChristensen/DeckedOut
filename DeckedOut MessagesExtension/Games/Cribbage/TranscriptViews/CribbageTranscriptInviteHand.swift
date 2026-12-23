@@ -66,6 +66,7 @@ struct CribbageTranscriptInviteHand: View {
                     )
             }
         }
+        .environment(\.layoutDirection, DeckInviteChant.direction(of: words)) // spelled the way its letters read, whichever way the screen does
         .onReceive(timer) { _ in
             cycleWords()
         }

@@ -108,8 +108,8 @@ private struct TiltedFoil: View {
 
 /// The foil's look at one lean, with nothing else in it, so it can be drawn and judged off the phone.
 ///
-/// Square to the viewer there's nothing: the foil comes up from about 6° of turn and is all there by
-/// about 14°, whether it's the phone that's turned (`CardTilt`) or a card tilted on screen under a
+/// Square to the viewer there's nothing: the foil comes up from 10° of turn and is all there by
+/// 20°, whether it's the phone that's turned (`CardTilt`) or a card tilted on screen under a
 /// finger. Its colours are a hologram's, in bands across the card that keep rolling round as it
 /// turns further, and a band of light runs across it on the way. The foil itself stays exactly
 /// where it was drawn: only its colours and the light move. On some backs (`CardFoil.pressed`) a
@@ -177,12 +177,14 @@ struct CardFoilSheen: View, Animatable {
     }
 
     /// The turn below which there's no foil to see, and past which it's all there, in the sine of the
-    /// angle: about 6° and 14°.
-    static let hidden = 0.105
-    static let shown = 0.242
+    /// angle: 10° and 20°.
+    static let hidden = 0.174
+    static let shown = 0.342
 
-    /// How far the colours slide for a turn, in card diagonals per unit of `lean`.
-    private static let colourTravel = 3.0
+    /// How far the colours slide for a turn, in card diagonals per unit of `lean`: once round the
+    /// spectrum for every 10° the card turns, so about once as the foil comes up. (In step with
+    /// PocketPoker.)
+    private static let colourTravel = 2.16
     /// How long the run of colours is, in card diagonals, and how many times round the spectrum it
     /// goes: long enough to cover the card wherever a round's slide leaves it.
     private static let spectrumLength = 3.0

@@ -27,15 +27,16 @@ struct MainMenuView: View {
     @State private var hiddenAnimatedAwayCards = 0
     @State private var isPulsating = false //for the "state game" text
     @State private var isBubblePulsating = false //for the joker's reminder bubble
-    @State private var jokerIsRed = Bool.random() //50/50 red/black flip, re-rolled when the deck resets
+    @State private var jokerBaseName = "jokerBlack" //set as the last card over it leaves (see startButton)
     @State private var card7Image: String = "7Spades"
     @State private var card10Image: String = "10Clubs"
     let suits = ["Hearts", "Diamonds", "Clubs", "Spades"]
 
     /// Joker shown when the deck animates away. Matched to the equipped theme's fronts the same
-    /// way playing-card fronts are (e.g. `jokerRed` → `jokerRedEnchanted`), with a 50/50 red/black flip.
+    /// way playing-card fronts are (e.g. `jokerRed` → `jokerRedEnchanted`), black and red by turns with
+    /// the jokers the theme picker shows (`MenuJoker`).
     private var jokerCardName: String {
-        cardBackSelection.themedFrontName(for: jokerIsRed ? "jokerRed" : "jokerBlack")
+        cardBackSelection.themedFrontName(for: jokerBaseName)
     }
     
     @State private var titleTransitionEdge: Edge = .trailing
@@ -94,7 +95,7 @@ struct MainMenuView: View {
     @State private var eagleFlightGeneration = 0 //bumped on each new flight so stale completion timers can no-op instead of clobbering a newer flight
     private let eagleCrossingDuration: Double = 1.75 //for the eagle to cross the screen's width; the flight adds only the little it spends hidden at each side
     private var eagleFlightDuration: Double {
-        let width = max(UIScreen.main.bounds.width, 1)
+        let width = max(containerWidth, 1)
         return eagleCrossingDuration * Double((width + 2 * EagleGlide.sideMargin) / width)
     }
 
@@ -206,6 +207,21 @@ struct MainMenuView: View {
     @State private var showingRestore: Bool = false
     /// How long "Restore Purchases" keeps the price line, untapped, before the price takes it back.
     private let restoreOfferDuration: Duration = .seconds(4)
+    /// The full deck the picker's hand is turned over into, or nil while it shows the themes.
+    @State private var deckPreview: DeckPreview?
+    /// Whether the previewed deck's cards are enlarged, as the arrows in Select's place switch. Each preview
+    /// opens on what the player would be dealt, except that a deck which starts enlarged in a game
+    /// (`DeckTheme.startsEnlarged`) opens on its artwork. Only the preview follows the arrows: the pick a
+    /// hand's own switch keeps for the deck (`CardSizeButton`) is left alone.
+    @State private var previewEnlarged = false
+    /// The full decks whose "Tap to preview" has had its turn on the price line since the menu opened: the deck
+    /// was tapped, or its hint stayed up until it rolled into the price. Each comes up on its price from then on.
+    @State private var previewHintsSpent: Set<String> = []
+    private var isShowingPreviewHint: Bool { showsPreviewHint(for: activeTheme) }
+    private func showsPreviewHint(for theme: DeckTheme) -> Bool {
+        theme.isFullDeck && !previewHintsSpent.contains(theme.logoCard)
+    }
+    private let previewHintDuration: Duration = .seconds(1.5)
     /// Which price line the picker is on: a new one, sliding in as the last slides out, each time it moves to a
     /// theme whose line says another kind of thing (`PriceLineKind`).
     @State private var priceLineRevision = 0
@@ -218,7 +234,6 @@ struct MainMenuView: View {
     /// The words beside the menu's two icons: a touch over .title expanded and .headline compact, and growing
     /// with the player's text size as those do. The next styles up are too wide for the longest translations.
     private var menuButtonFont: Font { .system(size: isExpanded ? scaledButtonUnit * 3.1 : compactButtonLabelSize) }
-    let isIpad = UIDevice.current.userInterfaceIdiom == .pad
   
     // MARK: - Top Level Parent View
     var body: some View {
@@ -263,7 +278,7 @@ struct MainMenuView: View {
                     .accessibilityHidden(while: isInSubmenu)
             }
         }
-        .accessibilityHidden(showingRules)
+        .accessibilityHidden(while: showingRules)
         .overlay {
             if showingRules {
                 RulesView(gameType: availableGames[activeGameIndex].type, showsGinKnockRules: viewModel.is1v1, isExpanded: isExpanded) {
@@ -284,11 +299,16 @@ struct MainMenuView: View {
             preloadWins()
             preloadThemeArtwork()
         }
+        .onReceive(NotificationCenter.default.publisher(for: WinTracker.didChange)) { _ in
+            preloadWins() // wins have come in from another of the player's devices
+        }
         .task {
             await store.start()
         }
         .accessibilityAction(.escape) {
-            if showingThemes { // Closes the themes menu
+            if deckPreview != nil { // Turns the deck preview back over, onto the themes menu
+                closeDeckPreview()
+            } else if showingThemes { // Closes the themes menu
                 closeThemes()
             } else if showingRules { // Closes the rules view
                 withAnimation(.easeInOut(duration: 0.4).speed(motionSpeed)) {
@@ -320,7 +340,11 @@ struct MainMenuView: View {
                 .accessibilityRepresentation {
                     //if !isInSubmenu {
                         if showingThemes {
-                            priceFace
+                            //Not `priceFace`, which read out the hint and the price both: the preview the hint is
+                            //about is an action on the hand (`MenuCardWheel`). And only what has the line, or the
+                            //"Restore Purchases" waiting off it is read out too.
+                            priceText
+                                .environment(\.showsOnlyCurrentSwap, true)
                         } else {
                             winCounterFace
                         }
@@ -350,7 +374,7 @@ struct MainMenuView: View {
                 .ignoresSafeArea()
         )
         .wipedAway(byHandLifted: isInSubmenu) //by the cards themselves, not on a timer beside them
-        .accessibilityHidden(isTitleBarHidden)
+        .accessibilityHidden(while: isTitleBarHidden)
     }
     
     private var mainTitle: some View {
@@ -359,7 +383,7 @@ struct MainMenuView: View {
 
             themeTitleFace
         }
-        .padding(.top, isExpanded ? (isIpad ? 30 : 15) : 0) //pretty sure spacing doesnt include safearea - first element
+        .padding(.top, isExpanded ? 15 : 0) //pretty sure spacing doesnt include safearea - first element
         .scaleEffect(isExpanded ? 1.2 : 1)
         .rotation3DEffect(.degrees(showingThemes ? -180 : 0), axis: (x: 0, y: 1, z: 0))
         //eagleOverlay is attached after the 3D flip so it never rotates with the title, and as an
@@ -468,7 +492,7 @@ struct MainMenuView: View {
         themeName + (activeTheme.emoji.map { " " + $0 } ?? "")
     }
 
-    /// The active theme's name with its emoji after it — on its left in Arabic, where the menu lays out
+    /// The active theme's name with its emoji after it — on its left in Arabic and Hebrew, where the menu lays out
     /// right to left. The emoji is its own view, so Enchanted's and Tarot's can shapeshift and the spider
     /// can find the web.
     @ViewBuilder
@@ -521,12 +545,14 @@ struct MainMenuView: View {
             .accessibilityHidden(!showingThemes)
     }
 
-    /// Eagle emoji that flies across the screen (right to left) while the American Flag theme is showing.
+    /// Eagle emoji that flies across the screen while the American Flag theme is showing: right to left, or
+    /// left to right in a right-to-left language, where SwiftUI mirrors the pass (`EagleGlide`).
     private var eagleOverlay: some View {
         Text("🦅")
             .font(.system(size: isExpanded ? 40 : 30))
             //.shadow(color: .black.opacity(0.25), radius: 5)
-            .modifier(EagleGlide(progress: eagleProgress, screenWidth: UIScreen.main.bounds.width))
+            .flipsForRightToLeftLayoutDirection(true) //🦅 is drawn facing left: turned to face the way it flies where its pass is mirrored
+            .modifier(EagleGlide(progress: eagleProgress, screenWidth: containerWidth))
             .opacity(isEagleFlying ? eagleOpacity : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -667,8 +693,9 @@ struct MainMenuView: View {
             //🐟 is drawn facing left and the whole leap travels right, so it's mirrored once here,
             //underneath KoiArc, leaving that free to rotate it into the direction of travel as normal.
             .scaleEffect(x: -1)
+            .flipsForRightToLeftLayoutDirection(true) //and mirrored back where the leap is mirrored too, and travels left
             .modifier(KoiArc(progress: koiProgress,
-                             screenWidth: UIScreen.main.bounds.width,
+                             screenWidth: containerWidth,
                              exitY: koiExitOffsetY))
             //Measures how far up the fish must travel to clear the top of the screen. Taken outside
             //KoiArc, so it's where the fish rests rather than wherever the leap has carried it — measured
@@ -701,7 +728,7 @@ struct MainMenuView: View {
         resetTransaction.disablesAnimations = true
         //Not from the very start of the arc but from just off the left edge, already swimming: the arc's
         //first stretch is the fish easing out of rest where none of it shows.
-        let entry = KoiArc.entryProgress(screenWidth: UIScreen.main.bounds.width)
+        let entry = KoiArc.entryProgress(screenWidth: containerWidth)
         withTransaction(resetTransaction) {
             koiProgress = entry //snap back off-screen left, at the waterline
             koiExitOffsetY = koiExit.y ?? koiExitOffsetY //held for the whole leap, so the arc never changes shape mid-flight
@@ -1030,7 +1057,15 @@ struct MainMenuView: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.7).speed(motionSpeed), value: isExpanded)
         .scaleEffect(isExpanded ? 1.2 : 1)
         .rotation3DEffect(.degrees(showingThemes ? -180 : 0), axis: (x: 0, y: 1, z: 0))
-        // Here rather than on `priceFace`, whose identity changes with the kind of label (`priceLineRevision`).
+        .task(id: previewHintDeck) {
+            guard let deck = previewHintDeck else { return }
+            try? await Task.sleep(for: previewHintDuration)
+            guard !Task.isCancelled else { return } //swiped on to another theme, or out of the picker: the hint gets its full turn next time
+            withAnimation(.snappy.speed(motionSpeed)) {
+                _ = previewHintsSpent.insert(deck)
+            }
+        }
+        // Here rather than on `priceLine`, whose identity changes with the kind of label (`priceLineRevision`).
         .task(id: showingRestore && !isRestoring) {
             guard showingRestore, !isRestoring else { return }
             try? await Task.sleep(for: restoreOfferDuration)
@@ -1042,6 +1077,11 @@ struct MainMenuView: View {
         .onChange(of: showingThemes) { _, isShowing in
             if !isShowing, !isRestoring { showingRestore = false } //a restore under way keeps its spinner
         }
+    }
+
+    /// The full deck on show in the open picker, whose hint is counting down — or nil.
+    private var previewHintDeck: String? {
+        showingThemes && isShowingPreviewHint ? activeTheme.logoCard : nil
     }
     
     private var winCounterFace: some View {
@@ -1056,7 +1096,7 @@ struct MainMenuView: View {
         }
         .fixedSize(horizontal: true, vertical: false)
         .modifier(FlipOpacity(rotation: showingThemes ? 180 : 0))
-        .accessibilityHidden(showingThemes)
+        .accessibilityHidden(while: showingThemes)
     }
 
     private var winCountContent: some View {
@@ -1096,7 +1136,7 @@ struct MainMenuView: View {
     }
     
     private var priceFace: some View {
-        priceText
+        priceLine
             .foregroundColor(.white)
             .shadow(color: .white.opacity(0.33), radius: 5)
             .fixedSize(horizontal: true, vertical: false)
@@ -1128,7 +1168,7 @@ struct MainMenuView: View {
                     menuButtons(in: proxy.size)
                 }
                 .wipedAway(byHandLifted: isInSubmenu)
-                .accessibilityHidden(isTitleBarHidden)
+                .accessibilityHidden(while: isTitleBarHidden)
             }
     }
 
@@ -1170,7 +1210,9 @@ struct MainMenuView: View {
         Button(action: {
             let impact = UIImpactFeedbackGenerator(style: .medium)
             impact.impactOccurred()
-            if showingThemes {
+            if deckPreview != nil {
+                closeDeckPreview() //back a step at a time: the deck to the themes, then the themes to the games
+            } else if showingThemes {
                 closeThemes()
             } else {
                 withAnimation(.spring(response: 0.2, dampingFraction: 0.7).speed(motionSpeed)) {
@@ -1231,6 +1273,7 @@ struct MainMenuView: View {
                     }
                 }
             )
+            .contentShape(.rect) //the gap between the icon and the word takes taps too
         }
         .buttonStyle(.plain) //turns off the accessibility background showing the button shape we do this manually
         .accessibilityLabel(showingThemes
@@ -1245,10 +1288,14 @@ struct MainMenuView: View {
                 let impact = UIImpactFeedbackGenerator(style: .medium)
                 impact.impactOccurred()
                 activeThemeIndex = selectedThemeIndex
-                withAnimation(.spring(response: 1, dampingFraction: 0.7).speed(motionSpeed)) {
+                withAnimation(MenuCardWheel.openingTurn.speed(motionSpeed)) {
                     showingThemes = true
                 }
                 Task { await store.loadProductsIfMissing() } // prices that failed to load get another try
+
+            } else if deckPreview != nil { // Looking through a deck: shrink or enlarge its cards, as in a game
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                previewEnlarged.toggle()
 
             } else { // In themes mode: equip the active theme (handles win-lock, ownership, purchase, and already-selected)
                 selectTheme(at: activeThemeIndex)
@@ -1267,6 +1314,15 @@ struct MainMenuView: View {
                                 .combined(with: .opacity)
                                 .combined(with: .scale(scale: 0.5, anchor: .leading))
                             )
+                    } else if deckPreview != nil {
+                        previewSizeLabel
+                            .font(menuButtonFont)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.white)
+                            .transition(
+                                .move(edge: .trailing)
+                                .combined(with: .opacity)
+                            )
                     } else {
                         Text("Select")
                             .font(menuButtonFont)
@@ -1282,14 +1338,15 @@ struct MainMenuView: View {
                 
                 
                 let iconRenderSize = scaledButtonUnit * 7 // fixed render size; scaleEffect handles compact/expanded sizing
-                Image(systemName: showingThemes ? "checkmark.circle.fill" : "paintpalette.fill")
+                Image(systemName: customizationIcon)
                     .font(.system(size: iconRenderSize, weight: showingThemes ? .semibold : .regular))
                     .frame(width: iconRenderSize, height: iconRenderSize)
                     .symbolRenderingMode(.multicolor)
+                    .foregroundStyle(.white) //the preview's arrows have no color of their own, and would be black in light mode
                     .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: selectedThemeIndex)
                     .applyGradientSymbolColor()
-                    .saturation(showingThemes && (isThemeSelected || isActiveThemeWinLocked) ? 0 : 1)
+                    .saturation(showingThemes && deckPreview == nil && (isThemeSelected || isActiveThemeWinLocked) ? 0 : 1)
                     .shadow(color: .black.opacity(0.15), radius: 5, x: 5, y: 5)
                     .scaleEffect(buttonSize / iconRenderSize)
                     .frame(width: buttonSize, height: buttonSize)
@@ -1305,15 +1362,31 @@ struct MainMenuView: View {
                     }
                 }
             )
+            .contentShape(.rect) //the gap between the icon and the word takes taps too
         }
         .buttonStyle(.plain) //turns off the accessibility background showing the button shape
-        .accessibilityLabel(showingThemes
+        .accessibilityLabel(deckPreview != nil
+            ? previewSizeLabel
+            : showingThemes
             ? Text("Select", comment: "VoiceOver accessibility label – confirm the highlighted theme selection")
             : Text("Themes", comment: "VoiceOver accessibility label – opens the theme picker"))
         .accessibilityAddTraits(.isButton)
     }
     
     
+    private var customizationIcon: String {
+        guard showingThemes else { return "paintpalette.fill" }
+        guard deckPreview != nil else { return "checkmark.circle.fill" }
+        // `CardSizeButton`'s: arrows in to shrink enlarged cards, arrows out to enlarge shrunk ones.
+        return previewEnlarged ? "arrow.up.right.and.arrow.down.left" : "arrow.down.left.and.arrow.up.right"
+    }
+
+    /// What a tap on the preview's arrows does.
+    private var previewSizeLabel: Text {
+        CardSizeButton.tapText(enlarged: previewEnlarged)
+    }
+
+
     // MARK: - Bottom Section
     private var bottomSection: some View {
         // One hand of cards, serving both carousels. Opening the theme picker turns it over in
@@ -1321,11 +1394,13 @@ struct MainMenuView: View {
         menuCardWheel
         //.zIndex(999) //keep the cards on top
         .frame(minWidth: 0, maxWidth: .infinity) //dont let the cards expand the zstack when they fan out — takes the container's width, NOT the screen's: on iPad Messages hosts us in a card far narrower than the screen, and sizing to the screen laid the whole menu out that wide behind it
-        .scaleEffect(isExpanded ? 1.4 : 1.1)
+        .scaleEffect(cardWheelScale)
         .offset(y: isExpanded ? (isInSubmenu ? -175 : 5) : 40) //40: in compact main menu
         .opacity(isCardWheelHidden ? 0 : 1)
-        .accessibilityHidden(isCardWheelHidden)
+        .accessibilityHidden(while: isCardWheelHidden)
     }
+
+    private var cardWheelScale: CGFloat { isExpanded ? 1.4 : 1.1 }
 
     private var menuCardWheel: some View {
         MenuCardWheel(
@@ -1333,6 +1408,9 @@ struct MainMenuView: View {
             themes: themes,
             showingThemes: showingThemes,
             selectedThemeIndex: selectedThemeIndex,
+            preview: deckPreview,
+            previewEnlarged: previewEnlarged,
+            visibleWidth: containerWidth / cardWheelScale,
             onActiveGameChange: { newIndex, direction in // handle real-time mid-swipe updates
                 if activeGameIndex != newIndex {
                     titleTransitionEdge = direction
@@ -1351,9 +1429,9 @@ struct MainMenuView: View {
                     themeTitleTransitionEdge = (direction == .trailing) ? .leading : .trailing
                     withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
                         // One price rolls over into the next where it stands, and a line that says the same
-                        // stays put. Anything else slides out for the next, as the titles do: "Owned" for a price
-                        // or a price for it. "Restore Purchases" too, whatever's next: rolled away part way through
-                        // a swipe, it wobbled as the line centred itself again.
+                        // stays put. Anything else slides out for the next, as the titles do: "Tap to preview"
+                        // for a price or a price for it, "Owned" for either. "Restore Purchases" too, whatever's
+                        // next: rolled away part way through a swipe, it wobbled as the line centred itself again.
                         let offersRestore = showingRestore && !isRestoring
                         if offersRestore || priceLineKind(of: activeTheme) != priceLineKind(of: themes[newIndex]) { priceLineRevision += 1 }
                         if offersRestore { showingRestore = false }
@@ -1389,9 +1467,12 @@ struct MainMenuView: View {
                 }
             },
             onThemeSelected: { selectedIndex in
-                // Routes through the same endpoint as the Select button so tapping a card
-                // can't bypass the win-lock / ownership / purchase checks.
+                // Routes through the same endpoint as the Select button so activating the carousel
+                // (VoiceOver) can't bypass the win-lock / ownership / purchase checks.
                 selectTheme(at: selectedIndex)
+            },
+            onDeckPreviewed: { index in
+                openDeckPreview(themes[index])
             },
             hasSelectedGame: Binding(
                 get: { activeSubmenu != nil },
@@ -1431,20 +1512,22 @@ struct MainMenuView: View {
     }
 
     /// What a theme's price line says, for whether the next theme's line takes its place or carries it on
-    /// (`priceLineRevision`).
+    /// (`priceLineRevision`). By what it says at the time: a full deck's hint and the price it rolls into are
+    /// one line (`priceLine`), but it's the one showing that the next theme's has to follow.
     private enum PriceLineKind: Equatable {
-        case price, owned, winLock(Int), loading
+        case previewHint, price, owned, winLock(Int), loading
     }
 
     private func priceLineKind(of theme: DeckTheme) -> PriceLineKind {
+        if showsPreviewHint(for: theme) { return .previewHint }
         if let required = theme.requiredWins, WinTracker.shared.totalWins < required { return .winLock(required) }
         guard let productID = theme.productID, !store.isOwned(productID) else { return .owned }
         return store.displayPrice(for: productID) == nil ? .loading : .price
     }
 
-    /// Single entry point for equipping a theme, shared by the Select button, tapping the
-    /// center card, and VoiceOver activation. Enforces win-locks and IAP ownership before
-    /// committing, and kicks off a purchase when the theme is paid and not yet owned.
+    /// Single entry point for equipping a theme, shared by the Select button and VoiceOver
+    /// activation. Enforces win-locks and IAP ownership before committing, and kicks off a
+    /// purchase when the theme is paid and not yet owned.
     private func selectTheme(at index: Int) {
         let theme = themes[index]
 
@@ -1511,6 +1594,27 @@ struct MainMenuView: View {
         }
     }
 
+    /// Turns the picker's hand over into the deck's own cards, its card back in the middle into the joker.
+    private func openDeckPreview(_ theme: DeckTheme) {
+        guard deckPreview == nil else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        let preview = DeckPreview(of: theme)
+        preview.preload()
+        // A deck that's only enlarged so it can be read in a hand (Tarot) shows off its paintings here.
+        previewEnlarged = !theme.startsEnlarged && cardBackSelection.drawsFronts(of: theme.logoCard, at: dynamicTypeSize)
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.8).speed(motionSpeed)) {
+            deckPreview = preview
+            previewHintsSpent.insert(theme.logoCard) //taken up: this deck's price has the line from here
+        }
+    }
+
+    /// Turns the hand back over onto the themes, the previewed deck's still in the middle.
+    private func closeDeckPreview() {
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.8).speed(motionSpeed)) {
+            deckPreview = nil
+        }
+    }
+
     private func commitThemeSelection(index: Int) {
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.success)
@@ -1525,6 +1629,22 @@ struct MainMenuView: View {
 
     }
 
+    /// The line under a theme's name: its price, which the first time on a full deck waits a moment behind "Tap to preview".
+    /// The hint rolls up and out and the price up into its place, as the menu's captions do (`RollingCaption`),
+    /// each about the line's middle (`RollingSwap`).
+    private var priceLine: some View {
+        RollingSwap(showsFirst: isShowingPreviewHint) {
+            Button {
+                openDeckPreview(activeTheme)
+            } label: {
+                Text("Tap to preview", comment: "Shown for a moment under a full deck's name in the theme picker, before its price: tapping its card turns the hand over into the deck's own cards")
+            }
+            .buttonStyle(.plain)
+        } second: {
+            priceText
+        }
+    }
+
     @ViewBuilder
     private var priceText: some View {
         let theme = activeTheme
@@ -1534,13 +1654,15 @@ struct MainMenuView: View {
             if isWinLocked, let required = theme.requiredWins {
                 HStack(spacing: 4) {
                     Image(systemName: "lock.fill")
-                    Text(required == 1 ? "Win a game" : "Win two games")
+                    // Rolls only what differs between the two: "Win" and "game" stay put.
+                    RollingCaption(text: required == 1 ? String(localized: "Win a game") : String(localized: "Win two games"),
+                                   animation: .snappy.speed(motionSpeed))
                 }
             } else if isOwned {
                 Text("Owned") //single branch covers both free themes and paid-but-owned themes so SwiftUI sees no structural change between them
             } else if let productID = theme.productID {
                 // The price rolls up into "Restore Purchases", that into its spinner and the spinner back
-                // into the price (`RollingSwap`).
+                // into the price, each as "Tap to preview" does into the price (`priceLine`).
                 RollingSwap(showsFirst: !showingRestore) {
                     if let price = store.displayPrice(for: productID) {
                         let line = theme.isFullDeck ? String(localized: "\(price) - Full Deck") : String(localized: "\(price) - Card Back")
@@ -1602,7 +1724,7 @@ struct MainMenuView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isExpanded)
-        .transition(.offset(y: UIScreen.main.bounds.height / 2))
+        .transition(.offset(y: HostScreen.shared.sizeOrPhone.height / 2))
     }
     
     private var ginCompactSubmenu: some View {
@@ -1657,7 +1779,7 @@ struct MainMenuView: View {
         //without rendering a hidden ginExpandedSubmenu just to borrow its size
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isExpanded)
-        .transition(.offset(y: UIScreen.main.bounds.height / 2))
+        .transition(.offset(y: HostScreen.shared.sizeOrPhone.height / 2))
     }
     
     private var crazy8sCompactSubmenu: some View {
@@ -1714,7 +1836,7 @@ struct MainMenuView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isExpanded)
-        .transition(.offset(y: UIScreen.main.bounds.height / 2))
+        .transition(.offset(y: HostScreen.shared.sizeOrPhone.height / 2))
     }
 
     private var cribbageCompactSubmenu: some View {
@@ -1823,7 +1945,7 @@ struct MainMenuView: View {
         //without rendering a hidden ginExpandedSubmenu just to borrow its size
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isExpanded)
-        .transition(.offset(y: UIScreen.main.bounds.height / 2))
+        .transition(.offset(y: HostScreen.shared.sizeOrPhone.height / 2))
     }
     
     /// Height a compact submenu body occupies in the Gin/Crazy 8s layout (deck art plus the
@@ -1924,7 +2046,7 @@ struct MainMenuView: View {
                             let convergeY = CGFloat(0.5 - Double(row)) * (cardHeight + verticalSpacing)
 
                             // Calculate the general upward shift to hit the middle of the screen
-                            let verticalShiftToCenter = -(UIScreen.main.bounds.height / 2)
+                            let verticalShiftToCenter = -(HostScreen.shared.sizeOrPhone.height / 2)
                             let targetRotation = Double(col - 1) * -45.0
                             
                             // The animating card back
@@ -1934,8 +2056,8 @@ struct MainMenuView: View {
                                 .frame(height: cardHeight)
                                 .rotationEffect(isAnimated ? Angle(degrees: targetRotation) : Angle(degrees: 0))
                                 .offset(
-                                    x: isAnimated ? (isIpad ? 500 : convergeX) : 0,
-                                    y: isAnimated ? (isIpad ? 250 : verticalShiftToCenter + convergeY) : 0
+                                    x: isAnimated ? convergeX : 0,
+                                    y: isAnimated ? verticalShiftToCenter + convergeY : 0
                                 )
                                 .shadow(radius: 4, x: 2, y: 2)
                                 .opacity(isHidden ? 0 : 1)
@@ -1962,7 +2084,6 @@ struct MainMenuView: View {
                 try? await Task.sleep(nanoseconds: UInt64(200_000_000.0 / speed))
                 cardsAnimatedAway = 0
                 hiddenAnimatedAwayCards = 0
-                jokerIsRed = Bool.random() //fresh red/black flip for the next reveal
                 golfAnimationOrder = [0, 1, 2, 3, 5].shuffled() + [4]
             }
         }) {
@@ -2028,8 +2149,8 @@ struct MainMenuView: View {
                     .cardFoil(cardBackSelection.selectedName)
                     .frame(height: viewModel.presentationStyle == .expanded ? 200 : 150) // Make cards bigger in expanded!
                     .rotationEffect(i >= 5 - cardsAnimatedAway ? Angle(degrees: 45) : Angle(degrees: 0))
-                    .offset(x: i >= 5 - cardsAnimatedAway ? (isIpad ? 400 : 225) : CGFloat(-i) * 3,
-                            y: i >= 5 - cardsAnimatedAway ? (isIpad ? 300 : -450) : CGFloat(-i) * 3)
+                    .offset(x: i >= 5 - cardsAnimatedAway ? 225 : CGFloat(-i) * 3,
+                            y: i >= 5 - cardsAnimatedAway ? -450 : CGFloat(-i) * 3)
                     .shadow(radius: i == 0 ? 8 : 4, x: 2, y: 2) // 0 is the bottom card
                     .opacity(i >= 5 - hiddenAnimatedAwayCards ? 0 : 1)
             }
@@ -2048,6 +2169,9 @@ struct MainMenuView: View {
                 let selectedGameType = availableGames[activeGameIndex].type
                 onStartGame(selectedGameType, handSize)
                 DispatchQueue.main.async {
+                    if cardsAnimatedAway == (activeSubmenu == .golf ? 5 : 4) { //the last card over the joker is about to leave
+                        jokerBaseName = MenuJoker.next()
+                    }
                     withAnimation(.spring(duration: 0.8)) { //animaiton ignores speed modifier. the game being created in the text field does not slow down
                         cardsAnimatedAway += 1
                     }

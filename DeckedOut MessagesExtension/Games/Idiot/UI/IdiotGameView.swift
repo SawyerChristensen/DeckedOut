@@ -69,11 +69,10 @@ struct IdiotGameView: View {
         }
         .background(FeltBackgroundView())
         .overlay { statusOverlay }
-        .accessibilityHidden(showRules)
+        .accessibilityHidden(while: showRules)
         .overlay {
             if showRules {
                 RulesView(gameType: .idiot, idiotVariant: game.variant, isExpanded: true, onDismiss: { showRules = false })
-                    .frame(maxWidth: UIScreen.main.bounds.width)
                     .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
             }
         }

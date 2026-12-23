@@ -7,112 +7,46 @@
 
 import SwiftUI
 
-/// Shared felt background used across all game views, transcripts, menus, and overlays.
+/// The felt under every screen here, as the screen's background: game views, transcripts, the menu.
 ///
-/// PocketPoker's cloth (`feltTile`, a copy of PocketPokerKit's), tiled: a tile can be laid over a
-/// space of any size and its weave stays the same size, so the felt covers the whole sheet, card
-/// or bubble it's in, edge to edge. It used to be a photograph framed to `UIScreen.main.bounds`,
-/// which fell short wherever the space wasn't the screen's: on an iPhone Duo's outer screen the
-/// sheet is wider than that frame, and white showed down its right side. (In step with
-/// PocketPoker, 2026-11-15.)
+/// It paints nothing. The felt is the page's own colour (`PageFelt`), and this is the bare felt a
+/// player can touch: a gesture on a screen fires on the empty table around its cards too.
 struct FeltBackgroundView: View {
     var body: some View {
-        ZStack {
-            ScreenCover(fill: .felt)
-            // The felt photograph took taps, so a gesture on a screen also fired on its bare felt.
-            // The cover only paints; this keeps that.
-            Color.clear.contentShape(Rectangle())
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        Color.clear
+            .contentShape(Rectangle())
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
-/// Paints the whole of the screen it's in — the space Messages gives the extension, a transcript
-/// bubble — however the view it's placed in sits inside it: past the safe area, past a scale, from
-/// the screen's top left. SwiftUI only lets a background reclaim the safe-area insets of the view
-/// it's attached to, and an iPad's screen laid out at the design size and scaled down (see
-/// `MessagesViewController.layoutFittedView`) is bigger, in its own points, than the card.
+/// The felt itself: the colour of the page Messages gives the extension — the sheet, an iPad's card,
+/// a transcript bubble — with every screen laid on it clear (`MessagesViewController.presentView`).
 ///
-/// It doesn't take touches: put something that does above it where they matter.
-struct ScreenCover: UIViewRepresentable {
-    enum Fill: Equatable {
-        /// The felt tile.
-        case felt
-        case color(UIColor)
+/// Being the page, it can't come away from it. Messages resizes the page inside its own animation
+/// while SwiftUI lays the screen out again in its own time, sometimes in the middle of that
+/// animation, so a felt that's a view on the page has to chase it, and each one that did fell behind
+/// somewhere, showing the white underneath:
+/// - a photograph sized to the phone's screen fell short of an iPhone Duo's, and of any screen drawn
+///   scaled down to fit;
+/// - a layer laid over the page's bounds got to the new size at once, ahead of the sheet, and left
+///   white below it on the way down to compact;
+/// - a view that followed every move of the views around it came down late when a new game shrank
+///   the page by itself, and left white across the top.
+///
+/// In step with PocketPoker.
+enum PageFelt {
+    static func lay(on page: UIView) {
+        // On the layer rather than as the view's colour: the render server fills it from the one
+        // tile, at any size. The view's own colour goes, so UIKit never paints it back over this.
+        page.backgroundColor = nil
+        page.layer.backgroundColor = cloth
     }
 
-    let fill: Fill
-
-    func makeUIView(context: Context) -> ScreenCoverView { ScreenCoverView() }
-
-    func updateUIView(_ view: ScreenCoverView, context: Context) {
-        view.fill = fill
-    }
-}
-
-final class ScreenCoverView: UIView {
-    var fill: ScreenCover.Fill = .felt {
-        didSet { if fill != oldValue { paint() } }
-    }
-
-    /// What's painted: the screen's bounds, wherever that puts it relative to this view.
-    private let cover = CALayer()
-
-    /// The tile at PocketPoker's weave (0.4 points a pixel), as a colour a layer is filled with on
-    /// the render server, so a layer of any size costs one tile. Decoded once. (`Bundle.kit` is the
-    /// extension's own bundle here; see `KitBundle.swift`.)
-    private static let felt: CGColor? = {
+    /// PocketPoker's cloth (`feltTile`, a copy of PocketPokerKit's) at its weave (0.4 points a pixel), as a colour. Decoded once.
+    private static let cloth: CGColor? = {
         guard let tile = UIImage(named: "feltTile", in: .kit, with: nil)?.preparingForDisplay()?.cgImage
         else { return nil }
         return UIColor(patternImage: UIImage(cgImage: tile, scale: 1 / 0.4, orientation: .up)).cgColor
     }()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isUserInteractionEnabled = false
-        backgroundColor = .clear
-        clipsToBounds = false
-        layer.addSublayer(cover)
-        paint()
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    private func paint() {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        switch fill {
-        case .felt: cover.backgroundColor = Self.felt
-        case .color(let color): cover.backgroundColor = color.cgColor
-        }
-        CATransaction.commit()
-    }
-
-    /// The view of the controller this is shown by — the hosting controller's — which is the space
-    /// the screen fills.
-    private var screen: UIView? {
-        var view = superview
-        while let candidate = view {
-            if candidate.next is UIViewController { return candidate }
-            view = candidate.superview
-        }
-        return nil
-    }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        setNeedsLayout()
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let frame = screen.map { convert($0.bounds, from: $0) } ?? bounds
-        guard cover.frame != frame else { return }
-        // Layers of one's own animate every change by default; this one moves with the view.
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        cover.frame = frame
-        CATransaction.commit()
-    }
 }

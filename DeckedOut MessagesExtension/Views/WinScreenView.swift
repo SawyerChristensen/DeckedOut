@@ -20,32 +20,37 @@ struct WinScreenView: View {
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
     @State private var animateIn = false
     @State private var dismissed = false
+    @Environment(\.displayScale) private var displayScale
+    /// When the trophy's first glint comes (`GoldTrophyGlint`): once the card has sprung in.
+    @State private var glintsFrom: TimeInterval?
+    /// How long the card's spring takes to bring it in, near enough.
+    private static let landing: TimeInterval = 0.9
+    /// The narrowest the card's contents get.
+    private static let minimumWidth: CGFloat = 160
 
     var body: some View {
         if !dismissed {
             ZStack {
-                Color.black.opacity(animateIn ? 0.3 : 0.0)
+                // The dim covers the whole sheet, past the safe area and past the scale a small sheet's
+                // table is drawn at: it's drawn far past all four edges, so they stay covered while the
+                // page changes size, too. It takes no touches, so a clear layer over it does: a tap
+                // anywhere off the card puts the card away.
+                Color.black
+                    .padding(-1000)
+                    .opacity(animateIn ? 0.3 : 0.0)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                Color.clear
+                    .contentShape(Rectangle())
                     .ignoresSafeArea()
                     .onTapGesture { dismiss() }
+                    // VoiceOver has the close button and the escape scrub instead.
+                    .accessibilityHidden(true)
 
                 VStack(spacing: 25) {
-                    Image(systemName: "trophy.fill")
-                        .font(.system(size: 80))
-                        .foregroundStyle(playerHasWon ? LinearGradient(colors: [ //the golden win color scheme
-                            Color(red: 1.0, green: 1.0, blue: 0.6),
-                            Color(red: 1.0, green: 0.8, blue: 0.33)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                        ) : LinearGradient(colors: [ //the red loss color scheme
-                            Color(red: 1.0, green: 0.4, blue: 0.4),
-                            Color(red: 1.0, green: 0.0, blue: 0.0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                        ))
-                        .shadow(color: playerHasWon ? Color.winYellow : Color.lossRed, radius: 10)
+                    trophy
                         .scaleEffect(animateIn ? 1.0 : 0.5)
+                        .accessibilityHidden(true) //the words under it say who won
 
                     VStack(spacing: 8) {
                         Text(winMessage)
@@ -88,6 +93,12 @@ struct WinScreenView: View {
                         }
                     }
                 }
+                // A short message ("Out!") still leaves the trophy clear of the close button.
+                .frame(minWidth: Self.minimumWidth)
+                // The result reads as one line, and the close button stays a control of its own.
+                .accessibilityElement(children: .combine)
+                // VoiceOver's own "close", the two-finger scrub, stands in for the tap off the card.
+                .accessibilityAction(.escape) { dismiss() }
                 .padding(40)
                 .background(
                     RoundedRectangle(cornerRadius: 25)
@@ -97,7 +108,11 @@ struct WinScreenView: View {
                                 .stroke(Color.white.opacity(0.2), lineWidth: 1)
                         )
                 )
-                //.onTapGesture { dismiss() }
+                // A plain way out, in the corner, for anyone who doesn't think to tap off the card.
+                .overlay(alignment: .topTrailing) {
+                    WinScreenCloseButton(action: dismiss)
+                        .padding(16)
+                }
                 .scaleEffect(animateIn ? 1.0 : 0.8)
                 .opacity(animateIn ? 1.0 : 0.0)
             }
@@ -105,7 +120,12 @@ struct WinScreenView: View {
                 withAnimation(.spring(response: 1, dampingFraction: 0.7).speed(motionSpeed)) {
                     animateIn = true
                 }
-                if playerHasWon && WinTracker.shared.totalWins >= 2 {
+                if playerHasWon { glintsFrom = Date.timeIntervalSinceReferenceDate + Self.landing / motionSpeed }
+                // Every game won asks, the first one included. Nothing on the app's side can tell
+                // whether the player has rated already; the system holds the sheet back on its own
+                // (never more than three times a year, never in TestFlight), so asking on every win
+                // costs nothing once it has been shown. (In step with PocketPoker.)
+                if playerHasWon {
                     Task {
                         try? await Task.sleep(for: .seconds(1))
                         await MainActor.run { requestReview() }
@@ -115,9 +135,90 @@ struct WinScreenView: View {
         }
     }
 
+    /// Polished gold for a win, as in the bubble (`GameOverTranscriptView`), with a glint on its lip
+    /// every few seconds; the same symbol in red for a loss.
+    @ViewBuilder
+    private var trophy: some View {
+        if playerHasWon {
+            GoldTrophy.image(size: 80, displayScale: displayScale)
+                .shadow(color: .black.opacity(0.25), radius: 6, x: 3, y: 4)
+                .overlay {
+                    if let glintsFrom {
+                        GoldTrophyGlint(size: 80, start: glintsFrom)
+                    }
+                }
+        } else {
+            Image(systemName: "trophy.fill")
+                .font(.system(size: 80))
+                .foregroundStyle(LinearGradient(colors: [
+                    Color(red: 1.0, green: 0.4, blue: 0.4),
+                    Color(red: 1.0, green: 0.0, blue: 0.0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+                ))
+                .shadow(color: Color.lossRed, radius: 10)
+        }
+    }
+
     private func dismiss() {
         withAnimation(.easeOut(duration: 0.3).speed(motionSpeed)) {
             dismissed = true
         }
+    }
+}
+
+/// The card's close button: Apple's own, not a drawing of one. From iOS 26 the system close button
+/// in Liquid Glass (`Button(role: .close)`, the X a sheet's toolbar shows); before that UIKit's
+/// (`UIButton(type: .close)`), the grey disc with an X. Both bring their own X, size and "Close" in
+/// every language. Both in their dark appearance whatever the phone's setting: the card is a dark
+/// one with white type, and the light glass stands out on it as a bright white disc. (In step with
+/// PocketPoker's `GameOverView`.)
+private struct WinScreenCloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Group {
+            if #available(iOS 26.0, *) {
+                // Outside a toolbar the role alone draws the word "Close"; the X is the toolbar's.
+                Button(role: .close, action: action) {
+                    Label {
+                        Text("Close", comment: "VoiceOver accessibility label for the rules window close button")
+                    } icon: {
+                        Image(systemName: "xmark")
+                    }
+                    .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+            } else {
+                SystemCloseButton(action: action)
+                    .fixedSize()
+            }
+        }
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// UIKit's close button, for iOS 17 and 18.
+private struct SystemCloseButton: UIViewRepresentable {
+    let action: () -> Void
+
+    func makeUIView(context: Context) -> UIButton {
+        let coordinator = context.coordinator
+        let button = UIButton(type: .close, primaryAction: UIAction { _ in coordinator.action() })
+        button.overrideUserInterfaceStyle = .dark
+        return button
+    }
+
+    func updateUIView(_ button: UIButton, context: Context) {
+        context.coordinator.action = action
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
+
+    final class Coordinator {
+        var action: () -> Void
+        init(action: @escaping () -> Void) { self.action = action }
     }
 }

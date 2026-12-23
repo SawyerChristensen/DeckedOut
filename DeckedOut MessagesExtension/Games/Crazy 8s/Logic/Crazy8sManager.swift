@@ -127,6 +127,8 @@ enum Crazy8sVariant: String, Codable {
                 return ["O", "C", "H", "O", "S", "L", "O", "C", "O", "S"]
             } else if currentLanguage.hasPrefix("sv") {
                 return ["V", "A", "N", "D", "A", "T", "T", "A"]
+            } else if currentLanguage.hasPrefix("he") {
+                return ["8", "מ", "ש", "ו", "ג", "ע"]   // dealt from the right (`DeckInviteChant.direction(of:)`)
             } else if currentLanguage.hasPrefix("tr") {
                 return ["C", "I", "L", "G", "I", "N", "8", "L", "I"]
             } else { // Default (English)

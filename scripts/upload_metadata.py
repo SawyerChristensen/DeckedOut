@@ -79,10 +79,13 @@ LOCALE_MAP: dict[str, str] = {
     "es": "es-ES",
     "fi": "fi",
     "fr": "fr-FR",
+    "he": "he",
     "hi": "hi",
+    "id": "id",
     "it": "it",
     "ja": "ja",
     "ko": "ko",
+    "ms": "ms",
     "nb": "no",
     "nl": "nl-NL",
     "pl": "pl",
@@ -90,6 +93,7 @@ LOCALE_MAP: dict[str, str] = {
     "pt-PT": "pt-PT",
     "ru": "ru",
     "sv": "sv",
+    "th": "th",
     "tr": "tr",
     "vi": "vi",
     "zh-Hans": "zh-Hans",
@@ -104,10 +108,13 @@ LANGUAGE_NAMES: dict[str, str] = {
     "es": "Spanish (Spain)",
     "fi": "Finnish",
     "fr": "French (France)",
+    "he": "Hebrew",
     "hi": "Hindi",
+    "id": "Indonesian",
     "it": "Italian",
     "ja": "Japanese",
     "ko": "Korean",
+    "ms": "Malay",
     "nb": "Norwegian Bokmål",
     "nl": "Dutch",
     "pl": "Polish",
@@ -115,6 +122,7 @@ LANGUAGE_NAMES: dict[str, str] = {
     "pt-PT": "Portuguese (Portugal)",
     "ru": "Russian",
     "sv": "Swedish",
+    "th": "Thai",
     "tr": "Turkish",
     "vi": "Vietnamese",
     "zh-Hans": "Simplified Chinese",
@@ -412,6 +420,10 @@ def upload_app_info_localizations(client: ASCClient, app_id: str,
             if current_attrs.get(asc_loc, {}).get(asc_attr) == val:
                 continue
             attributes[asc_attr] = val
+        # A new locale starts without the privacy policy link; give it en-US's.
+        link = current_attrs.get("en-US", {}).get("privacyPolicyUrl")
+        if link and not current_attrs.get(asc_loc, {}).get("privacyPolicyUrl"):
+            attributes["privacyPolicyUrl"] = link
         if not attributes:
             continue
 
@@ -500,6 +512,11 @@ def upload_version_localizations(client: ASCClient, app_id: str, version_id: str
                 if inherited and current_attrs.get(asc_loc, {}).get(asc_attr) != inherited:
                     attributes[asc_attr] = inherited
                     sources.append(f"{asc_attr}=inherited")
+        # A new locale starts without the support link; give it en-US's.
+        link = current_attrs.get("en-US", {}).get("supportUrl")
+        if link and not current_attrs.get(asc_loc, {}).get("supportUrl"):
+            attributes["supportUrl"] = link
+            sources.append("supportUrl=en-US")
         if not attributes:
             continue
 
