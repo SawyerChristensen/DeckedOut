@@ -36,7 +36,7 @@ struct MenuFlipCard: View, Animatable {
     /// it is face down in the hand. Changes as the wheel is scrolled.
     var spin: Double
     /// How far the card has turned over into the theme picker. The hand goes over a card at a time
-    /// (`MenuCardWheel.sweeping`), so each is at its own point of the turn.
+    /// (`MenuCardWheel.handTurnAnimation`), so each is at its own point of the turn.
     /// Magnitude runs 0 to 180; the *sign* is which way round the hand turns, and it is the caller's
     /// to choose (see `MenuCardWheel`, which turns the same way the header title does).
     ///

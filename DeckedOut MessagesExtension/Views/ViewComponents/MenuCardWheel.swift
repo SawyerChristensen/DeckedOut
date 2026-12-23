@@ -240,15 +240,13 @@ struct MenuCardWheel: View {
         Self.selectionAnimation(reduceMotion: reduceMotion, rising: hasSelectedGame)
     }
 
-    /// The spring each card turns over on, on the way in: onto the themes, and on from them into a deck's
-    /// cards. The title and the buttons (`MainMenuView`) turn on it too as the picker opens, so they stay
-    /// with the cards.
-    static let openingTurn: Animation = .spring(response: 0.7, dampingFraction: 0.7)
+    /// The spring each card turns over on when the whole hand does: onto the themes, on from them into a
+    /// deck's cards, and back out of either. The title and the buttons (`MainMenuView`) turn on it too as
+    /// the picker opens and closes, so they stay with the cards.
+    static let handTurn: Animation = .spring(response: 0.8, dampingFraction: 0.7)
 
-    /// How long after the first card on screen the last one starts, when the hand turns over: on the way in,
-    /// and on the slower way back out.
-    private static let openingSweepDuration: Double = 0.3
-    private static let closingSweepDuration: Double = 0.4
+    /// How long after the first card on screen the last one starts, when the hand turns over.
+    private static let sweepDuration: Double = 0.4
 
     /// How many cards either side of the middle one are on screen. The ones past that turn along with the
     /// last that is, so a sweep never starts (or is still going) out of sight.
@@ -262,7 +260,7 @@ struct MenuCardWheel: View {
         } ?? 1
     }
 
-    /// `turn` for one card of the hand as it all turns over, card by card across the screen: from the trailing
+    /// `handTurn` for one card of the hand as it all turns over, card by card across the screen: from the trailing
     /// side on the way in (`forward`: games to themes, themes to a deck's cards), which is the side the
     /// Themes button is on, and from the leading side on the way back. In a right-to-left language SwiftUI
     /// lays the hand out and turns its cards the other way round, so going by slot mirrors the sweep to match.
@@ -270,31 +268,14 @@ struct MenuCardWheel: View {
     /// `startingFresh`, or the sweep is only there the first time: turned over again within a couple of
     /// seconds of turning back, each card's turn was merged into its last one, whose clock was already
     /// past the delay, and the whole hand went over at once.
-    private func sweeping(_ turn: Animation, to slot: Int, forward: Bool) -> Animation {
+    private func handTurnAnimation(for slot: Int, forward: Bool) -> Animation {
         let placesAlong = slot - currentCenterIndex
         let placesIn = visibleReach + (forward ? -placesAlong : placesAlong)
         let progress = min(max(Double(placesIn) / Double(2 * visibleReach), 0), 1)
-        return turn
-            .delay(progress * (forward ? Self.openingSweepDuration : Self.closingSweepDuration))
+        return Self.handTurn
+            .delay(progress * Self.sweepDuration)
             .speed(motionSpeed)
             .startingFresh
-    }
-
-    /// The turn on the way in, the same from the games to the themes as from the themes to a deck's cards.
-    private func openingAnimation(for slot: Int) -> Animation {
-        sweeping(Self.openingTurn, to: slot, forward: true)
-    }
-
-    /// The turn between the games and the themes: the spring the header title turns on (`MainMenuView`).
-    private func menuFlipAnimation(for slot: Int) -> Animation {
-        showingThemes ? openingAnimation(for: slot)
-            : sweeping(.spring(response: 1, dampingFraction: 0.7), to: slot, forward: false)
-    }
-
-    /// The turn into a deck's preview and back out.
-    private func previewFlipAnimation(for slot: Int) -> Animation {
-        showingPreview ? openingAnimation(for: slot)
-            : sweeping(.spring(response: 0.8, dampingFraction: 0.75), to: slot, forward: false)
     }
 
     // MARK: - Peek
@@ -420,7 +401,7 @@ struct MenuCardWheel: View {
                         // picker): right on the way in, back left on the way out.
                         menuFlip: showingThemes ? -180 : 0,
                         previewFlip: showingPreview ? -180 : 0,
-                        // Lets go as the picker closes, on the same animation (`menuFlipAnimation`), so the
+                        // Lets go as the picker closes, on the same animation (`handTurnAnimation`), so the
                         // turn back to the joker's card back and the turn back to the game are one movement.
                         peekFlip: slot == peekedSlot && isPeekTurned && showingThemes ? -180 : 0,
                         jokerFlip: Double(jokerTurns[slot, default: 0]) * -180,
@@ -434,8 +415,8 @@ struct MenuCardWheel: View {
                         peekName: peekName,
                         cardHeight: cardHeight
                     )
-                    .animation(menuFlipAnimation(for: slot), value: showingThemes)
-                    .animation(previewFlipAnimation(for: slot), value: showingPreview)
+                    .animation(handTurnAnimation(for: slot, forward: showingThemes), value: showingThemes)
+                    .animation(handTurnAnimation(for: slot, forward: showingPreview), value: showingPreview)
                     .zIndex(Double(visibleCount) - abs(distance))
                     // Resting fan — owned by the drag/flick settle.
                     .rotationEffect(.degrees(distance * restingFanAngle))

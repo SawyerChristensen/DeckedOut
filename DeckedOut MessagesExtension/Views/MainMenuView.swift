@@ -1288,7 +1288,7 @@ struct MainMenuView: View {
                 let impact = UIImpactFeedbackGenerator(style: .medium)
                 impact.impactOccurred()
                 activeThemeIndex = selectedThemeIndex
-                withAnimation(MenuCardWheel.openingTurn.speed(motionSpeed)) {
+                withAnimation(MenuCardWheel.handTurn.speed(motionSpeed)) {
                     showingThemes = true
                 }
                 Task { await store.loadProductsIfMissing() } // prices that failed to load get another try
@@ -1578,14 +1578,14 @@ struct MainMenuView: View {
     /// title, which flips with the same plane and resizes with the same index.
     ///
     /// The completion is guarded on `showingThemes` still being false when it actually runs. Without
-    /// that, a fast reopen-and-preview inside this spring's ~1.5s settle time races it: this closure
+    /// that, a fast reopen-and-preview before this spring has settled races it: this closure
     /// is scheduled once, at a fixed delay, against whatever `selectedThemeIndex` was at *call* time —
     /// it has no idea the user came back in and is now previewing a different card. It would land after
     /// that preview and silently overwrite `activeThemeIndex` back to the equipped theme, reading as the
     /// new preview flashing in and then reverting. Checking `showingThemes` at fire time (not just
     /// capturing it) makes the stale completion from an already-superseded close a no-op instead.
     private func closeThemes() {
-        withAnimation(.spring(response: 1, dampingFraction: 0.7).speed(motionSpeed)) {
+        withAnimation(MenuCardWheel.handTurn.speed(motionSpeed)) {
             showingThemes = false
         } completion: {
             if !showingThemes {
@@ -1623,7 +1623,7 @@ struct MainMenuView: View {
         }
         cardBackSelection.selectedName = themes[index].logoCard
 
-        withAnimation(.spring(response: 1, dampingFraction: 0.7).speed(motionSpeed)) { //send the user back to the main menu
+        withAnimation(MenuCardWheel.handTurn.speed(motionSpeed)) { //send the user back to the main menu
             showingThemes = false
         }
 
