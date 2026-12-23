@@ -14,11 +14,19 @@ struct RollingCaption: View {
     let text: String
     /// What the roll rides on.
     var animation: Animation = .snappy
+    /// Whether a word stays or rolls whole, for lines of different words rather than one with a different
+    /// count (`CaptionPairing`).
+    var byWord = false
 
     /// The pieces on screen: runs of letters that roll together. Cut by the change being rolled, so a
     /// run either stays or goes as a whole, and stays a single `Text` — a word keeps its kerning, and
     /// an Arabic word is never cut. One piece, the whole line, while nothing is rolling.
+    ///
+    /// While a roll is under way both lines' pieces are here at once — the runs they share, the old
+    /// line's that are going and the new line's that are coming — and `landed` says which of the two
+    /// lines the row is laid out as.
     @State private var pieces: [Piece] = []
+    @State private var landed = true
     @State private var rollsUp = true
     /// The line `pieces` last spelled, and which roll last set them, so a roll overtaken by the next
     /// change doesn't land on top of it.
@@ -28,13 +36,20 @@ struct RollingCaption: View {
     struct Piece: Identifiable, Equatable {
         let id: String
         let text: String
+        /// Its place in the line being rolled away from, and in the line being rolled to: nil in the
+        /// one it isn't part of.
+        var old: Int? = nil
+        var new: Int? = nil
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(pieces) { piece in
+        RollingRow(landed: landed) {
+            ForEach(pieces.isEmpty ? [Self.whole(text)] : pieces) { piece in //empty until `onAppear`, a frame after a line sliding in has to have its width
+                let lift = lift(of: piece)
                 Text(verbatim: piece.text)
-                    .transition(.asymmetric(insertion: roll(in: true), removal: roll(in: false)))
+                    .offset(y: lift)
+                    .opacity(lift == 0 ? 1 : 0)
+                    .layoutValue(key: RollingRow.Place.self, value: .init(old: piece.old, new: piece.new))
             }
         }
         .fixedSize()
@@ -44,35 +59,50 @@ struct RollingCaption: View {
         }
     }
 
-    /// Letters arriving come up from below and leaving ones go on up, rolling up; the other way down.
-    private func roll(in arriving: Bool) -> AnyTransition {
+    /// How far a piece is off the line: letters arriving come up from below and leaving ones go on
+    /// up, rolling up; the other way down. Nothing for a piece in the line the row is laid out as.
+    private func lift(of piece: Piece) -> CGFloat {
         let distance: CGFloat = 10
-        let below = rollsUp == arriving
-        return .offset(y: below ? distance : -distance).combined(with: .opacity)
+        if landed, piece.new == nil { return rollsUp ? -distance : distance }
+        if !landed, piece.old == nil { return rollsUp ? distance : -distance }
+        return 0
     }
 
     private func settle(on line: String) {
-        pieces = [Piece(id: "whole", text: Self.spaced(line))]
+        pieces = [Self.whole(line)]
+        landed = true
         shown = line
+    }
+
+    private static func whole(_ line: String) -> Piece {
+        Piece(id: "whole", text: spaced(line), old: 0, new: 0)
     }
 
     private func roll(from old: String, to new: String) {
         guard old != new else { return }
-        let cut = Self.cut(from: old, to: new)
-        rollsUp = Self.rollsUp(from: old, to: new)
+        let cut = Self.cut(from: old, to: new, byWord: byWord)
         generation += 1
         let roll = generation
         // First the old line again, cut where the change falls — the same letters in the same places
-        // — then, a frame on, the new one: the runs both share keep their identity and slide, and the
-        // rest roll out and in.
+        // — with the new line's arrivals waiting off it; then, a frame on, the row laid out as the new
+        // line: the runs both share slide, and the rest roll out and in where they stand.
+        //
+        // The ones going stay in the row, rather than leave it with a transition: a view on its way
+        // out is drawn where it last stood in whatever layer holds it, and the menu holds this line
+        // in layers that start at its left end — which, as the line narrows and centres itself again,
+        // moves, and took a rolling-out "s" off to one side with it.
         var still = Transaction()
         still.disablesAnimations = true
-        withTransaction(still) { pieces = cut.old }
+        withTransaction(still) {
+            pieces = Self.both(cut)
+            landed = false
+            rollsUp = Self.rollsUp(from: old, to: new)
+        }
         shown = new
         DispatchQueue.main.async {
             guard roll == generation else { return }
             withAnimation(animation) {
-                pieces = cut.new
+                landed = true
             } completion: {
                 // Back to one `Text` once it has landed, so nothing is left cut.
                 guard roll == generation else { return }
@@ -86,12 +116,31 @@ struct RollingCaption: View {
         return after >= before
     }
 
+    /// Both lines' pieces in one list, each with its place in the line or lines it's in: the old line's
+    /// in order, then the new line's arrivals.
+    private static func both(_ cut: (old: [Piece], new: [Piece])) -> [Piece] {
+        let newPlaces = Dictionary(cut.new.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var pieces = cut.old.enumerated().map { place, piece in
+            Piece(id: piece.id, text: piece.text, old: place, new: newPlaces[piece.id])
+        }
+        let staying = Set(pieces.map(\.id))
+        for (place, piece) in cut.new.enumerated() where !staying.contains(piece.id) {
+            pieces.append(Piece(id: piece.id, text: piece.text, new: place))
+        }
+        return pieces
+    }
+
     /// Both lines in runs: a letter that stays is one with the same key and the same letter in each,
     /// and a run of them is cut wherever its letters stop being neighbours in either line.
-    static func cut(from old: String, to new: String) -> (old: [Piece], new: [Piece]) {
-        let pairing = CaptionPairing(from: old, to: new)
+    static func cut(from old: String, to new: String, byWord: Bool = false) -> (old: [Piece], new: [Piece]) {
+        let pairing = CaptionPairing(from: old, to: new, byWord: byWord)
         let oldLetters = old.map(String.init)
         let newLetters = new.map(String.init)
+        // An Arabic line with a price in it can run in either direction, depending on how the currency's
+        // written, so where its pieces go isn't known from their order: it all rolls over at once.
+        if byWord, (oldLetters + newLetters).contains(where: joins) {
+            return ([Piece(id: "old0", text: spaced(old))], [Piece(id: "new0", text: spaced(new))])
+        }
         let newIndexByKey = Dictionary(pairing.new.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
 
         // For each old letter that stays, where it is in the new line.
@@ -140,20 +189,12 @@ struct RollingCaption: View {
                 runs(count: newLetters.count, stays: { oldIndexByNew[$0] }, letters: newLetters, prefix: "new"))
     }
 
-    /// The places of each word in a line whose letters join one to the next — any word with an Arabic
-    /// letter in it.
+    /// The places of each word in a line whose letters join one to the next, as Arabic's do. Its numbers
+    /// too: they read left to right in a line that runs right to left, so one cut into pieces would have
+    /// its digits laid out backwards.
     private static func joinedWords(_ letters: [String]) -> [[Int]] {
-        var words: [[Int]] = []
-        var word: [Int] = []
-        func close() {
-            if word.contains(where: { joins(letters[$0]) }) { words.append(word) }
-            word = []
-        }
-        for (i, letter) in letters.enumerated() {
-            if letter.allSatisfy(\.isWhitespace) { close() } else { word.append(i) }
-        }
-        close()
-        return words
+        guard letters.contains(where: joins) else { return [] }
+        return letters.indices.split { letters[$0].allSatisfy(\.isWhitespace) }.map(Array.init)
     }
 
     private static func joins(_ letter: String) -> Bool {
@@ -168,5 +209,51 @@ struct RollingCaption: View {
     /// Spaces that don't break, so one at either end of a run still takes its room.
     private static func spaced(_ text: String) -> String {
         text.replacingOccurrences(of: " ", with: "\u{00A0}")
+    }
+}
+
+/// The caption's pieces in a row, laid out as the line rolled away from or the one rolled to, either
+/// line centred on the same middle. A piece in only the other line stays where that line has it: one
+/// rolling out leaves from where it stood, and one rolling in arrives where it will stand.
+private struct RollingRow: Layout {
+    var landed: Bool
+
+    /// A piece's place in each line, nil in a line it isn't part of.
+    struct Place: LayoutValueKey {
+        var old: Int?
+        var new: Int?
+        static let defaultValue = Place()
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let width = subviews.indices.reduce(CGFloat(0)) { sum, i in
+            let place = subviews[i][Place.self]
+            return (landed ? place.new : place.old) == nil ? sum : sum + sizes[i].width
+        }
+        return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        /// Where each piece of a line starts, the line centred in the bounds.
+        func starts(_ place: (Place) -> Int?) -> [Int: CGFloat] {
+            let line = subviews.indices
+                .compactMap { i in place(subviews[i][Place.self]).map { (piece: i, place: $0) } }
+                .sorted { $0.place < $1.place }
+            var x = bounds.midX - line.reduce(0) { $0 + sizes[$1.piece].width } / 2
+            var starts: [Int: CGFloat] = [:]
+            for (piece, _) in line {
+                starts[piece] = x
+                x += sizes[piece].width
+            }
+            return starts
+        }
+        let old = starts(\.old)
+        let new = starts(\.new)
+        for i in subviews.indices {
+            let x = (landed ? new[i] ?? old[i] : old[i] ?? new[i]) ?? bounds.minX
+            subviews[i].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(sizes[i]))
+        }
     }
 }

@@ -22,11 +22,14 @@ import Foundation
 ///   words are shared, though, the lines aren't one line with a different count but two different
 ///   lines ("Equipped" and "Owned"), and nothing pairs: the whole line rolls over rather than an
 ///   "ed" sliding across from one to the other.
+/// - **By word**, for lines that say different things around the same marks ("$1.99 - Card Back" and
+///   "$2.99 - Full Deck"), everything but the numbers pairs as whole words, however few are shared: the
+///   "$" and the "-" stay, and "Back" rolls over whole rather than leave its "ck" for "Deck".
 struct CaptionPairing {
     let old: [String]
     let new: [String]
 
-    init(from: String, to: String) {
+    init(from: String, to: String, byWord: Bool = false) {
         let oldLetters = from.map(String.init)
         let newLetters = to.map(String.init)
         let oldNumbers = Self.numberPlaces(oldLetters)
@@ -35,8 +38,9 @@ struct CaptionPairing {
         // The words, without the numbers, and which of them are shared.
         let oldWords = oldLetters.indices.filter { oldNumbers[$0] == nil }
         let newWords = newLetters.indices.filter { newNumbers[$0] == nil }
-        var shared = Self.commonRun(oldWords.map { oldLetters[$0] }, newWords.map { newLetters[$0] })
-        if shared.count * 2 < max(oldWords.count, newWords.count) { shared = [] }
+        let pair = byWord ? Self.commonWords : Self.commonRun
+        var shared = pair(oldWords.map { oldLetters[$0] }, newWords.map { newLetters[$0] })
+        if !byWord, shared.count * 2 < max(oldWords.count, newWords.count) { shared = [] }
         let partner = Dictionary(uniqueKeysWithValues: shared)
         let paired = Set(partner.values)
 
@@ -101,6 +105,24 @@ struct CaptionPairing {
             index = end
         }
         return places
+    }
+
+    /// The letters of the whole words two lines share, in order, as pairs of places. A space is a word of its own.
+    private static func commonWords(_ a: [String], _ b: [String]) -> [(Int, Int)] {
+        func words(_ letters: [String]) -> [Range<Int>] {
+            var words: [Range<Int>] = []
+            for (place, letter) in letters.enumerated() {
+                if let last = words.last, ![letter, letters[place - 1]].contains(where: { $0.allSatisfy(\.isWhitespace) }) {
+                    words[words.count - 1] = last.lowerBound..<place + 1
+                } else {
+                    words.append(place..<place + 1)
+                }
+            }
+            return words
+        }
+        let aWords = words(a), bWords = words(b)
+        return commonRun(aWords.map { a[$0].joined() }, bWords.map { b[$0].joined() })
+            .flatMap { Array(zip(aWords[$0], bWords[$1])) }
     }
 
     /// The longest run of letters two lines share, in order, as pairs of places: one in `a`, one in `b`.

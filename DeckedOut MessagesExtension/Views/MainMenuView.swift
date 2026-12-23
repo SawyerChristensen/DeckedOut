@@ -206,14 +206,18 @@ struct MainMenuView: View {
     @State private var showingRestore: Bool = false
     /// How long "Restore Purchases" keeps the price line, untapped, before the price takes it back.
     private let restoreOfferDuration: Duration = .seconds(4)
-    /// Which price line the themes for sale share (`priceTextKey`): a new one each time the picker moves off one
-    /// with "Restore Purchases" showing.
+    /// Which price line the picker is on: a new one, sliding in as the last slides out, each time it moves to a
+    /// theme whose line says another kind of thing (`PriceLineKind`).
     @State private var priceLineRevision = 0
     @State private var isRestoring: Bool = false
     @AppStorage("hasCompletedMainMenuOnboarding") private var hasCompletedOnboarding: Bool = false
     @State private var hasDraggedCards: Bool = false //session-only flag; flips on first wheel movement to advance the onboarding subtitle
     @ScaledMetric(relativeTo: .title) private var scaledButtonUnit: CGFloat = 10
     private var buttonSize: CGFloat { isExpanded ? scaledButtonUnit * 7 : scaledButtonUnit * 4 }
+    @ScaledMetric(relativeTo: .headline) private var compactButtonLabelSize: CGFloat = 19
+    /// The words beside the menu's two icons: a touch over .title expanded and .headline compact, and growing
+    /// with the player's text size as those do. The next styles up are too wide for the longest translations.
+    private var menuButtonFont: Font { .system(size: isExpanded ? scaledButtonUnit * 3.1 : compactButtonLabelSize) }
     let isIpad = UIDevice.current.userInterfaceIdiom == .pad
   
     // MARK: - Top Level Parent View
@@ -303,7 +307,7 @@ struct MainMenuView: View {
     
     // MARK: - Top Section
     private var topSection: some View {
-        VStack(spacing: isExpanded ? 15 : (showButtonShapes ? 0 : 5)) {
+        VStack(spacing: isExpanded ? 15 : (showButtonShapes ? 0 : 6)) {
             
             mainTitle
                 .accessibilityRepresentation {
@@ -1026,7 +1030,7 @@ struct MainMenuView: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.7).speed(motionSpeed), value: isExpanded)
         .scaleEffect(isExpanded ? 1.2 : 1)
         .rotation3DEffect(.degrees(showingThemes ? -180 : 0), axis: (x: 0, y: 1, z: 0))
-        // Here rather than on `priceFace`, whose identity changes with its label (`priceTextKey`).
+        // Here rather than on `priceFace`, whose identity changes with the kind of label (`priceLineRevision`).
         .task(id: showingRestore && !isRestoring) {
             guard showingRestore, !isRestoring else { return }
             try? await Task.sleep(for: restoreOfferDuration)
@@ -1096,7 +1100,7 @@ struct MainMenuView: View {
             .foregroundColor(.white)
             .shadow(color: .white.opacity(0.33), radius: 5)
             .fixedSize(horizontal: true, vertical: false)
-            .id(priceTextKey) //distinct labels get distinct identities so the slide only fires when the displayed text actually changes
+            .id(priceLineRevision) //a new identity only for a new kind of line, so nothing slides for a price that rolls or a label that's the same
             .transition(.asymmetric(
                 insertion: .move(edge: themeTitleTransitionEdge).combined(with: .opacity),
                 removal: .move(edge: themeTitleTransitionEdge == .trailing ? .leading : .trailing).combined(with: .opacity)
@@ -1133,7 +1137,7 @@ struct MainMenuView: View {
     /// nothing to do with the screen it's on (a phone-sized popover on an 11" and a 13" alike, in
     /// either orientation), so anything keyed off the idiom or `UIScreen` is only ever right on the
     /// one iPad it was tuned on. Everything here is a fraction of `size` instead, pinned so that on
-    /// the phone it was designed for it lands exactly where the old fixed paddings put it.
+    /// the phone it was designed for it lands a few points below where the old fixed paddings put it.
     ///
     /// Compact keeps the two buttons level on one row. Expanded staggers them — Rules above on the
     /// left, Themes below on the right — since at that size they're too wide to share a row.
@@ -1142,10 +1146,11 @@ struct MainMenuView: View {
         //rather than stranding one at each edge.
         let column = min(size.width, 440)
         let inset = isExpanded ? column * 0.1866 : (showButtonShapes ? 10 : 25) //75pt on a 402pt phone
-        //How far apart the two sit vertically, and how far the pair rides above the gap's centre.
+        //How far apart the two sit vertically, and how far the pair rides above the gap's centre (or, in
+        //compact, hangs below it, clear of the line under the title). Only an offset: it never moves the hand.
         //The floor keeps them from ever stacking on top of each other in a very short container.
         let stagger = isExpanded ? max(size.height * 0.344, 85) : 0
-        let lift = isExpanded ? -size.height * 0.053 : (showButtonShapes ? 10 : 0)
+        let lift = isExpanded ? -size.height * 0.034 : (showButtonShapes ? 12 : 4)
 
         return ZStack {
             rulesButton
@@ -1194,7 +1199,7 @@ struct MainMenuView: View {
                 ZStack(alignment: .leading) {
                     if showingThemes {
                         Text("Back")
-                            .font(isExpanded ? .title : .headline)
+                            .font(menuButtonFont)
                             .fontWeight(.semibold)
                             .foregroundStyle(.white)
                             .transition(
@@ -1204,7 +1209,7 @@ struct MainMenuView: View {
                             )
                     } else {
                         Text("Rules")
-                            .font(isExpanded ? .title : .headline)
+                            .font(menuButtonFont)
                             .fontWeight(.semibold)
                             .foregroundStyle(.white)
                             .transition(
@@ -1253,7 +1258,7 @@ struct MainMenuView: View {
                 ZStack(alignment: .leading) {
                     if !showingThemes {
                         Text("Themes")
-                            .font(isExpanded ? .title : .headline)
+                            .font(menuButtonFont)
                             .fontWeight(.semibold)
                             .foregroundStyle(.white)
                             .transition(
@@ -1264,7 +1269,7 @@ struct MainMenuView: View {
                             )
                     } else {
                         Text("Select")
-                            .font(isExpanded ? .title : .headline)
+                            .font(menuButtonFont)
                             .fontWeight(.semibold)
                             .foregroundStyle(.white)
                             .transition(
@@ -1345,13 +1350,13 @@ struct MainMenuView: View {
                 if activeThemeIndex != newIndex {
                     themeTitleTransitionEdge = (direction == .trailing) ? .leading : .trailing
                     withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
-                        // "Restore Purchases" slides out for the next theme's price, as any label does for the
-                        // next. Left on the one line it would roll over instead, part way through a swipe that
-                        // centres the line again faster than the line rolls: a wobble.
-                        if showingRestore, !isRestoring {
-                            priceLineRevision += 1
-                            showingRestore = false
-                        }
+                        // One price rolls over into the next where it stands, and a line that says the same
+                        // stays put. Anything else slides out for the next, as the titles do: "Owned" for a price
+                        // or a price for it. "Restore Purchases" too, whatever's next: rolled away part way through
+                        // a swipe, it wobbled as the line centred itself again.
+                        let offersRestore = showingRestore && !isRestoring
+                        if offersRestore || priceLineKind(of: activeTheme) != priceLineKind(of: themes[newIndex]) { priceLineRevision += 1 }
+                        if offersRestore { showingRestore = false }
                         activeThemeIndex = newIndex
                     }
                 }
@@ -1425,17 +1430,16 @@ struct MainMenuView: View {
         }
     }
 
-    //distills the priceText into a stable key — identical labels (e.g. two Owned themes) share an id so no slide fires
-    private var priceTextKey: String {
-        let theme = activeTheme
-        guard let productID = theme.productID else { return "owned" }
-        if store.isOwned(productID) { return "owned" }
-        if let required = theme.requiredWins, WinTracker.shared.totalWins < required {
-            return "winlock:\(required)"
-        }
-        // "Restore Purchases" and its spinner aren't in any key: they roll into place on the same line (`priceText`).
-        if let price = store.displayPrice(for: productID) { return "price\(priceLineRevision):\(price)" }
-        return "loading"
+    /// What a theme's price line says, for whether the next theme's line takes its place or carries it on
+    /// (`priceLineRevision`).
+    private enum PriceLineKind: Equatable {
+        case price, owned, winLock(Int), loading
+    }
+
+    private func priceLineKind(of theme: DeckTheme) -> PriceLineKind {
+        if let required = theme.requiredWins, WinTracker.shared.totalWins < required { return .winLock(required) }
+        guard let productID = theme.productID, !store.isOwned(productID) else { return .owned }
+        return store.displayPrice(for: productID) == nil ? .loading : .price
     }
 
     /// Single entry point for equipping a theme, shared by the Select button, tapping the
@@ -1539,18 +1543,18 @@ struct MainMenuView: View {
                 // into the price (`RollingSwap`).
                 RollingSwap(showsFirst: !showingRestore) {
                     if let price = store.displayPrice(for: productID) {
+                        let line = theme.isFullDeck ? String(localized: "\(price) - Full Deck") : String(localized: "\(price) - Card Back")
                         Button {
                             withAnimation(.snappy.speed(motionSpeed)) {
                                 showingRestore = true
                             }
                         } label: {
-                            if theme.isFullDeck {
-                                Text("\(price) - Full Deck")
-                            } else {
-                                Text("\(price) - Card Back")
-                            }
+                            // From one theme's price to the next, only what differs rolls: the 2 of "$2.99" into
+                            // a 1, and "Full Deck" into "Card Back".
+                            RollingCaption(text: line, animation: .snappy.speed(motionSpeed), byWord: true)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: line)) //whole, however the caption is cut as it rolls
                     } else {
                         Text(verbatim: "—") // products still loading or fetch failed
                     }
