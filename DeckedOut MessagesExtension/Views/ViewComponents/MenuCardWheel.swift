@@ -127,6 +127,9 @@ struct MenuCardWheel: View {
     @State private var peekName = ""
     @State private var peekTask: Task<Void, Never>?
 
+    /// Asks for 120Hz while the whole hand turns over (`handTurnDuration`).
+    @State private var fullFrameRate = FullFrameRate()
+
     // MARK: - Carousel mapping
 
     /// Wraps any slot index — which runs off in both directions forever — into a real array index.
@@ -241,12 +244,18 @@ struct MenuCardWheel: View {
     }
 
     /// The spring each card turns over on when the whole hand does: onto the themes, on from them into a
-    /// deck's cards, and back out of either. The title and the buttons (`MainMenuView`) turn on it too as
-    /// the picker opens and closes, so they stay with the cards.
+    /// deck's cards, and back out of either. The title turns on it with the middle card (`turnsWithMiddleCard`).
+    /// The buttons (`MainMenuView`) change on it as the picker opens and closes, but straight away, as they're
+    /// what was tapped.
     static let handTurn: Animation = .spring(response: 0.8, dampingFraction: 0.7)
 
-    /// How long after the first card on screen the last one starts, when the hand turns over.
+    /// How long after the first card on screen the last one starts, when the hand turns over from one side to
+    /// the other. Turned over from the middle out it has half as far to go, at the same pace.
     private static let sweepDuration: Double = 0.4
+
+    /// How long the whole hand takes to turn over, to the eye: the last card starts by the end of the sweep,
+    /// and a second into `handTurn` it's within half a degree of where it's going.
+    private var handTurnDuration: Double { (Self.sweepDuration + 1) / motionSpeed }
 
     /// How many cards either side of the middle one are on screen. The ones past that turn along with the
     /// last that is, so a sweep never starts (or is still going) out of sight.
@@ -260,9 +269,9 @@ struct MenuCardWheel: View {
         } ?? 1
     }
 
-    /// `handTurn` for one card of the hand as it all turns over, card by card across the screen: from the trailing
-    /// side on the way in (`forward`: games to themes, themes to a deck's cards), which is the side the
-    /// Themes button is on, and from the leading side on the way back. In a right-to-left language SwiftUI
+    /// `handTurn` for one card of the hand as it all turns over between the games and the themes, card by card
+    /// across the screen: from the trailing side on the way in (`forward`), which is the side the Themes
+    /// button is on, and from the leading side on the way back. In a right-to-left language SwiftUI
     /// lays the hand out and turns its cards the other way round, so going by slot mirrors the sweep to match.
     ///
     /// `startingFresh`, or the sweep is only there the first time: turned over again within a couple of
@@ -272,10 +281,39 @@ struct MenuCardWheel: View {
         let placesAlong = slot - currentCenterIndex
         let placesIn = visibleReach + (forward ? -placesAlong : placesAlong)
         let progress = min(max(Double(placesIn) / Double(2 * visibleReach), 0), 1)
-        return Self.handTurn
-            .delay(progress * Self.sweepDuration)
-            .speed(motionSpeed)
+        return Self.turnAnimation(at: progress, reduceMotion: reduceMotion)
+    }
+
+    /// `handTurn` for one card of the hand as it turns over into a deck's cards, or back: from the middle out
+    /// to both sides at once, since the middle card is the one that was tapped.
+    private func previewTurnAnimation(for slot: Int) -> Animation {
+        let placesOut = min(abs(slot - currentCenterIndex), visibleReach)
+        return Self.turnAnimation(at: Double(placesOut) / Double(2 * visibleReach), reduceMotion: reduceMotion)
+    }
+
+    /// `handTurn` for the card that's this far along the sweep: 0 for the first, 1 for the last.
+    private static func turnAnimation(at progress: Double, reduceMotion: Bool) -> Animation {
+        handTurn
+            .delay(progress * sweepDuration)
+            .speed(motionSpeed(reduceMotion: reduceMotion))
             .startingFresh
+    }
+
+    /// The middle card's turn between the games and the themes. There are as many cards on screen on one side
+    /// of it as on the other, so it's half way through the sweep however many that is, and whichever way the
+    /// hand is turning.
+    static func middleTurnAnimation(reduceMotion: Bool) -> Animation {
+        turnAnimation(at: 0.5, reduceMotion: reduceMotion)
+    }
+
+    /// The middle card's turn into a deck's joker, or back: it goes first (`previewTurnAnimation`).
+    static func middlePreviewTurnAnimation(reduceMotion: Bool) -> Animation {
+        turnAnimation(at: 0, reduceMotion: reduceMotion)
+    }
+
+    /// How long after the tap the middle card starts to turn, between the games and the themes.
+    static func middleTurnDelay(reduceMotion: Bool) -> Double {
+        sweepDuration / 2 / motionSpeed(reduceMotion: reduceMotion)
     }
 
     // MARK: - Peek
@@ -395,7 +433,7 @@ struct MenuCardWheel: View {
                     MenuFlipCard(
                         // Only the centre card is turned face up; the rest of the hand is face down.
                         spin: isCenter ? 0 : 180,
-                        // The same for every card, each getting there in its own time (`sweeping`) and
+                        // The same for every card, each getting there in its own time (`handTurnAnimation`) and
                         // swapping its artwork when it's edge-on itself. Negative so the hand turns the
                         // same way the header title does (`mainTitle` rotates to -180 on the way into the
                         // picker): right on the way in, back left on the way out.
@@ -416,7 +454,7 @@ struct MenuCardWheel: View {
                         cardHeight: cardHeight
                     )
                     .animation(handTurnAnimation(for: slot, forward: showingThemes), value: showingThemes)
-                    .animation(handTurnAnimation(for: slot, forward: showingPreview), value: showingPreview)
+                    .animation(previewTurnAnimation(for: slot), value: showingPreview)
                     .zIndex(Double(visibleCount) - abs(distance))
                     // Resting fan — owned by the drag/flick settle.
                     .rotationEffect(.degrees(distance * restingFanAngle))
@@ -464,6 +502,7 @@ struct MenuCardWheel: View {
         .animation(settleAnimation, value: dragTranslation)
         .allowsHitTesting(!hasSelectedGame) // Disable interaction while opening submenu
         .onChange(of: showingThemes) { _, nowShowingThemes in
+            fullFrameRate.request(for: handTurnDuration)
             // Both of these re-base a carousel onto the slot the hand is *already* sitting on, so
             // nothing moves and no card changes which way it is facing. Each one is applied while
             // the hand is still square-on to the other carousel, so no card is reading the offset
@@ -483,6 +522,7 @@ struct MenuCardWheel: View {
             }
         }
         .onChange(of: preview?.id) {
+            fullFrameRate.request(for: handTurnDuration)
             if let preview {
                 dealtPreview = preview
                 previewOffset = DeckPreview.openingIndex - currentCenterIndex //the back in the middle turns over into the joker

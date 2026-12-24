@@ -385,7 +385,7 @@ struct MainMenuView: View {
         }
         .padding(.top, isExpanded ? 15 : 0) //pretty sure spacing doesnt include safearea - first element
         .scaleEffect(isExpanded ? 1.2 : 1)
-        .rotation3DEffect(.degrees(showingThemes ? -180 : 0), axis: (x: 0, y: 1, z: 0))
+        .turnsWithMiddleCard(showsThemes: showingThemes, showsPreview: deckPreview != nil)
         //eagleOverlay is attached after the 3D flip so it never rotates with the title, and as an
         //overlay it takes up no layout space of its own — it can't push the title/price apart.
         //offset drops it below the title's bottom edge, into the gap before the price text.
@@ -1033,12 +1033,14 @@ struct MainMenuView: View {
     private func stopPrismShineAndFade() {
         let generation = prismShineGeneration //the shine being stopped, not a new one — stopping never starts a fresh generation
         //The rainbow goes with the lights: the title is already turning or sliding away, and the next
-        //showing of Prism has to open on the word alone.
-        withAnimation(.easeOut(duration: 0.3).speed(motionSpeed)) {
+        //showing of Prism has to open on the word alone. As the picker closes the title waits for the middle
+        //card before it turns, so they wait with it rather than go while it's still facing the player.
+        let wait = showingThemes ? 0 : MenuCardWheel.middleTurnDelay(reduceMotion: reduceMotion)
+        withAnimation(.easeOut(duration: 0.3).speed(motionSpeed).delay(wait)) {
             prismLightOpacity = 0
             isPrismRainbowShown = false
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 / motionSpeed) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.3 / motionSpeed) {
             guard generation == prismShineGeneration else { return } //a new shine started before this fade finished
             isPrismShining = false
         }
@@ -1056,7 +1058,7 @@ struct MainMenuView: View {
         .padding(.top, isExpanded ? 15 : 0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7).speed(motionSpeed), value: isExpanded)
         .scaleEffect(isExpanded ? 1.2 : 1)
-        .rotation3DEffect(.degrees(showingThemes ? -180 : 0), axis: (x: 0, y: 1, z: 0))
+        .turnsWithMiddleCard(showsThemes: showingThemes, showsPreview: deckPreview != nil)
         .task(id: previewHintDeck) {
             guard let deck = previewHintDeck else { return }
             try? await Task.sleep(for: previewHintDuration)
