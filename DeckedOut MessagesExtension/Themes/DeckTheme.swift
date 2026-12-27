@@ -34,11 +34,6 @@ struct DeckTheme: Identifiable {
     /// its own suits — and the switch at the end of a hand's button row is disabled while it's equipped
     /// (`CurrentTheme.canSwitchFronts`).
     var hasPaintedFronts: Bool = true
-    /// Whether this deck deals its cards enlarged until the player shrinks them, whatever their text size.
-    /// For one whose painted fronts have no rank and suit in the corner, the only part of a card showing
-    /// when it's tucked behind the next one in a hand (`CurrentTheme.drawsFronts(at:)`). Its preview in the
-    /// theme picker opens on the painted fronts all the same.
-    var startsEnlarged: Bool = false
     /// App Store Connect non-consumable IAP product ID. `nil` means this theme is free.
     var productID: String?
     /// Games won (whole games, any kind) required to unlock this theme. `nil` means no win gate.
@@ -383,12 +378,10 @@ extension DeckTheme {
         DeckTheme(title: "Tarot", emoji: "🔮", /// $2.99, the same as Enchanted
                   logoCard: "cardBackTarot",
                   // The Rider-Waite-Smith minor arcana (`aceClubsTarot`, …): wands are clubs, pentacles
-                  // diamonds, cups hearts and swords spades, with the pages as jacks. Their numerals are
-                  // at the top center and their titles along the bottom, both covered in a fanned hand, so
-                  // it starts enlarged, dealing the tarot suits (`CardFace.Style.tarot`).
+                  // diamonds, cups hearts and swords spades, with the pages as jacks. Enlarged, it
+                  // deals the tarot suits (`CardFace.Style.tarot`).
                   fronts: "Tarot",
                   isFullDeck: true,
-                  startsEnlarged: true,
                   productID: "Sawyer.DeckedOut.Theme.Tarot",
                   rulesColor: Color(red: 255/255, green: 230/255, blue: 117/255), //the angel's gold cups
                   textColor: Color(red: 0, green: 0, blue: 0), //black, like the art's ink

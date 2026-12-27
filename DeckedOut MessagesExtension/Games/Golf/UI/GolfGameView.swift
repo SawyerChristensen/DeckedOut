@@ -313,12 +313,10 @@ struct GolfGameView: View {
         }
     }
     
-    /// The rules button, low between the deck and the discard pile, with the card size switch over it.
+    /// The rules button, low between the deck and the discard pile, with the card size switch under it.
     private var rulesButtonSection: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: rulesButtonSize / 3) {
-                CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, showsLabel: false, horizontalPadding: 8, verticalPadding: 8)
-
                 Button(action: {
                     let impact = UIImpactFeedbackGenerator(style: .light)
                     impact.impactOccurred()
@@ -348,6 +346,8 @@ struct GolfGameView: View {
                     Text("Show rules", comment: "Voice Control input label"),
                     Text("Show game rules", comment: "Voice Control input label")
                 ])
+
+                CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, showsLabel: false, horizontalPadding: 8, verticalPadding: 8)
             }
         }
         .frame(height: 130)

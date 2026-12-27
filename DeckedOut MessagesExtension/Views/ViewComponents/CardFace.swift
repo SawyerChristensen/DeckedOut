@@ -19,10 +19,10 @@ import PocketPokerKit
 /// Drawn rather than painted, so it's sharp at any size. A deck with fronts of its own brings its
 /// look to the same layout (`Style.enchanted`: its hand-drawn lettering and suits; `Style.tarot`:
 /// its tarot suits under the classic letters), and a back with an ace of spades of its own brings
-/// that (`Style.specialAce`). Playing cards are drawn this way while the cards are enlarged — the
-/// switch at the end of a hand's button row, which starts at the deck's default or
-/// enlarged for a player whose text size is above the default (`CurrentTheme.drawsFronts(at:)`); shrunk,
-/// they're the painted fronts in the catalog. Jokers have no drawn face and are always painted.
+/// that (`Style.specialAce`). Playing cards are drawn this way while the cards are enlarged, which
+/// every deck starts out as; the switch at the end of a hand's button row shrinks them
+/// (`CurrentTheme.drawsFronts`), and shrunk, they're the painted fronts in the catalog. Jokers have no
+/// drawn face and are always painted.
 ///
 /// Mirrored from PocketPoker, as are its drawings (`Assets.xcassets/CardFaces`).
 struct CardFace: View {
@@ -123,6 +123,15 @@ struct CardFace: View {
         case .classic, .specialAce: corner * -0.05
         }
     }
+    /// The classic suit is drawn a little lower than the corner is measured with, clear of the rank's
+    /// foot and the Q's tail: only the suit moves, so the big suit keeps its size. Upside down it moves
+    /// up, away from the rank.
+    private var smallSuitNudge: CGFloat {
+        switch style {
+        case .classic, .specialAce: corner * (upsideDown ? -0.03 : 0.03)
+        case .enchanted, .tarot: 0
+        }
+    }
     private var smallSuitSize: CGFloat { corner * 0.25 }
     /// Upside down, the classic rank sits lower in its line than it does from the top of it, so the
     /// corner lifts a little to stand as far off the card's edge as the upright corner does. The
@@ -162,7 +171,7 @@ struct CardFace: View {
     }
 
     private var indexSuit: some View {
-        smallSuit.frame(width: smallSuitSize, height: smallSuitSize)
+        smallSuit.frame(width: smallSuitSize, height: smallSuitSize).offset(y: smallSuitNudge)
     }
 
     @ViewBuilder

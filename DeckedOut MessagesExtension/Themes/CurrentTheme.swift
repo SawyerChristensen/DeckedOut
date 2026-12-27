@@ -35,8 +35,8 @@ final class CurrentTheme: ObservableObject {
 
     /// The player's pick, per deck (keyed by card-back name), between enlarged cards (`true`: drawn,
     /// `CardFace`) and shrunk ones (`false`: the painted fronts), made with the switch at the end of a
-    /// hand's button row. Only picks that differ from the deck's default are kept, so a deck with no pick
-    /// follows its default — including a default changed in a later update.
+    /// hand's button row. Only picks that differ from the default, enlarged, are kept, so a deck with no
+    /// pick follows it — including a default changed in a later update.
     @Published private var frontPicks: [String: Bool] {
         didSet { Self.groupDefaults.set(frontPicks, forKey: Self.frontPicksKey) }
     }
@@ -44,21 +44,18 @@ final class CurrentTheme: ObservableObject {
 
     /// Whether the equipped deck's playing cards are dealt enlarged — drawn (`CardFace`): the rank as
     /// big as the corner will hold, in the deck's own suits — rather than as the painted fronts. Every
-    /// card on the table follows it, an opponent's included (each still in its own deck's look). The
-    /// player's pick for this deck if they've made one; otherwise shrunk, or enlarged for a deck whose
-    /// painted fronts can't be read in a hand (`DeckTheme.startsEnlarged`) and for a player whose
-    /// text size is above the default (Settings > Display & Brightness > Text Size, or Accessibility >
-    /// Display & Text Size > Larger Text) — someone who wants the card readable at a glance, which a
-    /// painted front's small index isn't. At the default size or below, other decks start shrunk. A
-    /// deck with no painted fronts (`DeckTheme.hasPaintedFronts`) is always enlarged, whatever was picked.
-    func drawsFronts(at size: DynamicTypeSize) -> Bool {
-        drawsFronts(of: selectedName, at: size)
+    /// card on the table follows it, an opponent's included (each still in its own deck's look). Every
+    /// deck starts enlarged, in every game, so a card reads at a glance; the player's pick for this deck
+    /// stands once they've made one. A deck with no painted fronts (`DeckTheme.hasPaintedFronts`) is
+    /// always enlarged, whatever was picked.
+    var drawsFronts: Bool {
+        drawsFronts(of: selectedName)
     }
 
     /// The same for any deck, by its card back: how it would be dealt were it the equipped one.
-    func drawsFronts(of back: String, at size: DynamicTypeSize) -> Bool {
+    func drawsFronts(of back: String) -> Bool {
         guard Self.hasPaintedFronts(back) else { return true }
-        return frontPicks[back] ?? defaultDrawsFronts(of: back, at: size)
+        return frontPicks[back] ?? true
     }
 
     /// Whether the equipped deck has painted fronts to shrink its cards to, so the switch at the end of a
@@ -69,14 +66,9 @@ final class CurrentTheme: ObservableObject {
         DeckTheme.theme(forLogoCard: back)?.hasPaintedFronts != false
     }
 
-    /// Records the player's pick for the equipped deck — or clears it, when it's the deck's default.
-    func setDrawsFronts(_ draws: Bool, at size: DynamicTypeSize) {
-        frontPicks[selectedName] = draws == defaultDrawsFronts(of: selectedName, at: size) ? nil : draws
-    }
-
-    private func defaultDrawsFronts(of back: String, at size: DynamicTypeSize) -> Bool {
-        DeckTheme.theme(forLogoCard: back)?.startsEnlarged == true
-            || size > .large //`.large` is iOS's default text size
+    /// Records the player's pick for the equipped deck — or clears it, when it's the default, enlarged.
+    func setDrawsFronts(_ draws: Bool) {
+        frontPicks[selectedName] = draws ? nil : false
     }
 
     /// Memoizes `UIImage(named:)` existence checks. `UIImage(named:)` decodes the asset on

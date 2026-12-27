@@ -13,7 +13,7 @@ struct MainMenuView: View {
     //@Environment(\.locale) var locale //for language detection
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize //which fronts the hand-size picker deals (`CurrentTheme.drawsFronts(at:)`)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize //how wide the game's title is drawn (`titleFit`)
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: MenuViewModel
     private var isExpanded: Bool { viewModel.presentationStyle == .expanded }
@@ -210,9 +210,9 @@ struct MainMenuView: View {
     /// The full deck the picker's hand is turned over into, or nil while it shows the themes.
     @State private var deckPreview: DeckPreview?
     /// Whether the previewed deck's cards are enlarged, as the arrows in Select's place switch. Each preview
-    /// opens on what the player would be dealt, except that a deck which starts enlarged in a game
-    /// (`DeckTheme.startsEnlarged`) opens on its artwork. Only the preview follows the arrows: the pick a
-    /// hand's own switch keeps for the deck (`CardSizeButton`) is left alone.
+    /// opens on the artwork, which is what it's there to show off, though games deal enlarged cards. Only the
+    /// preview follows the arrows: the pick a hand's own switch keeps for the deck (`CardSizeButton`) is left
+    /// alone.
     @State private var previewEnlarged = false
     /// The full decks whose "Tap to preview" has had its turn on the price line since the menu opened: the deck
     /// was tapped, or its hint stayed up until it rolled into the price. Each comes up on its price from then on.
@@ -1602,8 +1602,7 @@ struct MainMenuView: View {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         let preview = DeckPreview(of: theme)
         preview.preload()
-        // A deck that's only enlarged so it can be read in a hand (Tarot) shows off its paintings here.
-        previewEnlarged = !theme.startsEnlarged && cardBackSelection.drawsFronts(of: theme.logoCard, at: dynamicTypeSize)
+        previewEnlarged = false //on the artwork, whatever a game would deal
         withAnimation(.spring(response: 0.6, dampingFraction: 0.8).speed(motionSpeed)) {
             deckPreview = preview
             previewHintsSpent.insert(theme.logoCard) //taken up: this deck's price has the line from here
@@ -2260,7 +2259,7 @@ struct MainMenuView: View {
         let suit = imageName.replacingOccurrences(of: String(selectedHandSize), with: "") //for edge case accessibility addressing
         
         Group {
-            if cardBackSelection.drawsFronts(at: dynamicTypeSize), let card = Card(imageName: imageName) {
+            if cardBackSelection.drawsFronts, let card = Card(imageName: imageName) {
                 FittedCardFace(card: card, style: .of(back: cardBackSelection.selectedName))
                     .frame(height: 150)
             } else {

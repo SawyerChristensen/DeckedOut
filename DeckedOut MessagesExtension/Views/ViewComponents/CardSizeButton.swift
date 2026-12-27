@@ -9,9 +9,8 @@ import SwiftUI
 
 /// The switch at the far end of a hand's button row: enlarges the cards — drawn (`CardFace`), the rank as big
 /// as the corner will hold, in the deck's own suits — or shrinks them back to the painted fronts.
-/// The pick is kept per deck (`CurrentTheme.drawsFronts(at:)`), so a deck that hasn't been flipped
-/// deals its default: painted, or enlarged for Tarot (`DeckTheme.startsEnlarged`) and for a player whose
-/// text size is above the default.
+/// The pick is kept per deck (`CurrentTheme.drawsFronts`), so a deck that hasn't been flipped deals
+/// its cards enlarged.
 /// Disabled, and dimmed, while a deck with no painted fronts is equipped, since its cards can
 /// only be drawn. Styled to match the sort button in its row, so each
 /// game passes the sizes its sort button uses.
@@ -30,10 +29,9 @@ struct CardSizeButton: View {
     var verticalPadding: CGFloat = 10
 
     @ObservedObject private var theme = CurrentTheme.shared
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
 
-    private var enlarged: Bool { theme.drawsFronts(at: dynamicTypeSize) }
+    private var enlarged: Bool { theme.drawsFronts }
 
     private static var lettersText: Text {
         Text("Letters", comment: "The word for big corner letters (the rank and suit in each card's corner, not mail), on the card size switch and the theme picker's deck preview button")
@@ -54,7 +52,7 @@ struct CardSizeButton: View {
     var body: some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            theme.setDrawsFronts(!enlarged, at: dynamicTypeSize)
+            theme.setDrawsFronts(!enlarged)
         } label: {
             HStack {
                 // Shows what a tap does: arrows in to shrink large cards, arrows out to enlarge small ones.
