@@ -28,4 +28,28 @@ struct EuchreFlyingCard: Identifiable {
     var height: CGFloat
     var flip: Double      // 0 face up, 180 face down
     var opacity: Double = 1
+    var isDown = false    // shows the viewer's face, though its back is another seat's
+}
+
+/// A button that answers taps in the `room` around what it draws, and gives that room back to the layout: a small
+/// control is a 44-point target and its row looks and measures the same.
+struct EuchreButton<Label: View>: View {
+    let room: EdgeInsets
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Button(action: action) {
+            label()
+                .padding(room)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(EdgeInsets(top: -room.top, leading: -room.leading, bottom: -room.bottom, trailing: -room.trailing))
+    }
+}
+
+enum EuchreTapRoom {
+    /// What a length lacks on each side to be a 44-point target.
+    static func beside(_ length: CGFloat) -> CGFloat { max(0, (44 - length) / 2) }
 }

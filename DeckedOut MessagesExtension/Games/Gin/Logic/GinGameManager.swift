@@ -158,9 +158,8 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
     func drawFromDeck() {
         guard phase == .drawPhase, !deck.isEmpty else { return }
         let card = deck.popLast()!
-        playerHand.append(card)
+        indexDrawnTo = playerHand.addDrawn(card, sortedBy: handSort)
         drawnCard = card
-        indexDrawnTo = playerHand.count - 1
         opponentDrewFromDeck = true
         phase = .discardPhase
     }
@@ -168,49 +167,42 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
     func drawFromDiscard() {
         guard phase == .drawPhase, !discardPile.isEmpty else { return }
         let card = discardPile.popLast()!
-        playerHand.append(card)
+        indexDrawnTo = playerHand.addDrawn(card, sortedBy: handSort)
         drawnCard = card
-        indexDrawnTo = playerHand.count - 1
         opponentDrewFromDeck = false
         phase = .discardPhase
     }
     
+    /// What the sort button is set to. The hand it sorts is published, so the button follows.
+    var handSort: HandSort {
+        guard let sessionID else { return .dealt }
+        return HandSort(rawValue: UserDefaults.standard.integer(forKey: "handSort_\(sessionID.uuidString)")) ?? .dealt
+    }
+
     func sortPlayerHand(sortState: Int) {
-        // sortState: 0 = original unsorted order, 1 = sorted by suit then rank, 2 = sorted by rank
-        if sortState == 0 {
+        let order = HandSort(rawValue: sortState) ?? .dealt
+        if let sessionID {
+            let key = "handSort_\(sessionID.uuidString)"
+            if order == .dealt {
+                UserDefaults.standard.removeObject(forKey: key)
+            } else {
+                UserDefaults.standard.set(order.rawValue, forKey: key)
+            }
+        }
+        if order == .dealt {
             if let snapshot = originalPlayerHandOrder {
-                // Restore the snapshot, accounting for cards drawn or discarded since it was taken
-                let currentIDs = Set(playerHand.map(\.id))
-                var restored = snapshot.filter { currentIDs.contains($0.id) }
-                let snapshotIDs = Set(snapshot.map(\.id))
-                restored.append(contentsOf: playerHand.filter { !snapshotIDs.contains($0.id) })
-                playerHand = restored
+                playerHand = playerHand.ordered(like: snapshot)
                 originalPlayerHandOrder = nil
+            } else {
+                objectWillChange.send() //the hand stays as it is, but the button changes
             }
-            HapticManager.instance.playCardReorder()
-            return
-        }
-
-        // Capture the pre-sort order the first time we sort in a cycle
-        if originalPlayerHandOrder == nil {
-            originalPlayerHandOrder = playerHand
-        }
-
-        let sortedHand = playerHand.sorted { card1, card2 in
-            if sortState == 1 {
-                if card1.suit.rawValue != card2.suit.rawValue {
-                    return card1.suit.rawValue < card2.suit.rawValue
-                }
-                return card1.rank.rawValue < card2.rank.rawValue
+        } else {
+            // Capture the pre-sort order the first time we sort in a cycle
+            if originalPlayerHandOrder == nil {
+                originalPlayerHandOrder = playerHand
             }
-            // sortState == 2: sort by rank, suit as tiebreaker
-            if card1.rank.rawValue != card2.rank.rawValue {
-                return card1.rank.rawValue < card2.rank.rawValue
-            }
-            return card1.suit.rawValue < card2.suit.rawValue
+            playerHand = playerHand.sorted(by: order)
         }
-
-        playerHand = sortedHand
         HapticManager.instance.playCardReorder()
     }
     
@@ -282,8 +274,7 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
             roundWinType = .gin
             SoundManager.instance.playGameEnd(didWin: true)
             phase = .gameEndPhase
-            WinTracker.shared.incrementWins(for: "Gin Rummy")
-            GameCenterManager.shared.reportWin(firstWin: .firstWinGin)
+            recordWinOnce()
             if GinRummyValidator.isSingleRun(hand: playerHand) {
                 Task { @MainActor in GameCenterManager.shared.report(.ginMaster) }
             }
@@ -313,8 +304,7 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
             opponentHasWon = false
             roundWinner = .sender
             roundWinType = .knock
-            WinTracker.shared.incrementWins(for: "Gin Rummy")
-            GameCenterManager.shared.reportWin(firstWin: .firstWinGin)
+            recordWinOnce()
         }
 
         isGameOver = true
@@ -322,6 +312,13 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
         phase = .gameEndPhase
     }
     
+    /// Counted once per game: the winning turn can be loaded and played out more than once.
+    private func recordWinOnce() {
+        guard let sessionID else { return }
+        WinTracker.shared.recordWinOnce(for: "Gin Rummy", sessionID: sessionID)
+        GameCenterManager.shared.reportWin(firstWin: .firstWinGin)
+    }
+
     // MARK: Utility
     func checkWin() { //set for deprecation when we disallow first turn wins
         roundWinner = nil
@@ -338,15 +335,27 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
         isGameOver = playerHasWon || opponentHasWon
     }
     
-    private func reshuffleDiscardIntoDeck() { //for when the deck count is 1 (could be refactored)
-        let topDeck = deck.popLast()!
-        let topDiscard = discardPile.popLast()! //this is the card the user discarded
-        let secondDiscard = discardPile.popLast()! //need 2 cards in the discard pile so when we ready the opponent animation there is still a card there...
-        deck = discardPile.shuffled()
-        deck.append(topDeck)
-        discardPile = [secondDiscard, topDiscard]
+    //For when the deck has run out, or is about to: shuffles the discard pile in under whatever is left of it. The top two
+    //discards stay, so when the next player's device rewinds this turn to animate it there is still a card there. Five
+    //players with 10 cards each start with one card in the deck and one discard, so there may be nothing to shuffle in yet.
+    private func reshuffleDiscardIntoDeck() {
+        guard discardPile.count > 2 else { return }
+        deck = discardPile.dropLast(2).shuffled() + deck
+        discardPile = Array(discardPile.suffix(2))
     }
     
+    //Takes the card a restored hand had already drawn off the pile it came from. It's the one the hand has more of than
+    //when the turn began: with two decks in play, a hand can hold the twin of the deck's top card without having drawn it.
+    private func removeDrawnCard(in hand: [Card], drawnTo handBefore: [Card]) {
+        guard let topDeckCard = deck.last else { discardPile.removeLast(); return }
+        let held = hand.filter { $0.id == topDeckCard.id }.count
+        if held > handBefore.filter({ $0.id == topDeckCard.id }).count {
+            deck.removeLast()
+        } else {
+            discardPile.removeLast()
+        }
+    }
+
     func saveMidTurnState(conversationID: String) {
         guard phase == .discardPhase, let sID = sessionID else { return } //only save if the user is currently in the middle of a turn
 
@@ -363,10 +372,27 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
     
     // MARK: - Game State Loading
     func loadState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID = UUID(), is1v1: Bool = true, conversationID: String, isExplicitChange: Bool = false) {
+        if isExplicitChange {
+            turnQueue.clear()
+        } else if isShowingTurn {
+            turnQueue.wait(while: { [weak self] in self?.isShowingTurn == true }) { [weak self] in
+                self?.readState(from: data, isPlayersTurn: isPlayersTurn, localParticipantID: localParticipantID, is1v1: is1v1, conversationID: conversationID, isExplicitChange: false)
+            }
+            return
+        }
+        readState(from: data, isPlayersTurn: isPlayersTurn, localParticipantID: localParticipantID, is1v1: is1v1, conversationID: conversationID, isExplicitChange: isExplicitChange)
+    }
+
+    private let turnQueue = TurnQueue()
+    private var isShowingTurn: Bool { sessionID != nil && !isJoiningPhase && (phase == .animationPhase || isAnimatingOpponentTurn) }
+
+    private func readState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID, is1v1: Bool, conversationID: String, isExplicitChange: Bool) {
         if is1v1 == false, let v2State = try? JSONDecoder().decode(GinRummyV2GameState.self, from: data) {
             loadV2State(state: v2State, localParticipantID: localParticipantID, conversationID: conversationID, isExplicitChange: isExplicitChange)
         } else if let legacyState = try? JSONDecoder().decode(GinRummyGameState.self, from: data) {
             loadLegacyState(state: legacyState, isPlayersTurn: isPlayersTurn, conversationID: conversationID, isExplicitChange: isExplicitChange)
+        } else if let v2State = try? JSONDecoder().decode(GinRummyV2GameState.self, from: data) { //a group game whose message is flagged as 1v1, as retried joins from versions up to 3.9 are
+            loadV2State(state: v2State, localParticipantID: localParticipantID, conversationID: conversationID, isExplicitChange: isExplicitChange)
         } else {
             print("Error: Failed to decode GinRummyGameState from data.")
         }
@@ -419,12 +445,7 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
         if let stash = matchingStash { //the user is mid-turn, and the stash matches this exact turn...
             self.playerHand = stash.hand
             self.opponentHand = state.senderHand
-            if let topDeckCard = deck.last,
-               stash.hand.contains(where: { $0.id == topDeckCard.id }) { // the user previously drew from the deck
-                deck.removeLast()
-            } else { //the user drew from the discard pile instead
-                discardPile.removeLast()
-            }
+            removeDrawnCard(in: stash.hand, drawnTo: state.receiverHand)
             phase = .discardPhase
 
         } else if isPlayersTurn { //the user is beginning their turn...
@@ -433,6 +454,7 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
             // turn ended the game (e.g. they knocked and were undercut), isGameOver is now true
             // and the result is revealed after the closing animation completes in opponentDiscardCard.
             hydrateLegacyWinnerFlagsFromRoundResult(isPlayersTurn: isPlayersTurn)
+            if playerHasWon { recordWinOnce() } //the opponent knocked and we undercut them: this is where we find out
             let hasVisualsToAnimate = prepareOpponentTurnVisuals(state: state)
             if hasVisualsToAnimate {//it is not the first turn...
                 phase = .animationPhase
@@ -507,10 +529,15 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
         }
         if isExplicitChange { resetToInit() }
 
+        self.is1v1 = false //before anything can return early: a join sent from there says which kind of game it is by this
+        self.isAnimatingOpponentTurn = false //whatever turn was being shown gives way to this one, which sets it again if it has a move to show
+
         let isMissingUserID = !state.seats.contains(localParticipantID)
-        if isMissingUserID { //if the user is missing from seats...
-            let joinRecord = "gin_joined_\(state.sessionID.uuidString)"
-            if UserDefaults.standard.data(forKey: joinRecord) != nil { //but we have a record of them joining
+        let joinRecord = "gin_joined_\(state.sessionID.uuidString)"
+        if isMissingUserID, UserDefaults.standard.data(forKey: joinRecord) != nil { //if the user is missing from seats, but we have a record of them joining...
+            if !state.seats.contains(Self.unclaimedSeat) { //...a table with no seat left: there's nothing to join again, so they watch
+                UserDefaults.standard.removeObject(forKey: joinRecord)
+            } else {
                 self.localParticipantID = localParticipantID
                 self.pendingJoinState = state
                 self.seats = state.seats
@@ -522,7 +549,6 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
         }
         
         self.localParticipantID = localParticipantID
-        self.is1v1 = false
         self.sessionID = state.sessionID
         self.turnNumber = state.turnNumber
         self.seats = state.seats
@@ -598,12 +624,7 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
             self.isSpectating = false
             self.opponentHand = state.hands[playerBeforeUser]
             self.playerHand = stash.hand
-            if let topDeckCard = deck.last,
-               stash.hand.contains(where: { $0.id == topDeckCard.id }) {
-                deck.removeLast()
-            } else {
-                discardPile.removeLast()
-            }
+            removeDrawnCard(in: stash.hand, drawnTo: state.hands[seatIndex])
             phase = .discardPhase
 
         } else if isMyTurn {
@@ -630,9 +651,22 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
             } else {
                 let lastPlayerSeat = (state.currentSeatIndex - 1 + state.seats.count) % state.seats.count
                 self.animatingOpponentSeat = lastPlayerSeat
-                let hasVisualsToAnimate = prepareOpponentTurnVisualsV2(state: state, previousSeat: lastPlayerSeat)
                 phase = .idlePhase
-                isAnimatingOpponentTurn = hasVisualsToAnimate
+                if lastPlayerSeat == seatIndex {
+                    //Our own last turn, opened again: it's already on the table, and our seat has no hand up there to replay it from.
+                    self.opponentHand = state.hands[playerBeforeUser]
+                } else if prepareOpponentTurnVisualsV2(state: state, previousSeat: lastPlayerSeat) {
+                    isAnimatingOpponentTurn = true
+                } else if GinRummyValidator.canMeldAllCards(hand: state.hands[lastPlayerSeat]) {
+                    //They won, with a move that can't be shown: it was finished after leaving Messages halfway through it, and
+                    //went out without the slot they drew to. The replay is what notices a win otherwise.
+                    opponentHasWon = true
+                    isGameOver = true
+                    roundWinner = .sender
+                    roundWinType = .gin
+                    phase = .gameEndPhase
+                    SoundManager.instance.playGameEnd(didWin: false)
+                }
             }
         }
     }
@@ -751,7 +785,8 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
     func opponentDiscardCard(card: Card) {
         guard phase == .animationPhase || isAnimatingOpponentTurn,
               let discardIndex = indexDiscardedFrom,
-              discardIndex < opponentHand.count else {
+              discardIndex < opponentHand.count,
+              opponentHand[discardIndex] == card else { //a flight from before the table was loaded again has nothing to land on
             return
         }
         opponentHand.remove(at: discardIndex)
@@ -781,9 +816,10 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
             isAnimatingOpponentTurn = false
             phase = .gameEndPhase
         } else if isAnimatingOpponentTurn {
+            let turn = turnNumber
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 1_000_000_000) // 1s
-                self.isAnimatingOpponentTurn = false
+                if self.turnNumber == turn { self.isAnimatingOpponentTurn = false } //a turn loaded meanwhile has set it for itself
             }
         } else {
             phase = .drawPhase
@@ -872,8 +908,10 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
 
         joinWasOverwritten = false
         pendingJoinState = nil
-        UserDefaults.standard.set(joinData, forKey: "gin_joined_\(state.sessionID.uuidString)")
         if shouldBroadcast {
+            //Only a join that was sent can be overwritten by another. The last seat is taken without a message (its first
+            //move carries the join), so until then the bubble doesn't have it, and that isn't anyone else's doing.
+            UserDefaults.standard.set(joinData, forKey: "gin_joined_\(state.sessionID.uuidString)")
             onJoinCompleted?(joinData, .ginRummy)
         }
         loadState(from: joinData, isPlayersTurn: false, localParticipantID: lpID, is1v1: false, conversationID: "")
@@ -922,7 +960,7 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
 
     // MARK: Send Game State
     func sendGameStateSwitch() {
-        if deck.count == 1 { reshuffleDiscardIntoDeck() }
+        if deck.count <= 1 { reshuffleDiscardIntoDeck() }
 
         if is1v1 {
             sendLegacyGameState()
@@ -957,11 +995,7 @@ class GinRummyManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     private func sendV2GameState() {
-        allHands[mySeatIndex] = playerHand
-        let previousSeat = (mySeatIndex - 1 + seats.count) % seats.count
-        if turnNumber > 0 {
-            allHands[previousSeat] = opponentHand
-        }
+        allHands[mySeatIndex] = playerHand //the only hand a turn changes: every other seat's is sent on as it came, never as the animation has it
 
         let nextSeat = (mySeatIndex + 1) % seats.count
 

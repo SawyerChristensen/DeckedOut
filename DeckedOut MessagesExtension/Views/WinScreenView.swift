@@ -26,7 +26,7 @@ struct WinScreenView: View {
     /// How long the card's spring takes to bring it in, near enough.
     private static let landing: TimeInterval = 0.9
     /// The narrowest the card's contents get.
-    private static let minimumWidth: CGFloat = 160
+    private static let minimumWidth: CGFloat = 184
 
     var body: some View {
         if !dismissed {
@@ -57,6 +57,7 @@ struct WinScreenView: View {
                             .font(.system(size: 36, weight: .black))
                             .foregroundColor(.white)
                             .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.5) //gives way to the lines under it, which say why
 
                         if let detail {
                             Text(detail)
@@ -73,11 +74,14 @@ struct WinScreenView: View {
                                     Text(line)
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundColor(.white.opacity(0.9))
-                                        .lineLimit(1)
+                                        .multilineTextAlignment(.center)
+                                        .lineLimit(2) //a long seat name or a whole sentence wraps before it shrinks: the number is at its end
                                         .minimumScaleFactor(0.6)
                                 }
                             }
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility1) //up to six rows, and the card has to fit the table
                             .padding(.top, 4)
+                            .layoutPriority(1) //or a sentence among them shrinks to one tiny row instead of wrapping
                         }
 
                         if !showsResultLine {
@@ -85,10 +89,12 @@ struct WinScreenView: View {
                         } else if playerHasWon {
                             Text("You won!")
                                 .font(.headline)
+                                .multilineTextAlignment(.center)
                                 .foregroundColor(.white.opacity(0.9))
                         } else {
                             Text("Your opponent won!")
                                 .font(.headline)
+                                .multilineTextAlignment(.center)
                                 .foregroundColor(.white.opacity(0.9))
                         }
                     }
@@ -99,7 +105,8 @@ struct WinScreenView: View {
                 .accessibilityElement(children: .combine)
                 // VoiceOver's own "close", the two-finger scrub, stands in for the tap off the card.
                 .accessibilityAction(.escape) { dismiss() }
-                .padding(40)
+                .padding(.vertical, 40)
+                .padding(.horizontal, 28) //the longest seat names have words that need the width
                 .background(
                     RoundedRectangle(cornerRadius: 25)
                         .fill(.ultraThinMaterial)
@@ -113,8 +120,10 @@ struct WinScreenView: View {
                     WinScreenCloseButton(action: dismiss)
                         .padding(16)
                 }
+                .padding(.horizontal, 16) //a long headline ("Right Opponent won!") wraps before the card reaches the sides of the screen
                 .scaleEffect(animateIn ? 1.0 : 0.8)
                 .opacity(animateIn ? 1.0 : 0.0)
+                .clearOfCrease(in: .bottom)
             }
             .onAppear {
                 withAnimation(.spring(response: 1, dampingFraction: 0.7).speed(motionSpeed)) {
@@ -132,6 +141,11 @@ struct WinScreenView: View {
                     }
                 }
             }
+            // VoiceOver stays on the card until it is put away: the table under it is dimmed and out of play.
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+            .environment(\.layoutDirection, .ofAppLanguage) // shown over a table, which is laid out left to right in every language; the result is read
+            .preference(key: WinCardIsUpKey.self, value: true)
         }
     }
 
@@ -165,6 +179,41 @@ struct WinScreenView: View {
         withAnimation(.easeOut(duration: 0.3).speed(motionSpeed)) {
             dismissed = true
         }
+    }
+}
+
+/// Set while a win card is up, for the table under it (`stepsBack(behindWinCard:)`). Gone once the card is closed.
+struct WinCardIsUpKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = nextValue() || value }
+}
+
+extension View {
+    /// Goes on a table's own things, between them and the felt. The card is centred over whatever the game has there,
+    /// and cuts through names, scores and cards. While it is up they go soft and dim, so that no half of a number
+    /// stands beside it; the card says all of it. They are back as soon as it is closed.
+    func stepsBack(behindWinCard isUp: Bool) -> some View {
+        modifier(StepsBackBehindWinCard(isUp: isUp))
+    }
+
+    /// Goes on the whole table, outside the overlay the win card is in.
+    func tracksWinCard(_ isUp: Binding<Bool>) -> some View {
+        onPreferenceChange(WinCardIsUpKey.self) { isUp.wrappedValue = $0 }
+    }
+}
+
+private struct StepsBackBehindWinCard: ViewModifier {
+    let isUp: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
+
+    func body(content: Content) -> some View {
+        content
+            .animation(.easeInOut(duration: 0.4).speed(motionSpeed)) { table in
+                table
+                    .blur(radius: isUp ? 9 : 0)
+                    .opacity(isUp ? 0.55 : 1)
+            }
     }
 }
 

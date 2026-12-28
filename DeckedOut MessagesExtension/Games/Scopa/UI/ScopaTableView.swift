@@ -16,6 +16,7 @@ struct ScopaTableView: View {
 
     let maxCardHeight: CGFloat
     var hiddenCardIDs: Set<Int> = []  // in flight
+    var arrivingBacks: [Int: String] = [:] // the deck each card another seat put down came from
     var isDealing: Bool = false       // a round's table cards are arriving
     let onAnchor: (ScopaFrameSlot, CribbageCardAnchor) -> Void
 
@@ -50,22 +51,25 @@ struct ScopaTableView: View {
         let isSelected = game.selectedTableCards.contains(card)
         let isHighlighted = game.highlightedTableCards.contains(card.id)
         let lift = isSelected ? height * 0.1 : 0
-        return CardView(frontImage: card.imageName, cardHeight: height)
+        return LandedCardView(frontImage: card.imageName, ownerBack: arrivingBacks[card.id], cardHeight: height, isInTheAir: hiddenCardIDs.contains(card.id))
             .frame(width: height * 0.7, height: height)
+            .modifier(ScopaValueBadge(card: card, cardHeight: height))
             .shadow(color: isSelected ? .white.opacity(0.7) : (isHighlighted ? Color.winYellow.opacity(0.75) : .black.opacity(0.3)),
                     radius: isSelected ? 9 : (isHighlighted ? 7 : 4))
+            .contentShape(Rectangle().inset(by: -Self.gap / 2)) //with its half of the gaps round it, which a full table's small cards need. Taken before the card is raised, so it goes up with it
+            .onTapGesture { game.tapTable(card) }
             .offset(y: -lift)
             .opacity(hiddenCardIDs.contains(card.id) ? 0 : 1)
             .reportsCribbageAnchor(offset: CGSize(width: 0, height: -lift), height: height) { onAnchor(.tableCard(card.id), $0) }
             .transition(.identity) //a flying card is already on this spot when it lands
-            .contentShape(Rectangle())
-            .onTapGesture { game.tapTable(card) }
             .animation(.spring(response: 0.3, dampingFraction: 0.7).speed(motionSpeed), value: isSelected)
             .animation(.easeInOut(duration: 0.2).speed(motionSpeed), value: isHighlighted)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: ScopaManager.cardName(card)))
+            .accessibilityLabel(Text(verbatim: ScopaManager.spokenCardName(card)))
+            .accessibilityValue(isHighlighted ? Text("Can be taken", comment: "Scopa VoiceOver value for a card on the table that the raised hand card could capture") : Text(verbatim: ""))
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { game.tapTable(card) }
+            .accessibilityInputLabels([Text(verbatim: ScopaManager.cardName(card))])
     }
 
     /// The largest card height (capped at `maxCardHeight`) whose wrapped rows still fit the grid's frame.
@@ -115,6 +119,7 @@ struct ScopaTableView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 1)
                 .background(Capsule().fill(Color.white.opacity(0.14)))
+                .opacity(count > 0 ? 1 : 0) //the outline says that the stock has run out
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Stock", comment: "Scopa VoiceOver label for the face-down draw pile"))

@@ -230,6 +230,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
     @Published var playerHand: [Card] = []
     // Snapshot of playerHand taken on the first sort of a cycle, restored when the user returns to the unsorted state.
     private var originalPlayerHandOrder: [Card]? = nil
+    private(set) var lastDrawnCard: Card? = nil //the card the hand view flies in from the deck when it appears
     @Published var opponentHand: [Card] = []
     @Published var cardsDrawnThisTurn: Int = 0 //cards the local player has drawn this turn
     @Published var userDidDiscard: Bool = false
@@ -254,6 +255,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
     // The chronological animation script for the turn being replayed (decoded from the incoming
     // payload). animateOpponentsTurn walks it in order; each entry maps to one animation.
     @Published var actionsToAnimate: [Crazy8sTurnAction] = []
+    private var actingPlayerEndsOut: Bool = false // whether the player whose turn that is had no cards left at the end of it
     // Actions accumulated during the local player's turn (across bonus plays), sent in the payload.
     private var turnActions: [Crazy8sTurnAction] = []
     @Published var penaltyCardsForcedOnOpponent: Int = 0 // count of cards we forced on the opponent this turn (e.g. via a 2)
@@ -263,6 +265,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
     private var overrideNextSeat: Int? = nil // set during a group-chat draw-two stack: the turn jumps straight to the seat that couldn't answer, skipping the seats that auto-stacked
     private var previousPlayerSeatIndex: Int = 0 // the actual seat that played the previous turn (handles queen-skip)
     private var isDirectionReversed: Bool = false // toggled when an ace is played in V2; flips seat-advancement direction
+    private var loadCount: Int = 0 // goes up with every state loaded, so a turn still dealing out a penalty can tell that another state has taken its place
     var hasPerformedInitialLoad: Bool = false //stays local. this is just for the 0.5 delay in game view when you open a message
 
     // Card-back equipped by each player (sent in the message payload)
@@ -342,10 +345,23 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         userCanDiscard = playerHand.contains { isCardPlayable($0) }
     }
     
-    func drawFromDeck() {
-        guard phase == .mainPhase, !deck.isEmpty, !userCanDiscard else { return }
-        let card = deck.popLast()! //does the same thing as in the guard statement but we have to unwrap it anway
-        playerHand.append(card)
+    private func addDrawnCard(_ card: Card) {
+        lastDrawnCard = card
+        playerHand.addDrawn(card, sortedBy: handSort)
+    }
+
+    /// Draws a card, refilling the deck from the discard pile first if it has run out. With nothing left to draw
+    /// anywhere the turn is passed, or the game would stop here for good. Returns whether a card was drawn.
+    @discardableResult
+    func drawFromDeck() -> Bool {
+        guard phase == .mainPhase, !userCanDiscard else { return false }
+        if deck.isEmpty { reshuffleDiscardIntoDeck() }
+        guard let card = deck.popLast() else {
+            phase = .idlePhase
+            sendGameStateSwitch()
+            return false
+        }
+        addDrawnCard(card)
         turnActions.append(.draw(card))
         checkHandPlayability()
         cardsDrawnThisTurn += 1
@@ -354,44 +370,39 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
             phase = .idlePhase
             sendGameStateSwitch()
         }
+        return true
     }
     
+    /// What the sort button is set to. The hand it sorts is published, so the button follows.
+    var handSort: HandSort {
+        guard let sessionID else { return .dealt }
+        return HandSort(rawValue: UserDefaults.standard.integer(forKey: "handSort_\(sessionID.uuidString)")) ?? .dealt
+    }
+
     func sortPlayerHand(sortState: Int) {
-        // sortState: 0 = original unsorted order, 1 = sorted by suit then rank, 2 = sorted by rank
-        if sortState == 0 {
+        let order = HandSort(rawValue: sortState) ?? .dealt
+        if let sessionID {
+            let key = "handSort_\(sessionID.uuidString)"
+            if order == .dealt {
+                UserDefaults.standard.removeObject(forKey: key)
+            } else {
+                UserDefaults.standard.set(order.rawValue, forKey: key)
+            }
+        }
+        if order == .dealt {
             if let snapshot = originalPlayerHandOrder {
-                // Restore the snapshot, accounting for cards drawn or discarded since it was taken
-                let currentIDs = Set(playerHand.map(\.id))
-                var restored = snapshot.filter { currentIDs.contains($0.id) }
-                let snapshotIDs = Set(snapshot.map(\.id))
-                restored.append(contentsOf: playerHand.filter { !snapshotIDs.contains($0.id) })
-                playerHand = restored
+                playerHand = playerHand.ordered(like: snapshot)
                 originalPlayerHandOrder = nil
+            } else {
+                objectWillChange.send() //the hand stays as it is, but the button changes
             }
-            HapticManager.instance.playCardReorder()
-            return
-        }
-
-        // Capture the pre-sort order the first time we sort in a cycle
-        if originalPlayerHandOrder == nil {
-            originalPlayerHandOrder = playerHand
-        }
-
-        let sortedHand = playerHand.sorted { card1, card2 in
-            if sortState == 1 {
-                if card1.suit.rawValue != card2.suit.rawValue {
-                    return card1.suit.rawValue < card2.suit.rawValue
-                }
-                return card1.rank.rawValue < card2.rank.rawValue
+        } else {
+            // Capture the pre-sort order the first time we sort in a cycle
+            if originalPlayerHandOrder == nil {
+                originalPlayerHandOrder = playerHand
             }
-            // sortState == 2: sort by rank, suit as tiebreaker
-            if card1.rank.rawValue != card2.rank.rawValue {
-                return card1.rank.rawValue < card2.rank.rawValue
-            }
-            return card1.suit.rawValue < card2.suit.rawValue
+            playerHand = playerHand.sorted(by: order)
         }
-
-        playerHand = sortedHand
         HapticManager.instance.playCardReorder()
     }
     
@@ -414,6 +425,13 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
             userNeedsToChooseSuit = true //signals GameView to prompt the user for a new suit
         } else if card.rank == variant.drawTwoRank {
             GameCenterManager.shared.report(achievement: .discardTwo)
+            if playerHand.isEmpty {
+                //Their last card: that wins, as it does for whoever stacks their last one. An answer to it can't take the
+                //win back; every other device sees the hand run out as the card lands, and calls the game there.
+                activeSuitOverride = nil
+                completeTurn()
+                return
+            }
             //block further player interaction while the penalty animation plays
             phase = .animationPhase
             activeSuitOverride = nil
@@ -447,11 +465,16 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 turnActions.append(.counterPlay(redJack, fromIndex: redJackIndex)) //the next player auto-plays their red jack; replayed from their hand slot
                 _ = recordLocalTurn()
                 cardsDrawnThisTurn = 0
+                let load = loadCount
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 400_000_000) //let the player's switch jack land first
+                    guard load == loadCount else { return }
                     opponentCardAnimatingToDiscard = redJack
                     try? await Task.sleep(nanoseconds: opponentLandingWait) //let the red-jack counter land
-                    if phase == .animationPhase {
+                    guard load == loadCount else { return }
+                    if isGameOver {
+                        sendGameStateSwitch() //the red jack was their last card: they've won, and have to hear of it
+                    } else if phase == .animationPhase {
                         phase = .mainPhase //hand control back to the local player for their bonus turn
                         checkHandPlayability()
                     }
@@ -460,7 +483,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 //No red jack to cancel with (or a group chat): force the five-card penalty as normal.
                 phase = .animationPhase
                 Task { @MainActor in
-                    await dealPenaltyCards(count: 5)
+                    guard await dealPenaltyCards(count: 5) else { return }
                     completeTurn()
                 }
             }
@@ -506,8 +529,11 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
     @MainActor
     private var opponentLandingWait: UInt64 { UIAccessibility.isReduceMotionEnabled ? 1_400_000_000 : 1_000_000_000 }
 
+    // The penalties below are dealt out over a few seconds. If another state is loaded meanwhile (a bubble was opened),
+    // the board they were dealing on is gone: they stop there, and return false so that nothing is sent for it.
     @MainActor
-    private func dealPenaltyCards(count: Int, toSeat: Int? = nil) async {
+    private func dealPenaltyCards(count: Int, toSeat: Int? = nil) async -> Bool {
+        let load = loadCount
         //In V2 3+ player, swap the active opponent slot to the penalized seat so the penalty draws animate into their hand.
         let isMultiOpponent = !is1v1 && seats.count > 2
         let step = isDirectionReversed ? -1 : 1
@@ -523,15 +549,8 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         }
 
         for _ in 0..<count {
-            //If the deck would run out mid-penalty, reshuffle the discard pile back into the deck (preserving the top 2 cards).
-            if deck.isEmpty, discardPile.count > 2 {
-                let topDiscard = discardPile.popLast()!
-                let secondDiscard = discardPile.popLast()!
-                deck = discardPile.shuffled()
-                discardPile = [secondDiscard, topDiscard]
-            }
-            guard !deck.isEmpty else { break }
-            let drawn = deck.popLast()!
+            if deck.isEmpty { reshuffleDiscardIntoDeck() } //the deck ran out mid-penalty
+            guard let drawn = deck.popLast() else { break }
             opponentHand.append(drawn)
             if isMultiOpponent, allHands.indices.contains(targetSeat) {
                 allHands[targetSeat].append(drawn)
@@ -540,12 +559,14 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
             turnActions.append(.forceDraw(drawn)) //forced onto the next player; replayed into their hand
             penaltyCardsForcedOnOpponent += 1
             try? await Task.sleep(nanoseconds: 800_000_000) // 0.8s, matches opponent draw cadence
+            guard load == loadCount else { return false }
         }
 
         if isMultiOpponent {
             //restore opponentHand to the previous opponent's hand so sendV2GameState's previousSeat assignment is a no-op
             opponentHand = allHands.indices.contains(previousPlayerSeatIndex) ? allHands[previousPlayerSeatIndex] : []
         }
+        return true
     }
 
     // Stacking draw-twos (1v1, any variant: Crazy 8s 2, Mau-Mau 7, Switch 2). The user has already played
@@ -558,6 +579,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
     // .forceDraw (opponent loses → their turn) or .draw (user loses → they keep a bonus turn).
     @MainActor
     private func resolveStackingTwos() async {
+        let load = loadCount
         var twosPlayed = 1            // the 2 the user just played
         var opponentToAnswer = true  // the opponent answers the user's 2 first, then it alternates
 
@@ -568,8 +590,10 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 twosPlayed += 1
                 turnActions.append(.counterPlay(two, fromIndex: index)) //opponent auto-answers from their hand slot
                 try? await Task.sleep(nanoseconds: 400_000_000) //let the previous card land first
+                guard load == loadCount else { return }
                 opponentCardAnimatingToDiscard = two //opponentDiscardCard commits & removes it on landing
                 try? await Task.sleep(nanoseconds: opponentLandingWait)
+                guard load == loadCount else { return }
                 if isGameOver { break } //opponent emptied their hand answering with their last 2
             } else {
                 guard let index = playerHand.firstIndex(where: { $0.rank == variant.drawTwoRank }) else { break }
@@ -580,6 +604,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 SoundManager.instance.playCardSlap()
                 HapticManager.instance.playCardSlap()
                 try? await Task.sleep(nanoseconds: 600_000_000)
+                guard load == loadCount else { return }
                 if playerHand.isEmpty { playerHasWon = true; break } //user stacked their last card
             }
             opponentToAnswer.toggle()
@@ -598,11 +623,11 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         let penalty = twosPlayed * 2
         if opponentToAnswer {
             //loop ended waiting on the OPPONENT → they couldn't answer, so they draw and the turn passes to them
-            await dealPenaltyCards(count: penalty)
+            guard await dealPenaltyCards(count: penalty) else { return }
             completeTurn()
         } else {
             //loop ended waiting on the USER → they couldn't answer, so they draw and keep the turn (bonus play)
-            await dealPenaltyCardsToSelf(count: penalty)
+            guard await dealPenaltyCardsToSelf(count: penalty) else { return }
             _ = recordLocalTurn()
             cardsDrawnThisTurn = 0
             if phase == .animationPhase {
@@ -623,6 +648,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
     @MainActor
     private func resolveStackingTwosGroup() async {
         guard seats.count > 1 else { completeTurn(); return }
+        let load = loadCount
         var twosPlayed = 1 // the draw-two the user just played
         let step = isDirectionReversed ? -1 : 1
         var seat = ((mySeatIndex + step) % seats.count + seats.count) % seats.count
@@ -639,8 +665,10 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
             opponentHand = allHands[seat]
             turnActions.append(.seatPlay(two, fromIndex: index, seat: seat))
             try? await Task.sleep(nanoseconds: 400_000_000) // let the arc reposition to this seat
+            guard load == loadCount else { return }
             opponentCardAnimatingToDiscard = two             // opponentDiscardCard commits & removes it on landing
             try? await Task.sleep(nanoseconds: opponentLandingWait)
+            guard load == loadCount else { return }
             allHands[seat] = opponentHand                    // reflect the played card back into the seat's hand
             twosPlayed += 1
 
@@ -660,7 +688,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         if seat == mySeatIndex {
             //Every other seat answered — the stack wraps back to the original player, who draws it and keeps
             //the turn (bonus play). Like the 1v1 self-draw, this keeps the turn local; we don't send here.
-            await dealPenaltyCardsToSelf(count: penalty)
+            guard await dealPenaltyCardsToSelf(count: penalty) else { return }
             _ = recordLocalTurn()
             cardsDrawnThisTurn = 0
             if phase == .animationPhase {
@@ -670,7 +698,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         } else {
             //`seat` couldn't answer: they draw the whole stack and the turn jumps straight to them.
             overrideNextSeat = seat
-            await dealPenaltyCards(count: penalty, toSeat: seat)
+            guard await dealPenaltyCards(count: penalty, toSeat: seat) else { return }
             completeTurn()
         }
     }
@@ -679,28 +707,24 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
     //the forced cards land locally and are recorded as .draw actions, so the opponent replays them as the
     //acting player drawing from the deck. Appending each card animates it in via the player hand view.
     @MainActor
-    private func dealPenaltyCardsToSelf(count: Int) async {
+    private func dealPenaltyCardsToSelf(count: Int) async -> Bool {
+        let load = loadCount
         for _ in 0..<count {
-            //If the deck would run out mid-penalty, reshuffle the discard pile back into the deck (preserving the top 2 cards).
-            if deck.isEmpty, discardPile.count > 2 {
-                let topDiscard = discardPile.popLast()!
-                let secondDiscard = discardPile.popLast()!
-                deck = discardPile.shuffled()
-                discardPile = [secondDiscard, topDiscard]
-            }
-            guard !deck.isEmpty else { break }
-            let drawn = deck.popLast()!
-            playerHand.append(drawn)
+            if deck.isEmpty { reshuffleDiscardIntoDeck() } //the deck ran out mid-penalty
+            guard let drawn = deck.popLast() else { break }
+            addDrawnCard(drawn)
             turnActions.append(.draw(drawn)) //acting player drew; replayed as the opponent drawing on the other device
             try? await Task.sleep(nanoseconds: 800_000_000) // 0.8s, matches draw cadence
+            guard load == loadCount else { return false }
         }
+        return true
     }
 
     func userDrawPenaltyCard() {
         guard pendingPlayerPenaltyDraws > 0 else { return }
         if deck.isEmpty { return } //deck should already contain the rewound penalty cards from prepareAnimation
         let card = deck.popLast()!
-        playerHand.append(card)
+        addDrawnCard(card)
         pendingPlayerPenaltyDraws -= 1
     }
 
@@ -758,13 +782,19 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         SoundManager.instance.playCardSlap()
         HapticManager.instance.playCardSlap()
 
-        opponentHasWon = opponentHand.isEmpty
+        opponentHasWon = opponentHand.isEmpty && !actingPlayerDrawsAgain
         if opponentHasWon {
             SoundManager.instance.playGameEnd(didWin: false)
             isAnimatingOpponentTurn = false
             phase = .gameEndPhase
             isGameOver = true
         }
+    }
+
+    //Whether the player whose turn is being replayed ran out of cards partway through it only to pick up more: versions up
+    //to 3.9 let a last draw-two be answered, and its player then drew the stack and played on.
+    private var actingPlayerDrawsAgain: Bool {
+        !actionsToAnimate.isEmpty && !actingPlayerEndsOut && (is1v1 || animatingOpponentSeat == previousPlayerSeatIndex)
     }
 
     //Switch: commit the local player's auto-played red jack when its counter animation lands.
@@ -813,13 +843,45 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         HapticManager.instance.playCardSlap()
     }
 
-    private func reshuffleDiscardIntoDeck() { //for when the deck count is 1 (could be refactored)
-        let topDeck = deck.popLast()!
-        let topDiscard = discardPile.popLast()! //this is the card the user discarded
-        let secondDiscard = discardPile.popLast()! //need 2 cards in the discard pile so when we ready the opponent animation there is still a card there...
-        deck = discardPile.shuffled()
-        deck.append(topDeck)
-        discardPile = [secondDiscard, topDiscard]
+    //For when the deck has run out, or is about to: shuffles the discard pile in under whatever is left of it. The top two
+    //discards stay, so when the next player's device rewinds this turn to animate it there is still a card there.
+    private func reshuffleDiscardIntoDeck() {
+        guard discardPile.count > 2 else { return }
+        deck = discardPile.dropLast(2).shuffled() + deck
+        discardPile = Array(discardPile.suffix(2))
+    }
+
+    //The opponent's turn is over and shown: the local player's begins, unless that turn ended the game.
+    func beginLocalTurn() {
+        guard !isGameOver else { return }
+        if playerHand.isEmpty {
+            //Our last card was a draw-two or red jack that the opponent's turn made us play: that wins the game.
+            //Counted once per game, as opening this message again plays the turn out again.
+            playerHasWon = true
+            endGame()
+            if let sessionID { WinTracker.shared.recordWinOnce(for: "Crazy 8s", sessionID: sessionID) }
+            GameCenterManager.shared.reportWin(firstWin: .firstWinCrazy8s)
+        } else if someoneElseIsOut {
+            opponentHasWon = true
+            endGame()
+        } else {
+            phase = .mainPhase
+            checkHandPlayability()
+        }
+    }
+
+    //Whether an opponent's hand is empty. The replay notices that itself as their last card lands; this is for a turn
+    //that can't be replayed, because the discard pile was reshuffled during it.
+    private var someoneElseIsOut: Bool {
+        if is1v1 { return opponentHand.isEmpty }
+        return allHands.indices.contains { $0 != mySeatIndex && allHands[$0].isEmpty }
+    }
+
+    private func endGame() {
+        SoundManager.instance.playGameEnd(didWin: playerHasWon)
+        isAnimatingOpponentTurn = false
+        phase = .gameEndPhase
+        isGameOver = true
     }
     
     func saveMidTurnState(conversationID: String) { //not needed in Crazy 8s, but needed to conform to our GameEngine protocol
@@ -831,10 +893,27 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
     }
     
     func loadState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID = UUID(), is1v1: Bool = true, conversationID: String, isExplicitChange: Bool = false) {
+        if isExplicitChange {
+            turnQueue.clear()
+        } else if isShowingTurn {
+            turnQueue.wait(while: { [weak self] in self?.isShowingTurn == true }) { [weak self] in
+                self?.readState(from: data, isPlayersTurn: isPlayersTurn, localParticipantID: localParticipantID, is1v1: is1v1, conversationID: conversationID, isExplicitChange: false)
+            }
+            return
+        }
+        readState(from: data, isPlayersTurn: isPlayersTurn, localParticipantID: localParticipantID, is1v1: is1v1, conversationID: conversationID, isExplicitChange: isExplicitChange)
+    }
+
+    private let turnQueue = TurnQueue()
+    private var isShowingTurn: Bool { sessionID != nil && !isJoiningPhase && (phase == .animationPhase || isAnimatingOpponentTurn) }
+
+    private func readState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID, is1v1: Bool, conversationID: String, isExplicitChange: Bool) {
         if is1v1 == false, let v2State = try? JSONDecoder().decode(Crazy8sV2GameState.self, from: data) {
             loadV2State(state: v2State, localParticipantID: localParticipantID, conversationID: conversationID, isExplicitChange: isExplicitChange)
         } else if let legacyState = try? JSONDecoder().decode(Crazy8sLegacyGameState.self, from: data) {
             loadLegacyState(state: legacyState, isPlayersTurn: isPlayersTurn, conversationID: conversationID, isExplicitChange: isExplicitChange)
+        } else if let v2State = try? JSONDecoder().decode(Crazy8sV2GameState.self, from: data) { //a group game whose message is flagged as 1v1
+            loadV2State(state: v2State, localParticipantID: localParticipantID, conversationID: conversationID, isExplicitChange: isExplicitChange)
         } else {
             print("Error: Failed to decode Crazy8sGameState from data.")
         }
@@ -847,6 +926,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
 
         guard isInitialLoad || (isSameSession && isNewTurn) || isExplicitChange else { return }
 
+        loadCount += 1
         if isExplicitChange { resetToInit() }
 
         self.is1v1 = true
@@ -881,8 +961,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 phase = .animationPhase
             } else { //first turn (snap to the final state)
                 self.activeSuitOverride = state.activeSuitOverride
-                phase = .mainPhase
-                checkHandPlayability()
+                beginLocalTurn()
             }
         } else { //it is not the players turn...
             self.playerHand = state.senderHand
@@ -892,6 +971,9 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 phase = .gameEndPhase
                 SoundManager.instance.playGameEnd(didWin: self.playerHasWon)
                 isGameOver = true
+            } else if opponentHand.isEmpty { //our own turn made them play their last card
+                opponentHasWon = true
+                endGame()
             } else {
                 phase = .idlePhase
             }
@@ -910,12 +992,15 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         guard isExplicitChange || isInitialLoad || (isSameSession && isNewTurn) || isConcurrentWinner else {
             return
         }
+        loadCount += 1
         if isExplicitChange { resetToInit() }
         
         let isMissingUserID = !state.seats.contains(localParticipantID)
-        if isMissingUserID { //if the user is missing from seats...
-            let joinRecord = "crazy8s_joined_\(state.sessionID.uuidString)"
-            if UserDefaults.standard.data(forKey: joinRecord) != nil { //but we have a record of them joining
+        let joinRecord = "crazy8s_joined_\(state.sessionID.uuidString)"
+        if isMissingUserID, UserDefaults.standard.data(forKey: joinRecord) != nil { //if the user is missing from seats, but we have a record of them joining...
+            if !state.seats.contains(Self.unclaimedSeat) { //...a table with no seat left: there's nothing to join again, so they watch
+                UserDefaults.standard.removeObject(forKey: joinRecord)
+            } else {
                 self.localParticipantID = localParticipantID
                 self.pendingJoinState = state
                 self.seats = state.seats
@@ -1006,8 +1091,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 phase = .animationPhase
             } else { //first turn (snap to the final state)
                 self.activeSuitOverride = state.activeSuitOverride
-                phase = .mainPhase
-                checkHandPlayability()
+                beginLocalTurn()
             }
         } else { //it is not the current users turn
             self.isSpectating = true
@@ -1016,13 +1100,35 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 phase = .gameEndPhase
                 SoundManager.instance.playGameEnd(didWin: true)
                 isGameOver = true
+                //A win on our own turn was counted when it was played. On anyone else's it was our last card, a draw-two
+                //their stack made us play, and this is where we find out.
+                if let lastPlayer = state.lastPlayerSeatIndex, lastPlayer != seatIndex {
+                    WinTracker.shared.recordWinOnce(for: "Crazy 8s", sessionID: state.sessionID)
+                    GameCenterManager.shared.reportWin(firstWin: .firstWinCrazy8s)
+                }
+            } else if actualPreviousPlayer == seatIndex {
+                //Our own last turn, opened again: it's already on the table, and our seat has no hand up there to replay it from.
+                self.animatingOpponentSeat = seatIndex
+                self.activeSuitOverride = state.activeSuitOverride
+                self.isAnimatingOpponentTurn = false
+                phase = .idlePhase
+                if someoneElseIsOut { //a stack we started made them play their last card
+                    opponentHasWon = true
+                    endGame()
+                }
             } else {
                 self.animatingOpponentSeat = actualPreviousPlayer
                 //spectator: penalty cards go to a third seat, so they aren't a local-hand animation
                 let hasVisualsToAnimate = prepareAnimation(log: state.turnActions, opponentPostTurnHand: state.hands[actualPreviousPlayer], localIsPenaltyRecipient: false)
-                if !hasVisualsToAnimate { self.activeSuitOverride = state.activeSuitOverride }
                 phase = .idlePhase
                 isAnimatingOpponentTurn = hasVisualsToAnimate
+                if !hasVisualsToAnimate {
+                    self.activeSuitOverride = state.activeSuitOverride
+                    if someoneElseIsOut {
+                        opponentHasWon = true
+                        endGame()
+                    }
+                }
             }
         }
     }
@@ -1031,6 +1137,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         self.variant = .crazy8s //load() reassigns this from the incoming state immediately after reset
         self.sessionID = nil
         self.playerHand = []
+        self.lastDrawnCard = nil
         self.originalPlayerHandOrder = nil // otherwise a previous game's sort snapshot blocks capturing the new hand's order
         self.opponentHand = []
         self.deck = []
@@ -1096,6 +1203,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
         }*/
 
         self.opponentHand = opponentPostTurnHand
+        self.actingPlayerEndsOut = opponentPostTurnHand.isEmpty
         self.pendingPlayerPenaltyDraws = 0
         self.actionsToAnimate = [] //only populated below if there's actually a turn to replay
 
@@ -1239,8 +1347,10 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
 
         joinWasOverwritten = false
         pendingJoinState = nil
-        UserDefaults.standard.set(joinData, forKey: "crazy8s_joined_\(state.sessionID.uuidString)")
         if shouldBroadcast {
+            //Only a join that was sent can be overwritten by another. The last seat is taken without a message (its first
+            //move carries the join), so until then the bubble doesn't have it, and that isn't anyone else's doing.
+            UserDefaults.standard.set(joinData, forKey: "crazy8s_joined_\(state.sessionID.uuidString)")
             onJoinCompleted?(joinData, .crazy8s)
         }
         loadState(from: joinData, isPlayersTurn: false, localParticipantID: lpID, is1v1: false, conversationID: "")
@@ -1300,7 +1410,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     func sendGameStateSwitch() {
-        if deck.count == 1 { reshuffleDiscardIntoDeck() }
+        if deck.count <= 1 { reshuffleDiscardIntoDeck() }
 
         // Count this as one of the local player's turns. Persisted per-session because the manager
         // is rebuilt from the message payload between turns, so an in-memory counter wouldn't survive.
@@ -1348,8 +1458,10 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
 
     private func sendV2GameState() {
         allHands[mySeatIndex] = playerHand
-        if turnNumber > 0 {
-            //sync our view of the previous player's hand (handles queen-skip via previousPlayerSeatIndex)
+        if turnNumber > 0, animatingOpponentSeat == previousPlayerSeatIndex {
+            //sync our view of the previous player's hand (handles queen-skip via previousPlayerSeatIndex). Only while it's
+            //theirs that opponentHand holds: a draw-two stack or a penalty moves the active slot on to another seat, whose
+            //hand it then holds, and theirs was already synced before it moved.
             allHands[previousPlayerSeatIndex] = opponentHand
         }
 

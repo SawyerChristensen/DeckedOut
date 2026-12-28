@@ -25,6 +25,9 @@ struct WhotTranscriptPlayerHand: View {
     }
     private let fanningAngle: Double = 5.0
 
+    /// Whether the cards are in the bubble yet.
+    @State private var isDealt = false
+
     var body: some View {
         HStack(spacing: spacing) {
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, card in
@@ -35,6 +38,7 @@ struct WhotTranscriptPlayerHand: View {
                     .rotationEffect(.degrees(multiplier * fanningAngle))
                     .offset(y: CGFloat(abs(multiplier * 5.0)))
                     .shadow(color: .black.opacity(0.15), radius: 10)
+                    .dealtIn(isDealt, index: index, count: shown.count, fromMiddle: multiplier * (cardHeight * 0.7 + spacing), lean: multiplier * fanningAngle)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -46,8 +50,11 @@ struct WhotTranscriptPlayerHand: View {
                     .padding(.vertical, 2)
                     .background(Capsule().fill(.black.opacity(0.45)))
                     .zIndex(100)
+                    .opacity(isDealt ? 1 : 0) //counts what the hand has no room for, once there is a hand
             }
         }
+        .environment(\.layoutDirection, .leftToRight) // a fan overlaps left to right so every card's corner shows; mirrored, each card would cover the next one's
+        .dealsIn($isDealt, count: shown.count)
     }
 
     /// The viewer's cards, sorted like `WhotManager.displayedHand`: suit (a Whot card sorts last), then number.

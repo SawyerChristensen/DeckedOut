@@ -193,6 +193,9 @@ LOCALE_OVERRIDES = {
     "de": "de-DE",
     "fr": "fr-FR",
     "nl": "nl-NL",
+    # Xcode only reads Norwegian as "nb" (it rejects the whole file on "no");
+    # App Store Connect only takes "no".
+    "nb": "no",
 }
 
 

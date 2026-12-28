@@ -11,9 +11,13 @@ struct YanivCard: Equatable, Identifiable, Codable {
     let id: Int   // 0...51 = Card(suit: id/13, rank: id%13) (the shared Card's own id formula); 52, 53 = the two jokers
 
     var isJoker: Bool { id >= 52 }
-    var card: Card? { isJoker ? nil : Card(suit: Suit(rawValue: id / 13)!, rank: Rank(rawValue: id % 13)!) }
-    var pointValue: Int { isJoker ? 0 : min(card!.rank.rawValue + 1, 10) }
-    var imageName: String { isJoker ? (id == 52 ? "jokerRed" : "jokerBlack") : card!.imageName }
+    /// The standard card this is; nil for a joker (and for an id no deck has, which a message could carry: it never traps).
+    var card: Card? {
+        guard (0..<52).contains(id), let suit = Suit(rawValue: id / 13), let rank = Rank(rawValue: id % 13) else { return nil }
+        return Card(suit: suit, rank: rank)
+    }
+    var pointValue: Int { card.map { min($0.rank.rawValue + 1, 10) } ?? 0 }
+    var imageName: String { card?.imageName ?? (id == 52 ? "jokerRed" : "jokerBlack") }
 
     static let canonicalDeck: [YanivCard] = (0..<54).map(YanivCard.init(id:))
 

@@ -72,14 +72,14 @@ func expectEvents(_ steps: [ScopaStep], _ expected: [String], _ context: String)
 /// events and rules, not card conservation (that's the fuzz's job).
 func scopaTable(hands: [String], table: String = "", stock: String = "", captured: [String]? = nil, scope: [Int]? = nil,
                 current: Int = 0, dealer: Int = 0, scores: [Int]? = nil, lastCapturer: Int? = nil,
-                round: Int = 0) -> ScopaTable {
+                round: Int = 0, seed: UInt64 = 1, target: Int = scopaTargetScore) -> ScopaTable {
     let n = hands.count
     let teams = n == 4 ? 2 : n
-    return ScopaTable(seed: 1, playerCount: n, phase: .playing, roundNumber: round, dealer: dealer, hands: hands.map(cs),
+    return ScopaTable(seed: seed, playerCount: n, phase: .playing, roundNumber: round, dealer: dealer, hands: hands.map(cs),
                       tableCards: cs(table), stock: cs(stock),
                       captured: (captured ?? Array(repeating: "", count: n)).map(cs),
                       scope: scope ?? Array(repeating: 0, count: n), lastCapturer: lastCapturer, currentSeat: current,
-                      scores: scores ?? Array(repeating: 0, count: teams), lastRound: nil, winningTeam: nil)
+                      scores: scores ?? Array(repeating: 0, count: teams), targetScore: target, lastRound: nil, winningTeam: nil)
 }
 
 func decision(_ card: String, takes captures: String = "") -> ScopaDecision {
@@ -138,7 +138,7 @@ func checkInvariants(_ t: ScopaTable, _ context: String, final: Bool) {
         check(t.stock.isEmpty && t.hands.allSatisfy(\.isEmpty), "\(context): cards left in hands/stock at the end of a round")
     case .gameOver:
         check(t.actor == nil, "\(context): actor set after game over")
-        check(t.winningTeam.map { w in t.scores[w] >= scopaTargetScore && t.scores.filter { $0 == t.scores[w] }.count == 1 } ?? false,
+        check(t.winningTeam.map { w in t.scores[w] >= t.targetScore && t.scores.filter { $0 == t.scores[w] }.count == 1 } ?? false,
               "\(context): winner \(String(describing: t.winningTeam)) with scores \(t.scores)")
     }
 }

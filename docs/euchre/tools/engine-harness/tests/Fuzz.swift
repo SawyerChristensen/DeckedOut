@@ -1,10 +1,11 @@
 import Foundation
 
 /// Random legal games, checking every invariant after every step (SPEC §2.4), plus determinism, JSON round
-/// trip of `EuchreTable`, replay equality for every turn, and the engine's trick/follow rules against an
-/// independent implementation. Each game picks a bidding temperament so throw-ins, alone hands and quick
-/// calls all show up.
-func runFuzz(gamesPerCount: Int) {
+/// trip of `EuchreTable`, replay equality for every turn, the payload's shape check on every table a message
+/// would carry, and the engine's trick/follow rules against an independent implementation. Each game picks a
+/// bidding temperament so throw-ins, alone hands and quick calls all show up. `targetScore` is the score the
+/// games are played to; `samples` collects some of the tables a message would carry.
+func runFuzz(gamesPerCount: Int, targetScore: Int = EuchreTable.winningScore, samples: inout [EuchreTable]) {
     var eventCounts: [String: Int] = [:]
     var totalHands = 0, maxHands = 0, totalDecisions = 0, turns = 0
     let encoder = JSONEncoder(), decoder = JSONDecoder()
@@ -13,8 +14,9 @@ func runFuzz(gamesPerCount: Int) {
         let seed = UInt64(game) &* 2_654_435_761 &+ 1 // < 2^53, JSON-safe
         var rng = HarnessRNG(state: seed ^ 0xC0FFEE)
         let temperament = Temperament.allCases[game % Temperament.allCases.count]
-        var table = EuchreTable.newGame(seed: seed)
-        let ctx = "fuzz seed=\(seed)"
+        var table = EuchreTable.newGame(seed: seed, targetScore: targetScore)
+        let ctx = "fuzz to \(targetScore) seed=\(seed)"
+        check(table.isWellFormed, "\(ctx): the first deal isn't a well-formed payload table")
         checkInvariants(table, "\(ctx) deal")
 
         var history: [(EuchreDecision, Int)] = []
@@ -33,6 +35,7 @@ func runFuzz(gamesPerCount: Int) {
 
             check(!steps.isEmpty, "\(ctx): no steps")
             check(steps.last?.after == table, "\(ctx): last step's table != final table")
+            check(table.isWellFormed, "\(ctx): the table after \(decision) isn't a well-formed payload table (\(table.phase))")
             checkDecision(decision, by: actor, from: before, steps: steps, ctx: ctx, counts: &eventCounts)
 
             for step in steps {
@@ -60,6 +63,7 @@ func runFuzz(gamesPerCount: Int) {
                 } else {
                     check(false, "\(ctx): JSON round trip of the table failed")
                 }
+                if turns % 23 == 0, samples.count < 4000 { samples.append(table) }
                 turnStart = table
                 turnDecisions = []
                 turnSteps = []
@@ -69,7 +73,7 @@ func runFuzz(gamesPerCount: Int) {
         check(table.phase == .gameOver, "\(ctx): game didn't finish")
 
         // Determinism: the same seed and decisions give the same steps and table.
-        var again = EuchreTable.newGame(seed: seed)
+        var again = EuchreTable.newGame(seed: seed, targetScore: targetScore)
         var againSteps: [EuchreStep] = []
         for (decision, seat) in history { againSteps += (try? again.apply(decision, by: seat)) ?? [] }
         check(again == table && againSteps == allSteps, "\(ctx): not deterministic")
@@ -80,10 +84,11 @@ func runFuzz(gamesPerCount: Int) {
     }
 
     let games = Double(gamesPerCount)
-    print(String(format: "fuzz: %d games, %.1f hands avg (max %d), %.0f decisions avg, %.1f messages avg",
-                 gamesPerCount, Double(totalHands) / games, maxHands, Double(totalDecisions) / games, Double(turns) / games))
+    print(String(format: "fuzz to %d: %d games, %.1f hands avg (max %d), %.0f decisions avg, %.1f messages avg",
+                 targetScore, gamesPerCount, Double(totalHands) / games, maxHands, Double(totalDecisions) / games, Double(turns) / games))
     // SPEC §2.4 allows up to 80 hands for random play (10 points at ~1-2 a hand); a game past that has stalled.
     check(maxHands <= 80, "fuzz: a game took \(maxHands) hands")
+    guard targetScore == EuchreTable.winningScore else { return } // the coverage below is asked of the standard game
     print("fuzz event coverage: \(eventCounts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))")
     for required in ["passed", "called", "upCardTurnedDown", "pickedUp", "discarded", "thrownIn", "play", "trickWon",
                      "handScored", "newDeal", "gameWon", "call1", "call2", "callAlone", "dealerSitsOut", "euchre", "made", "march", "loneMarch", "loneMade"] {
@@ -128,9 +133,14 @@ private func checkDecision(_ decision: EuchreDecision, by seat: Int, from before
             counts["call\(round)", default: 0] += 1
             if alone { counts["callAlone", default: 0] += 1 }
             if alone && step.after.sitOut == step.after.dealer && round == 1 { counts["dealerSitsOut", default: 0] += 1 }
+        case .pickedUp(let s, let card):
+            check(s == before.dealer && before.upCard == card && step.after.pickedUp == card && step.after.hands[s].contains(card),
+                  "\(ctx): pickup of \(name(card)) by seat \(s) isn't the dealer taking the up-card on record")
         case .played(let s, _):
             check(s != step.after.sitOut, "\(ctx): the sitting-out seat played")
+            check(step.after.pickedUp == before.pickedUp, "\(ctx): the record of the picked-up card changed during the play")
         case .newDeal(let dealer):
+            check(step.after.pickedUp == nil, "\(ctx): a new deal kept the last hand's picked-up card")
             check(dealer == (before.dealer + 1) % 4 && step.after.handNumber == before.handNumber + 1,
                   "\(ctx): newDeal dealer \(dealer) after dealer \(before.dealer), hand \(before.handNumber) → \(step.after.handNumber)")
         case .trickWon(let winner, let cards):

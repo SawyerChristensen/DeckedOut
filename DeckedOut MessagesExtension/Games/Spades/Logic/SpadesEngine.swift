@@ -30,13 +30,19 @@ enum SpadesEvent: Equatable {
     case gameWon(team: Int)
 }
 
-struct SpadesHandResult: Equatable {
+/// What a hand did to one team. Codable only for a device's own note of a hand whose panel it still owes
+/// (`SpadesScoredHand`): it never travels in a payload.
+struct SpadesHandResult: Codable, Equatable {
     let teamBid: Int
     let teamTricks: Int
     let contractPoints: Int   // +10*bid, -10*bid, or 0 for a 0-bid team
     let bagPoints: Int        // 0 unless the contract was made with overtricks
     let nilPoints: Int        // sum of any nil bonuses/penalties this team earned this hand (can be 0, ±100, or ±200)
+    let sandbagPenalty: Int   // -100 if this hand took the team's bags to 10 or more, otherwise 0
     let bagsAfter: Int        // this team's running bag counter after this hand (post sandbag-penalty deduction)
+
+    /// What the hand did to the team's score.
+    var total: Int { contractPoints + bagPoints + nilPoints + sandbagPenalty }
 }
 
 struct SpadesStep: Equatable {
@@ -53,9 +59,10 @@ struct SpadesStep: Equatable {
 struct SpadesTable: Codable, Equatable {
     enum Phase: String, Codable { case bidding, playing, gameOver }
 
-    static let winningScore = 500
+    static let standardTargetScore = 500
 
     let seed: UInt64
+    let targetScore: Int         // the score that wins; it travels with the game, so every device plays to the same one
     var handNumber: Int
     var dealer: Int
     var phase: Phase
@@ -71,9 +78,9 @@ struct SpadesTable: Codable, Equatable {
 
     // MARK: - Setup
 
-    static func newGame(seed: UInt64) -> SpadesTable {
+    static func newGame(seed: UInt64, targetScore: Int = standardTargetScore) -> SpadesTable {
         var table = SpadesTable(
-            seed: seed, handNumber: 0, dealer: 0, phase: .bidding,
+            seed: seed, targetScore: targetScore, handNumber: 0, dealer: 0, phase: .bidding,
             hands: [], bids: Array(repeating: nil, count: 4), tricksWon: Array(repeating: 0, count: 4),
             currentTrick: Array(repeating: nil, count: 4), trickLeader: 1, spadesBroken: false,
             scores: [0, 0], bags: [0, 0], winningTeam: nil)
@@ -258,13 +265,14 @@ struct SpadesTable: Codable, Equatable {
                 sandbagPenalty = -100
                 bags[team] -= 10
             }
-            scores[team] += c.contractPoints + c.newBags + c.nilPoints + sandbagPenalty
-            results.append(SpadesHandResult(teamBid: c.teamBid, teamTricks: c.teamTricks, contractPoints: c.contractPoints,
-                                            bagPoints: c.newBags, nilPoints: c.nilPoints, bagsAfter: bags[team]))
+            let result = SpadesHandResult(teamBid: c.teamBid, teamTricks: c.teamTricks, contractPoints: c.contractPoints,
+                                          bagPoints: c.newBags, nilPoints: c.nilPoints, sandbagPenalty: sandbagPenalty, bagsAfter: bags[team])
+            scores[team] += result.total
+            results.append(result)
         }
         emit(.handScored(teamResults: results), into: &steps)
 
-        if scores[0] >= Self.winningScore || scores[1] >= Self.winningScore {
+        if scores[0] >= targetScore || scores[1] >= targetScore {
             winningTeam = scores[0] == scores[1] ? nil : (scores[0] > scores[1] ? 0 : 1)
             if let winningTeam {
                 phase = .gameOver

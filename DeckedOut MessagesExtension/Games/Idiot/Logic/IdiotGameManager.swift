@@ -6,66 +6,183 @@
 import Foundation
 import UIKit
 
-/// Progress through the local turn, saved so collapsing the extension doesn't lose it. Local only, never sent.
-private struct IdiotMidTurnStash: Codable {
-    let turnNumber: Int
-    let decisions: [IdiotDecision]
-    let seenStepCount: Int  // how many steps of this turn's queue (incoming replay + local steps) had already animated
-}
-
 // MARK: The Game Engine
-/// Thin shell around `IdiotTable`: loads and sends payloads, owns the animation queue, and exposes display state.
-/// The rules live entirely in the engine; this class never decides legality itself.
-class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
+/// Idiot (and Vändtia) on top of `TableSession`, which loads and sends the payloads, runs the lobby and owns the
+/// animation queue. This class adds what only Idiot knows: what its views display and what the player can tap.
+/// The rules live entirely in `IdiotTable`; this class never decides legality itself.
+final class IdiotManager: TableSession<IdiotTable> {
     static let shared = IdiotManager()
-    static let unclaimedSeat = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
-    private static let placeholderTable = IdiotTable.newGame(playerCount: 2, seed: 0)
 
-    /// One engine step waiting to be animated. The id pairs each animation with the exact step it animates, so a skip,
-    /// a reload or a rebuilt view can never commit the wrong step.
-    struct PendingStep: Identifiable, Equatable {
-        let id: Int
-        let step: IdiotStep
+    /// The card tapped first in the swap phase, waiting for its partner from the other row.
+    struct SwapPick: Codable, Equatable {
+        let card: Card
+        let zone: IdiotZone
     }
 
-    @Published var extensionWidth: CGFloat = 375
-    @Published var sessionID: UUID? = nil
-    @Published var turnNumber: Int = 0
-    @Published var mySeat: Int? = nil //nil while watching a game without a seat
-    var seats: [UUID] = []
-    var localParticipantID: UUID? = nil
-    var hasPerformedInitialLoad: Bool = false //stays local. this is just for the 0.5 delay in game view when you open a message
-    let is1v1: Bool = false //Idiot is always a lobby (2-5 seats, even in a 1v1 chat), so it never uses the 1v1 path
+    /// What the player has picked but not yet played, kept with the mid-turn stash.
+    private struct PendingInput: Codable {
+        let selected: [Card]
+        let swap: IdiotSwapArrangement?
+        let pick: SwapPick?
+    }
 
-    @Published var seatCardBacks: [String] = [] //parallel to `seats`; updated each turn
+    @Published private(set) var selectedCards: [Card] = [] //the raised same-rank cards in the play zone, not played until confirmed. Local only
+    @Published private(set) var swapPick: SwapPick? = nil
+    /// The viewer's hand and face-up row as rearranged so far in their swap turn; nil while they lie as dealt.
+    @Published private(set) var swapArrangement: IdiotSwapArrangement? = nil
+    /// Vändtia's pick-up by choice takes two taps: the first arms the button, so a stray tap can't take the pile.
+    @Published private(set) var isPickUpArmed: Bool = false
 
-    // Multiplayer join flow
-    @Published var isJoiningPhase: Bool = false
-    @Published var isSettlingAfterJoin: Bool = false
-    @Published var joinWasOverwritten: Bool = false
-    var pendingJoinState: IdiotV2GameState? = nil
+    private var moveSummary: String? = nil
+    private var lastDecisionSteps: [IdiotStep] = [] //what the newest of this turn's decisions did, for the summary
 
-    // The game. Views render `displayTable`; `table` is authoritative and only MessagesViewController reads it.
-    @Published private(set) var table: IdiotTable = IdiotManager.placeholderTable
-    @Published private(set) var displayTable: IdiotTable = IdiotManager.placeholderTable
-    @Published private(set) var pendingSteps: [PendingStep] = []
-    @Published private(set) var stepsGeneration: Int = 0      // bumped on every append, replace, skip and reset
-    @Published private(set) var stepsResetGeneration: Int = 0 // bumped only when the queue is replaced, skipped or reset: the view restarts its driver on these
-    @Published var selectedCards: [Card] = [] //the raised same-rank cards in the play zone, not played until confirmed. Local only
-    @Published var pendingSwapHand: Card? = nil //the hand card picked in the swap phase, waiting for a face-up partner. Local only
-    @Published private(set) var requiresUpdate: Bool = false  // the payload came from a newer app version
+    /// The steps the player's own taps queued during this visit, by id. The player knows which cards they just
+    /// played, so those land without being told. The same step coming back from a payload (the extension closed
+    /// before it was shown, as it does on every send with VoiceOver on) is told like anyone else's.
+    private var liveStepIDs: Set<Int> = []
+    private var isCommittingLiveStep = false
 
-    private var turnStartTable: IdiotTable? = nil
-    private var turnDecisions: [IdiotDecision] = []
-    private var nextStepID: Int = 0
-    private var turnStepCount: Int = 0 //steps queued for the loaded turn: its replay plus the local steps
-    private var hasRevealedGameEnd: Bool = false
+    private init() {
+        super.init(placeholder: IdiotTable.newGame(playerCount: 2, seed: 0))
+    }
 
-    private init() {} // values are already initialized here ^
+    // MARK: - What the session asks of the game
 
-    // The View Controller will listen to these to know when to send the message
-    var onTurnCompleted: ((Data, GameType) -> Void)?
-    var onJoinCompleted: ((Data, GameType) -> Void)?
+    override var gameType: GameType { .idiot }
+
+    /// Two to five seats: one for everyone in the conversation, and in a bigger one the first five to join play.
+    override func seatCount(forChatOf people: Int) -> Int? { min(max(people, 2), 5) }
+
+    /// The creator's region picks the rules (Vändtia in Sweden), and the table carries them to every seat.
+    override func newTable(seatCount: Int, seed: UInt64) -> IdiotTable {
+        .newGame(playerCount: seatCount, seed: seed, variant: Self.variantForNewGames)
+    }
+
+    static var variantForNewGames: IdiotVariant {
+        #if DEBUG
+        if let forced = simForcedVariant { return forced }
+        #endif
+        return IdiotVariant.forCurrentRegion()
+    }
+
+    /// Everyone but the Idiot counts as a winner; the win screen shows the placings.
+    override func seatWon(_ seat: Int, in table: IdiotTable) -> Bool {
+        table.phase == .gameOver && table.idiotSeat != seat
+    }
+
+    override func recordWin(sessionID: UUID) {
+        WinTracker.shared.recordWinOnce(for: "Idiot", sessionID: sessionID)
+        GameCenterManager.shared.reportWin(firstWin: .firstWinIdiot)
+    }
+
+    override func didRevealGameEnd(didWin: Bool) {
+        SoundManager.instance.playGameEnd(didWin: didWin)
+    }
+
+    override func didCommit(_ step: IdiotStep) {
+        switch step.event {
+        case .played, .blindFlipped:
+            SoundManager.instance.playCardSlap()
+            HapticManager.instance.playCardSlap()
+        case .drew, .pickedUp, .turnedUp, .swapped: // the player's own swaps are skipped as they are made (`ready`): one that lands here is being played back
+            SoundManager.instance.playCardDeal()
+        case .burned:
+            SoundManager.instance.playCardDeal()
+            HapticManager.instance.playCardSlap()
+        case .reset:
+            HapticManager.instance.playCardReorder()
+        case .finished(let seat, _):
+            if seat == mySeat { //the player's own last card: the moment they have won, however long the others play on
+                HapticManager.instance.playCardSlap()
+                if table.phase != .gameOver { SoundManager.instance.playGameEnd(didWin: true) } //at the very end the win screen plays it
+            } else {
+                HapticManager.instance.playCardReorder()
+            }
+        default:
+            break
+        }
+        announcements(for: step, isLive: isCommittingLiveStep).forEach(Self.postAnnouncement)
+    }
+
+    /// Notes whether the step is one the player's own tap queued during this visit, for what `didCommit` says about it.
+    override func commitStep(id: Int) {
+        isCommittingLiveStep = pendingSteps.first?.id == id && liveStepIDs.remove(id) != nil
+        super.commitStep(id: id)
+        isCommittingLiveStep = false
+    }
+
+    override func didLoad(keepingInput: Bool) {
+        isPickUpArmed = false // armed for the pile as it was: a newer table is asked about again
+        guard keepingInput else {
+            keepInput(nil)
+            lastDecisionSteps = []
+            liveStepIDs = [] //a bubble being opened starts the queue over: nothing in it is the player's doing on this visit
+            return
+        }
+        // A message for the game on screen leaves a half-made choice alone, as far as it can still be made. The
+        // player may have moved on from another device of theirs, and then the cards raised here are gone.
+        keepInput(PendingInput(selected: selectedCards, swap: swapArrangement, pick: swapPick))
+    }
+
+    /// Takes up `input` as far as the table still allows it: a rearrangement of the cards the seat holds now, a
+    /// card picked to swap that is still in its row, raised cards that can still be played together. Everything
+    /// else is dropped, and all of it when the table isn't waiting on this seat.
+    private func keepInput(_ input: PendingInput?) {
+        var selected: [Card] = []
+        var swap: IdiotSwapArrangement? = nil
+        var pick: SwapPick? = nil
+        if let input, let seat = mySeat, table.actor == seat {
+            switch table.phase {
+            case .swapping:
+                if let arranged = input.swap, table.exchanges(to: arranged, forSeat: seat)?.isEmpty == false { swap = arranged }
+                let rows = swap ?? IdiotSwapArrangement(hand: table.hands[seat], faceUp: table.faceUp[seat])
+                if let picked = input.pick, picked.zone != .faceDown,
+                   (picked.zone == .hand ? rows.hand : rows.faceUp).contains(picked.card) { pick = picked }
+            case .playing:
+                // Only cards that are still the player's to play together: one rank, legal, each held once.
+                let legal = table.legalCards(forSeat: seat)
+                for card in input.selected where legal.contains(card) && !selected.contains(card) && card.rank == (selected.first ?? card).rank {
+                    selected.append(card)
+                }
+                selected = Array(selected.prefix(4))
+            case .gameOver:
+                break
+            }
+        }
+        if selectedCards != selected { selectedCards = selected }
+        if swapArrangement != swap { swapArrangement = swap }
+        if swapPick != pick { swapPick = pick }
+    }
+
+    override func didPerform(_ decision: IdiotDecision, steps: [IdiotStep]) {
+        lastDecisionSteps = steps
+        liveStepIDs.formUnion(pendingSteps.suffix(steps.count).map(\.id)) //the steps this decision has just queued
+    }
+
+    override func willSend() {
+        moveSummary = moveSummary(for: lastDecisionSteps)
+    }
+
+    /// "Played 3 × 7": what every notification of a move says, so a group isn't told "Your turn" a hundred times.
+    override var lastMoveSummary: String? { moveSummary }
+
+    // Cards raised, rearranged or picked to swap but not yet played survive closing the extension.
+    override func stashExtra() -> Data? {
+        guard !selectedCards.isEmpty || swapArrangement != nil || swapPick != nil else { return nil }
+        return try? JSONEncoder().encode(PendingInput(selected: selectedCards, swap: swapArrangement, pick: swapPick))
+    }
+
+    override func restoreStashExtra(_ data: Data?) {
+        guard let data, let input = try? JSONDecoder().decode(PendingInput.self, from: data) else { return }
+        keepInput(input)
+    }
+
+    /// Skip jumps over the announcements with everything else; what the player has to do now is still said.
+    override func skipPendingSteps() {
+        super.skipPendingSteps()
+        liveStepIDs = []
+        turnAnnouncements.forEach(Self.postAnnouncement)
+    }
 
     enum TurnPhase {
         case animationPhase // Steps are still animating
@@ -76,26 +193,16 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     var phase: TurnPhase {
-        guard mySeat != nil else { return .idlePhase } // watchers never get input or a win screen
-        if !pendingSteps.isEmpty { return .animationPhase }
-        if displayTable.phase == .gameOver { return .gameEndPhase }
-        // Play never opens while a seat is empty, even if the engine says it's the first seat's turn to swap.
-        guard lobbyIsFull, !isJoiningPhase, !requiresUpdate, displayTable.actor == mySeat else { return .idlePhase }
-        return displayTable.phase == .swapping ? .swapPhase : .playPhase
+        switch moment {
+        case .idle: return .idlePhase
+        case .animating: return .animationPhase
+        case .over: return .gameEndPhase
+        case .deciding: return displayTable.phase == .swapping ? .swapPhase : .playPhase
+        }
     }
-
-    var needsToJoin: Bool {
-        guard isJoiningPhase, let lpID = localParticipantID else { return false }
-        return !seats.contains(lpID)
-    }
-
-    var lobbyIsFull: Bool { !seats.contains(Self.unclaimedSeat) }
-    var waitingForPlayers: Bool { !lobbyIsFull }
 
     // MARK: - Display state (views read only these)
 
-    /// The seat the table is drawn from. Watchers are anchored on seat 0.
-    var viewerSeat: Int { mySeat ?? 0 }
     var playerCount: Int { displayTable.playerCount }
 
     /// The other seats in table order, clockwise from the viewer (1-4 of them).
@@ -104,10 +211,28 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
     /// The group of cards the viewer plays from right now (nil once out).
     var viewerZone: IdiotZone? { displayTable.zoneInPlay(forSeat: viewerSeat) }
 
+    /// The rearrangement being made, while it is the viewer's swap turn and it still fits the cards on the table.
+    private var activeSwap: IdiotSwapArrangement? {
+        guard phase == .swapPhase, let seat = mySeat, let swap = swapArrangement,
+              displayTable.isRearrangement(swap, forSeat: seat) else { return nil }
+        return swap
+    }
+
     /// Always shown sorted: rank low to high with Ace high and the 2s and 10s where their rank falls, then suit.
+    /// During the viewer's swap turn it is the hand as they have rearranged it so far.
     var displayedPlayerHand: [Card] {
         guard let seat = mySeat, displayTable.hands.indices.contains(seat) else { return [] }
-        return displayTable.hands[seat].sorted { (idiotStrength($0.rank), $0.suit.rawValue) < (idiotStrength($1.rank), $1.suit.rawValue) }
+        return Self.sorted(activeSwap?.hand ?? displayTable.hands[seat])
+    }
+
+    /// The viewer's face-up row, likewise as rearranged so far during their swap turn.
+    var displayedPlayerFaceUp: [Card] {
+        guard let seat = mySeat, displayTable.faceUp.indices.contains(seat) else { return [] }
+        return activeSwap?.faceUp ?? displayTable.faceUp[seat]
+    }
+
+    static func sorted(_ cards: [Card]) -> [Card] {
+        cards.sorted { (idiotStrength($0.rank), $0.suit.rawValue) < (idiotStrength($1.rank), $1.suit.rawValue) }
     }
 
     /// Cards in the viewer's playing zone that the pile allows. Empty outside the viewer's play turn.
@@ -121,69 +246,86 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
     var canPickUp: Bool { phase == .playPhase && displayTable.canPickUp(forSeat: viewerSeat) }
     var canPlayBlind: Bool { phase == .playPhase && viewerZone == .faceDown }
 
+    /// The cards of the play the viewer has just confirmed, until it lands: the table still shows them raised in its
+    /// row, and that is where they fly from. A play that is told again, or anyone else's, starts from cards at rest.
+    var cardsTakingOff: [Card] {
+        guard let first = pendingSteps.first, liveStepIDs.contains(first.id), case .played(_, let cards, _) = first.step.event else { return [] }
+        return cards
+    }
+
+    /// How many cards on top of the pile share its top card's rank: a fourth burns it.
+    var pileTopRun: [Card] {
+        guard let top = displayTable.pile.last else { return [] }
+        return Array(displayTable.pile.reversed().prefix { $0.rank == top.rank }.reversed())
+    }
+
     /// The rules the loaded game plays by, from its payload, so every seat sees the same name and rules whatever its region.
     var variant: IdiotVariant { table.rules }
 
-    var displayIsGameOver: Bool { phase == .gameEndPhase }
-    /// Everyone but the Idiot counts as a winner for tracking; the win screen shows the placings.
-    var displayPlayerHasWon: Bool { displayIsGameOver && mySeat != nil && displayTable.idiotSeat != mySeat }
-    var displayOpponentHasWon: Bool { displayIsGameOver && mySeat != nil && displayTable.idiotSeat == mySeat }
-
-    /// Returns the card-back image name for a specific seat. The local player's own seat always shows their equipped back.
-    func cardBack(forSeat seat: Int) -> String {
-        if seat == mySeat { return CurrentTheme.shared.selectedName }
-        return seatCardBacks.indices.contains(seat) ? seatCardBacks[seat] : "cardBackRed"
-    }
-
     // MARK: - GameEngine (authoritative, for MessagesViewController's send-time captions only)
 
-    var playerHand: [Card] {
+    override var playerHand: [Card] {
         guard let seat = mySeat, table.hands.indices.contains(seat) else { return [] }
         return table.hands[seat]
     }
-    var discardPile: [Card] { [] } //the pile is a stack to beat, not a discard: keeps the generic summary caption
-    var isGameOver: Bool { table.phase == .gameOver }
-    var playerHasWon: Bool { isGameOver && mySeat != nil && table.idiotSeat != mySeat } //not the Idiot
-    var opponentHasWon: Bool { isGameOver && mySeat != nil && table.idiotSeat == mySeat } //the viewer is the Idiot
 
     // MARK: - Player actions
 
-    /// A tap on one of the viewer's cards. Swap phase: a hand card is picked, then a face-up card completes the swap.
-    /// Play phase: raises a legal card, adds a same-rank card to the raise, or (on a raised card) plays the raise.
+    /// A tap on one of the viewer's cards. Swap phase: a card from one row, then one from the other, change places.
+    /// Play phase: raises a legal card, adds a same-rank card to the raise, or lowers a raised one; a lone raised
+    /// card tapped again is played. Taps while the player's own move is still animating are simply ignored.
     func tap(_ card: Card, zone: IdiotZone) {
         switch phase {
         case .swapPhase:
-            switch zone {
-            case .hand:
-                pendingSwapHand = pendingSwapHand == card ? nil : card
-                HapticManager.instance.playCardReorder()
-            case .faceUp:
-                guard let hand = pendingSwapHand else {
-                    HapticManager.instance.playErrorFeedback()
-                    return
-                }
-                pendingSwapHand = nil
-                perform(.swap(hand: hand, up: card))
-            case .faceDown:
-                HapticManager.instance.playErrorFeedback()
-            }
+            tapToSwap(card, zone: zone)
         case .playPhase:
             guard zone == viewerZone, zone != .faceDown, legalCardIDs.contains(card.id) else {
                 HapticManager.instance.playErrorFeedback()
                 return
             }
-            if selectedCards.contains(card) {
-                confirmSelection()
+            isPickUpArmed = false
+            if let index = selectedCards.firstIndex(of: card) {
+                if selectedCards.count == 1 {
+                    confirmSelection()
+                    return
+                }
+                selectedCards.remove(at: index)
             } else if let raised = selectedCards.first, raised.rank == card.rank {
                 selectedCards.append(card)
-                HapticManager.instance.playCardReorder()
             } else {
                 selectedCards = [card]
-                HapticManager.instance.playCardReorder()
             }
+            HapticManager.instance.playCardReorder()
+        case .animationPhase:
+            break
         default:
             HapticManager.instance.playErrorFeedback()
         }
+    }
+
+    private func tapToSwap(_ card: Card, zone: IdiotZone) {
+        guard zone != .faceDown, (zone == .hand ? displayedPlayerHand : displayedPlayerFaceUp).contains(card) else {
+            HapticManager.instance.playErrorFeedback()
+            return
+        }
+        guard let pick = swapPick, pick.card != card, pick.zone != zone else {
+            // The first card of a pair, another card of the same row instead, or the picked card put back.
+            swapPick = swapPick?.card == card ? nil : SwapPick(card: card, zone: zone)
+            HapticManager.instance.playCardReorder()
+            return
+        }
+        let handCard = zone == .hand ? card : pick.card
+        let upCard = zone == .faceUp ? card : pick.card
+        var swap = IdiotSwapArrangement(hand: displayedPlayerHand, faceUp: displayedPlayerFaceUp)
+        swapPick = nil
+        guard let seat = mySeat, let handIndex = swap.hand.firstIndex(of: handCard), let upIndex = swap.faceUp.firstIndex(of: upCard) else { return }
+        swap.hand[handIndex] = upCard
+        swap.faceUp[upIndex] = handCard
+        // Back to the cards as dealt: there is nothing left to exchange.
+        swapArrangement = displayTable.exchanges(to: swap, forSeat: seat)?.isEmpty == false ? swap : nil
+        SoundManager.instance.playCardDeal()
+        HapticManager.instance.playCardSlap()
+        Self.postAnnouncement(Self.labeled(Self.faceUpText, Self.cardName(handCard))) // the card that now lies on the table
     }
 
     func confirmSelection() {
@@ -193,443 +335,53 @@ class IdiotManager: ObservableObject, GameEngine, GroupChatCapable {
         }
         let cards = selectedCards
         selectedCards = []
+        isPickUpArmed = false
         perform(.play(cards))
     }
 
     func playBlind(index: Int) {
         guard canPlayBlind, displayTable.faceDown[viewerSeat].indices.contains(index), displayTable.faceDown[viewerSeat][index] != nil else {
-            HapticManager.instance.playErrorFeedback()
+            if phase != .animationPhase { HapticManager.instance.playErrorFeedback() }
             return
         }
         selectedCards = []
         perform(.playBlind(index: index))
     }
 
+    /// Takes the pile. When the player has a card they could play instead (Vändtia), the first tap only arms the
+    /// button and the second takes the pile.
     func pickUp() {
         guard canPickUp else {
-            HapticManager.instance.playErrorFeedback()
+            if phase != .animationPhase { HapticManager.instance.playErrorFeedback() }
             return
         }
+        if !mustPickUp, !isPickUpArmed {
+            isPickUpArmed = true
+            selectedCards = []
+            HapticManager.instance.playCardReorder()
+            Self.postAnnouncement(pickUpArmedAnnouncement) // nothing was taken yet, which a tap alone doesn't say
+            return
+        }
+        isPickUpArmed = false
         selectedCards = []
         perform(.pickUp)
     }
 
+    /// Ends the swap turn: the exchanges still standing become decisions, then Ready. The cards already lie as the
+    /// player arranged them, so their own swaps aren't played back to them.
     func ready() {
-        guard phase == .swapPhase else {
-            HapticManager.instance.playErrorFeedback()
+        guard phase == .swapPhase, let seat = mySeat else {
+            if phase != .animationPhase { HapticManager.instance.playErrorFeedback() }
             return
         }
-        pendingSwapHand = nil
-        perform(.ready)
-    }
-
-    // MARK: - Step queue
-
-    /// Called by the view once `pendingSteps.first` has visibly happened. Does nothing unless `id` is still first in line.
-    func commitStep(id: Int) {
-        guard let pending = pendingSteps.first, pending.id == id else { return }
-        pendingSteps.removeFirst()
-        displayTable = pending.step.after
-
-        switch pending.step.event {
-        case .played, .blindFlipped:
-            SoundManager.instance.playCardSlap()
-            HapticManager.instance.playCardSlap()
-        case .drew, .pickedUp, .burned, .turnedUp:
-            SoundManager.instance.playCardDeal()
-        default:
-            break
+        let swaps = activeSwap.flatMap { table.exchanges(to: $0, forSeat: seat) } ?? []
+        swapPick = nil
+        swapArrangement = nil
+        for swap in swaps {
+            guard perform(swap) else { return }
         }
-        revealGameEndIfNeeded()
-    }
-
-    /// Jumps straight to the end of the queue with no per-step sounds.
-    func skipPendingSteps() {
-        guard let last = pendingSteps.last else { return }
-        displayTable = last.step.after
-        pendingSteps = []
-        stepsGeneration += 1
-        stepsResetGeneration += 1
-        revealGameEndIfNeeded()
-    }
-
-    /// Plays the result once per load, when the finished game is actually on screen.
-    func revealGameEndIfNeeded() {
-        guard pendingSteps.isEmpty, displayTable.phase == .gameOver, !hasRevealedGameEnd else { return }
-        hasRevealedGameEnd = true
-        guard mySeat != nil else { return } //watchers get no result sound
-        let didWin = displayTable.idiotSeat != mySeat //everyone but the Idiot counts as a win
-        SoundManager.instance.playGameEnd(didWin: didWin)
-        if didWin, let sessionID {
-            WinTracker.shared.recordWinOnce(for: "Idiot", sessionID: sessionID)
-            GameCenterManager.shared.reportWin(firstWin: .firstWinIdiot)
-        }
-    }
-
-    private func enqueue(_ steps: [IdiotStep]) {
-        guard !steps.isEmpty else { return }
-        pendingSteps += steps.map { step in
-            nextStepID += 1
-            return PendingStep(id: nextStepID, step: step)
-        }
-        turnStepCount += steps.count
-        stepsGeneration += 1
-    }
-
-    private func replaceQueue(displaying start: IdiotTable, with steps: [IdiotStep]) {
-        displayTable = start
-        pendingSteps = steps.map { step in
-            nextStepID += 1
-            return PendingStep(id: nextStepID, step: step)
-        }
-        turnStepCount = steps.count
-        stepsGeneration += 1
-        stepsResetGeneration += 1
-    }
-
-    // MARK: - Turns
-
-    private func perform(_ decision: IdiotDecision) {
-        guard let seat = mySeat, lobbyIsFull else { return }
-        var next = table
-        guard let steps = try? next.apply(decision, by: seat) else {
-            HapticManager.instance.playErrorFeedback()
-            return
-        }
-        if turnStartTable == nil { turnStartTable = table }
-        table = next
-        turnDecisions.append(decision)
-        enqueue(steps)
-
-        // Send as soon as the turn passes rather than after the animation: conversation.send needs a recent touch,
-        // and the user may close the extension mid-animation. Swaps and a burn's replay keep the same seat acting.
-        if next.actor != seat {
-            sendGameState()
-        } else {
-            stashMidTurn()
-        }
-    }
-
-    private func sendGameState() {
-        guard let sessionID, let seat = mySeat else { return }
-        var outgoingBacks = seatCardBacks
-        if outgoingBacks.count < seats.count {
-            outgoingBacks.append(contentsOf: Array(repeating: "cardBackRed", count: seats.count - outgoingBacks.count))
-        }
-        if outgoingBacks.indices.contains(seat) {
-            outgoingBacks[seat] = CurrentTheme.shared.selectedName
-        }
-        let state = IdiotV2GameState(
-            schemaVersion: IdiotV2GameState.currentSchemaVersion,
-            sessionID: sessionID,
-            turnNumber: turnNumber + 1,
-            seats: seats,
-            seatCardBacks: outgoingBacks,
-            table: table,
-            turnStartTable: turnStartTable,
-            turnDecisions: turnDecisions,
-            lastActorSeat: seat)
-        guard let stateData = try? JSONEncoder().encode(state) else {
-            print("Error: Failed to encode IdiotV2GameState into Data.")
-            return
-        }
-
-        seatCardBacks = outgoingBacks
-        turnNumber += 1
-        turnStartTable = nil
-        turnDecisions = []
-        UserDefaults.standard.removeObject(forKey: stashKey(sessionID))
-        UserDefaults.standard.set(stateData, forKey: lastSentKey(sessionID))
-
-        // Deferred a tick, like Crazy 8s, so SwiftUI applies the queued steps before MVC can collapse the extension.
-        Task { @MainActor [weak self] in
-            self?.onTurnCompleted?(stateData, .idiot)
-        }
-    }
-
-    // MARK: - Mid-turn stash
-
-    private func stashKey(_ sessionID: UUID) -> String { "midTurn_\(sessionID.uuidString)" }
-    private func lastSentKey(_ sessionID: UUID) -> String { "idiot_lastSent_\(sessionID.uuidString)" }
-
-    private func stashMidTurn() {
-        guard let sessionID, mySeat != nil else { return }
-        let seenStepCount = max(0, turnStepCount - pendingSteps.count)
-        guard !turnDecisions.isEmpty || seenStepCount > 0 else {
-            UserDefaults.standard.removeObject(forKey: stashKey(sessionID))
-            return
-        }
-        let stash = IdiotMidTurnStash(turnNumber: turnNumber, decisions: turnDecisions, seenStepCount: seenStepCount)
-        if let encoded = try? JSONEncoder().encode(stash) {
-            UserDefaults.standard.set(encoded, forKey: stashKey(sessionID))
-        }
-    }
-
-    func saveMidTurnState(conversationID: String) {
-        stashMidTurn()
-    }
-
-    func clearMidTurnState(conversationID: String) {
-        guard let sID = sessionID else { return }
-        UserDefaults.standard.removeObject(forKey: stashKey(sID))
-    }
-
-    /// Rebuilds the turn's queue (incoming replay, then the stashed decisions' steps) and resumes where the user left off.
-    private func restoreMidTurnStash(replayStart: IdiotTable?, replaySteps: [IdiotStep]) {
-        guard let sessionID, let seat = mySeat,
-              let data = UserDefaults.standard.data(forKey: stashKey(sessionID)),
-              let stash = try? JSONDecoder().decode(IdiotMidTurnStash.self, from: data) else { return }
-
-        guard stash.turnNumber == turnNumber else {
-            UserDefaults.standard.removeObject(forKey: stashKey(sessionID)) //stale: from an older turn
-            return
-        }
-
-        var rebuilt = replaySteps
-        if !stash.decisions.isEmpty, table.actor == seat {
-            var next = table
-            var applied: [IdiotDecision] = []
-            var steps: [IdiotStep] = []
-            for decision in stash.decisions {
-                guard let more = try? next.apply(decision, by: seat) else { break }
-                applied.append(decision)
-                steps += more
-            }
-            if !applied.isEmpty {
-                turnStartTable = table
-                table = next
-                turnDecisions = applied
-                rebuilt += steps
-            }
-        }
-
-        let start = replayStart ?? turnStartTable ?? table
-        let seen = min(stash.seenStepCount, rebuilt.count)
-        replaceQueue(displaying: seen == 0 ? start : rebuilt[seen - 1].after, with: Array(rebuilt.dropFirst(seen)))
-        turnStepCount = rebuilt.count
-    }
-
-    // MARK: - Loading
-
-    func loadState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID = UUID(), is1v1: Bool = false, conversationID: String, isExplicitChange: Bool = false) {
-        guard let state = try? JSONDecoder().decode(IdiotV2GameState.self, from: data) else {
-            print("Error: Failed to decode IdiotV2GameState from data.")
-            resetToInit() //never leave another session's game on screen
-            return
-        }
-        loadV2State(state: newestSent(state), localParticipantID: localParticipantID, isExplicitChange: isExplicitChange)
-    }
-
-    /// If this device already sent a later turn of the same game, open that instead of the older bubble,
-    /// so reopening a stale message can't let the player replay a turn and fork the session.
-    private func newestSent(_ state: IdiotV2GameState) -> IdiotV2GameState {
-        guard let data = UserDefaults.standard.data(forKey: lastSentKey(state.sessionID)),
-              let sent = try? JSONDecoder().decode(IdiotV2GameState.self, from: data),
-              sent.turnNumber > state.turnNumber else { return state }
-        return sent
-    }
-
-    private func loadV2State(state: IdiotV2GameState, localParticipantID: UUID, isExplicitChange: Bool) {
-        let isInitialLoad = (self.sessionID == nil) //is the game manager currently empty? (user is on main menu and hasnt tapped a bubble yet)
-        let isSameSession = (self.sessionID == state.sessionID) //is this the game we are already looking at?
-        let isNewTurn = state.turnNumber > self.turnNumber //is it a newer turn than what we have in memory?
-        let isConcurrentWinner = isSameSession &&
-                                    (state.turnNumber == self.turnNumber) &&
-                                    (state.seats.map { $0.uuidString }.joined() > self.seats.map { $0.uuidString }.joined())
-
-        guard isExplicitChange || isInitialLoad || (isSameSession && isNewTurn) || isConcurrentWinner else {
-            return
-        }
-        guard (2...5).contains(state.seats.count), state.table.playerCount == state.seats.count else {
-            print("Error: Invalid IdiotV2GameState.")
-            resetToInit()
-            return
-        }
-        if isExplicitChange { resetToInit() }
-
-        let seat = state.seats.firstIndex(of: localParticipantID)
-        self.mySeat = seat
-        self.localParticipantID = localParticipantID
-
-        let joinRecord = "idiot_joined_\(state.sessionID.uuidString)"
-        if seat == nil, UserDefaults.standard.data(forKey: joinRecord) != nil { //the user is missing from seats but we have a record of them joining
-            if state.seats.contains(Self.unclaimedSeat) { //another player took the seat at the same moment: offer the join again
-                self.pendingJoinState = state
-                self.seats = state.seats
-                self.turnNumber = state.turnNumber
-                self.isJoiningPhase = true
-                self.joinWasOverwritten = true
-                return
-            }
-            UserDefaults.standard.removeObject(forKey: joinRecord) //the table filled without us: watch instead
-        }
-
-        let inPlace = isSameSession && !isExplicitChange
-        let previousTable = table
-        let wasAnimating = !pendingSteps.isEmpty
-
-        self.sessionID = state.sessionID
-        self.turnNumber = state.turnNumber
-        self.seats = state.seats
-        var incomingBacks = state.seatCardBacks ?? Array(repeating: "cardBackRed", count: state.seats.count)
-        if incomingBacks.count < state.seats.count {
-            incomingBacks.append(contentsOf: Array(repeating: "cardBackRed", count: state.seats.count - incomingBacks.count))
-        }
-        self.seatCardBacks = incomingBacks
-        self.requiresUpdate = state.schemaVersion > IdiotV2GameState.currentSchemaVersion
-        self.table = state.table
-        self.turnStartTable = nil
-        self.turnDecisions = []
-        self.selectedCards = []
-        self.pendingSwapHand = nil
-
-        // Joining phase: unclaimed seats remain
-        if state.seats.contains(Self.unclaimedSeat) {
-            self.isJoiningPhase = true
-            self.pendingJoinState = state
-            let emptySeatCount = state.seats.filter { $0 == Self.unclaimedSeat }.count
-            if seat == nil && emptySeatCount == 1 { // exactly one seat left: take it silently; the first move announces it
-                Task { @MainActor in
-                    self.joinGame(shouldBroadcast: false)
-                }
-                return
-            }
-            replaceQueue(displaying: table, with: [])
-            return
-        }
-
-        // The game has started!
-        self.isJoiningPhase = false
-        self.pendingJoinState = nil
-
-        // Everyone but the actor replays the turn: the next player and the watchers alike.
-        var replayStart: IdiotTable? = nil
-        var replaySteps: [IdiotStep] = []
-        if let actor = state.lastActorSeat, actor != seat, let start = state.turnStartTable,
-           let steps = IdiotTable.replay(from: start, decisions: state.turnDecisions, by: actor, expecting: state.table),
-           !steps.isEmpty {
-            replayStart = start
-            replaySteps = steps
-        }
-        presentTurn(start: replayStart, steps: replaySteps, continuesShownTurn: inPlace && wasAnimating && replayStart == previousTable)
-
-        if seat != nil {
-            restoreMidTurnStash(replayStart: replayStart, replaySteps: replaySteps)
-        }
-    }
-
-    /// Queues the loaded turn's replay. A turn that picks up exactly where the one on screen ends is appended behind it.
-    private func presentTurn(start: IdiotTable?, steps: [IdiotStep], continuesShownTurn: Bool) {
-        guard let start, !steps.isEmpty else {
-            replaceQueue(displaying: table, with: []) //nothing to animate (or the replay didn't match): show the table as sent
-            return
-        }
-        if continuesShownTurn {
-            enqueue(steps)
-            turnStepCount = steps.count
-        } else {
-            replaceQueue(displaying: start, with: steps)
-        }
-    }
-
-    private func resetToInit() {
-        self.sessionID = nil
-        self.turnNumber = 0
-        self.seats = []
-        self.mySeat = nil
-        self.localParticipantID = nil
-        self.seatCardBacks = []
-        self.isJoiningPhase = false
-        self.isSettlingAfterJoin = false
-        self.joinWasOverwritten = false
-        self.pendingJoinState = nil
-        self.table = Self.placeholderTable
-        self.displayTable = Self.placeholderTable
-        self.pendingSteps = []
-        self.stepsGeneration += 1
-        self.stepsResetGeneration += 1
-        self.turnStartTable = nil
-        self.turnDecisions = []
-        self.turnStepCount = 0
-        self.selectedCards = []
-        self.pendingSwapHand = nil
-        self.requiresUpdate = false
-        self.hasPerformedInitialLoad = false
-        self.hasRevealedGameEnd = false
-    }
-
-    // MARK: - Creating and joining
-
-    /// Always a lobby of two to five seats, sized by the conversation: the creator takes seat 0 and everyone else
-    /// claims a seat by joining. Swapping stays closed until every seat is taken. The creator's region picks the rules
-    /// (Vändtia in Sweden), and the table carries them to every seat.
-    func createNewGameState(seats: [UUID]) -> Data? {
-        guard let creator = seats.first else { return nil }
-        let count = min(max(seats.count, 2), 5)
-        let seed = UInt64.random(in: 0..<(1 << 53)) //JSON-number safe
-        var initialBacks = Array(repeating: "cardBackRed", count: count)
-        initialBacks[0] = CurrentTheme.shared.selectedName
-
-        let initialState = IdiotV2GameState(
-            schemaVersion: IdiotV2GameState.currentSchemaVersion,
-            sessionID: UUID(),
-            turnNumber: 0,
-            seats: [creator] + Array(repeating: Self.unclaimedSeat, count: count - 1),
-            seatCardBacks: initialBacks,
-            table: .newGame(playerCount: count, seed: seed, variant: IdiotVariant.forCurrentRegion()),
-            turnStartTable: nil,
-            turnDecisions: [],
-            lastActorSeat: nil)
-        return try? JSONEncoder().encode(initialState)
-    }
-
-    func joinGame(shouldBroadcast: Bool = true) {
-        guard let state = pendingJoinState,
-              let lpID = localParticipantID,
-              let joinData = getJoinData(state: state, localParticipantID: lpID) else { return }
-
-        joinWasOverwritten = false
-        pendingJoinState = nil
-        UserDefaults.standard.set(joinData, forKey: "idiot_joined_\(state.sessionID.uuidString)")
-        loadState(from: joinData, isPlayersTurn: false, localParticipantID: lpID, is1v1: false, conversationID: "")
-        if shouldBroadcast {
-            onJoinCompleted?(joinData, .idiot)
-        }
-
-        if isJoiningPhase {
-            isSettlingAfterJoin = true
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 2_000_000_000) // 2s
-                self.isSettlingAfterJoin = false
-            }
-        }
-    }
-
-    func getJoinData(state: IdiotV2GameState, localParticipantID: UUID) -> Data? {
-        guard !state.seats.contains(localParticipantID),
-              let openIndex = state.seats.firstIndex(of: Self.unclaimedSeat) else { return nil }
-
-        var updatedSeats = state.seats
-        updatedSeats[openIndex] = localParticipantID
-
-        var updatedBacks = state.seatCardBacks ?? Array(repeating: "cardBackRed", count: state.seats.count)
-        if updatedBacks.count < updatedSeats.count {
-            updatedBacks.append(contentsOf: Array(repeating: "cardBackRed", count: updatedSeats.count - updatedBacks.count))
-        }
-        updatedBacks[openIndex] = CurrentTheme.shared.selectedName
-
-        // No decision is made by joining: once the last seat fills, the engine's own actor (seat 0) swaps first.
-        let updatedState = IdiotV2GameState(
-            schemaVersion: IdiotV2GameState.currentSchemaVersion,
-            sessionID: state.sessionID,
-            turnNumber: state.turnNumber + 1,
-            seats: updatedSeats,
-            seatCardBacks: updatedBacks,
-            table: state.table,
-            turnStartTable: nil,
-            turnDecisions: [],
-            lastActorSeat: nil)
-
-        return try? JSONEncoder().encode(updatedState)
+        guard perform(.ready) else { return }
+        skipPendingSteps()
+        if table.actor == seat { saveMidTurnState(conversationID: "") } //the last to declare may lead as well: the turn goes on
     }
 }

@@ -7,89 +7,66 @@
 
 import SwiftUI
 
-/// Player-facing Yaniv strings and the seat helpers views share. Seat names are relative to the viewer.
+/// Player-facing Yaniv strings that only the views use. The seat and card names, the turn's prompts, the move
+/// summaries and what VoiceOver hears live beside the manager, in `YanivNarration.swift`.
 extension YanivManager {
 
-    /// A seat's position counted clockwise from the viewer (0 = the viewer), for 2-5 seats.
-    func relativeSeat(of seat: Int) -> Int {
-        (seat - viewerSeat + playerCount) % playerCount
-    }
-
-    /// Same vocabulary as Idiot's `seatName` (`You`, `Opponent`, `Left/Right Opponent`, `Player %lld`): with 5
-    /// players the two seats that aren't an immediate neighbor have no directional name, so they fall back to
-    /// `Player %lld` even though they're seated (not just watching).
-    func seatName(_ seat: Int) -> String {
-        Self.seatName(seat, playerCount: playerCount, viewerSeat: mySeat)
-    }
-
-    /// `viewerSeat` is nil for a group member watching without a seat. Static so a transcript bubble (which has no
-    /// `YanivManager` instance bound to its own `YanivV2GameState`) can share the exact same naming, like Scopa's/Whot's.
-    static func seatName(_ seat: Int, playerCount: Int, viewerSeat: Int?) -> String {
-        guard let viewerSeat else {
-            return String(localized: "Player \(seat + 1)", comment: "Yaniv seat name shown to a group member watching a game they have no seat in. %lld is the seat number")
-        }
-        let relative = (seat - viewerSeat + playerCount) % playerCount
-        if relative == 0 { return String(localized: "You", comment: "Yaniv seat name for the local player") }
-        switch playerCount {
-        case 2:
-            return String(localized: "Opponent", comment: "Yaniv seat name for the other player in a 2-player game")
-        case 3:
-            return relative == 1
-                ? String(localized: "Left Opponent", comment: "Yaniv seat name for the opponent on the player's left (next to play after them)")
-                : String(localized: "Right Opponent", comment: "Yaniv seat name for the opponent on the player's right (plays just before them)")
-        case 4:
-            switch relative {
-            case 1:  return String(localized: "Left Opponent", comment: "Yaniv seat name for the opponent on the player's left (next to play after them)")
-            case 2:  return String(localized: "Opponent", comment: "Yaniv seat name for the opponent sitting across the table")
-            default: return String(localized: "Right Opponent", comment: "Yaniv seat name for the opponent on the player's right (plays just before them)")
-            }
-        default: // 5
-            switch relative {
-            case 1:  return String(localized: "Left Opponent", comment: "Yaniv seat name for the opponent on the player's left (next to play after them)")
-            case 4:  return String(localized: "Right Opponent", comment: "Yaniv seat name for the opponent on the player's right (plays just before them)")
-            default: return String(localized: "Player \(seat + 1)", comment: "Yaniv seat name shown to a group member watching a game they have no seat in. %lld is the seat number")
-            }
-        }
-    }
-
-    /// The round-results panel's rows for a scored round (SPEC §5.4), the viewer's seat first (skipped if the
-    /// viewer's own seat was already eliminated entering this round). Read before the step commits.
+    /// The round-results panel for a scored round (SPEC §5.4): who called and whether it held, then a row per seat
+    /// that was still in the round, the viewer's first, with its hand, what the round cost it and its new score.
+    /// Read before the step commits.
     func roundResultsContent(id: Int, result: YanivRoundResult) -> YanivResultsContent {
         let rows = (0..<playerCount).compactMap { relative -> YanivResultsContent.Row? in
             let seat = (viewerSeat + relative) % playerCount
-            guard let handTotal = result.handTotals[seat], let delta = result.deltas[seat] else { return nil }
-            var tagParts: [String] = []
+            guard result.handTotals.indices.contains(seat), result.deltas.indices.contains(seat), result.scoresAfter.indices.contains(seat),
+                  let handTotal = result.handTotals[seat], let delta = result.deltas[seat] else { return nil }
+            var tags: [String] = []
             if seat == result.callerSeat && result.isAsaf {
-                tagParts.append(String(localized: "+30 Asaf", comment: "Yaniv round results tag on the caller's row: their Yaniv call failed (someone tied or beat their hand total), so they take a 30-point penalty instead of scoring 0"))
+                tags.append(String(localized: "+30 Asaf", comment: "Yaniv round results tag on the caller's row: their Yaniv call failed (someone tied or beat their hand total), so they take a 30-point penalty instead of scoring 0"))
+            }
+            if result.halved.contains(seat) {
+                tags.append(String(localized: "Halved", comment: "Yaniv round results tag: this seat's score landed exactly on 100 or 200 this round and was cut in half"))
             }
             if result.newlyEliminated.contains(seat) {
-                tagParts.append(String(localized: "Eliminated", comment: "Yaniv round results tag: this seat's cumulative score crossed the elimination threshold this round"))
+                tags.append(Self.eliminatedText)
             }
+            let deltaText = delta.formatted(.number.sign(strategy: .always(includingZero: false)))
+            let total = result.scoresAfter[seat]
             return YanivResultsContent.Row(
                 id: relative,
                 label: seatName(seat),
-                handCaption: String(localized: "Hand: \(handTotal)", comment: "Yaniv round results: the point value of a seat's hand when the round ended. %lld is the total"),
-                delta: delta,
-                total: result.scoresAfter[seat],
-                tag: tagParts.isEmpty ? nil : tagParts.joined(separator: " · "))
+                handCaption: Self.handText(handTotal),
+                deltaText: deltaText,
+                total: total,
+                tags: tags,
+                spoken: Self.labeled(seatName(seat), Self.listed([Self.handText(handTotal), deltaText, Self.scoreText(total)] + tags)))
         }
-        return YanivResultsContent(id: id, rows: rows)
+        return YanivResultsContent(
+            id: id,
+            result: result,
+            headline: callHeadline(for: result),
+            subheadline: result.isAsaf ? Self.asafText : nil,
+            // The caller who won the round also begins the next one, so nothing has been sent yet.
+            note: result.callerSeat == mySeat && callAwaitingDiscard ? Self.unsentCallNote : nil,
+            rows: rows)
     }
 
-    /// A joker has no `Card` to name, so it gets its own fixed word.
-    static func cardName(_ card: YanivCard) -> String {
-        guard let base = card.card else {
-            return String(localized: "Joker", comment: "Voice Control/VoiceOver name for a Yaniv joker card")
+    /// What VoiceOver reads for a seat's plate besides its cards: its score or that it is out, and that the table is
+    /// waiting on it.
+    func seatAccessibilityValue(_ seat: Int) -> String {
+        let table = displayTable
+        let isActive = table.activeSeats.indices.contains(seat) ? table.activeSeats[seat] : true
+        var parts = [isActive ? Self.scoreText(table.scores.indices.contains(seat) ? table.scores[seat] : 0) : Self.eliminatedText]
+        if lobbyIsFull, !table.isOver, table.actor == seat {
+            parts.append(String(localized: "Their turn", comment: "Yaniv VoiceOver: the table is waiting on this seat to discard or call"))
         }
-        return String(format: String(localized: "%@ of %@", comment: "Voice Control card name, e.g. Queen of Hearts"), base.rank.localizedName, base.suit.localizedName)
+        return Self.listed(parts)
     }
 
-    static func labeled(_ label: String, _ value: String) -> String {
-        String(localized: "\(label): \(value)", comment: "Yaniv VoiceOver announcement joining a name and what it has, e.g. 'Left Opponent: 5 cards'")
+    static var watchingText: String {
+        String(localized: "Watching", comment: "Label over the table for someone in the conversation who has no seat in this game and is following it")
     }
 
-    /// VoiceOver label for a face-down hand.
-    static func cardsLabel(_ owner: String, _ count: Int) -> String {
-        String(localized: "\(owner). Cards: \(count)", comment: "Yaniv VoiceOver label for a face-down hand. %@ is whose it is (e.g. Left Opponent), %lld how many cards it holds")
-    }
+    /// The Play button's word. A key of its own: the catalog's "Play" is the menu's, which starts a game, and some
+    /// languages use another verb for laying cards down.
+    static let playLabel = LocalizedStringResource("yaniv.play", defaultValue: "Play", comment: "Yaniv button that plays the raised cards and draws the chosen card. English is \"Play\"; kept apart from the menu's \"Play\", which starts a game: use the verb for playing cards")
 }

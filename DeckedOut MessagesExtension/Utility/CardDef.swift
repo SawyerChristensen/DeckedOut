@@ -103,6 +103,61 @@ public enum Rank: Int, CaseIterable, Codable { // note the values are 0 indexed!
 }
 
 
+extension Array where Element == Card {
+    /// The same cards in the order `earlier` had them, with those it didn't have left at the end. Matched one card at a
+    /// time: a game with two decks can hold the same card twice, and has to come out with as many of it as it went in.
+    func ordered(like earlier: [Card]) -> [Card] {
+        var remaining = self
+        var ordered: [Card] = []
+        for card in earlier {
+            if let index = remaining.firstIndex(of: card) { ordered.append(remaining.remove(at: index)) }
+        }
+        return ordered + remaining
+    }
+
+    /// The hand as the sort button in Gin and Crazy 8s leaves it.
+    func sorted(by order: HandSort) -> [Card] {
+        order == .dealt ? self : sorted(by: order.places)
+    }
+
+    /// Adds a card just drawn and returns the slot it went to: the end of the hand, or while a sort is on, its place in
+    /// it. A hand rearranged by hand since it was sorted takes the card where the fewest others are out of order with it.
+    @discardableResult
+    mutating func addDrawn(_ card: Card, sortedBy order: HandSort) -> Int {
+        var slot = count
+        if order != .dealt {
+            var misplaced = filter { order.places(card, $0) }.count //with the card at the end
+            var fewest = misplaced
+            for index in indices.reversed() { //moving it one slot left at a time
+                if order.places(card, self[index]) { misplaced -= 1 }
+                if order.places(self[index], card) { misplaced += 1 }
+                if misplaced < fewest { fewest = misplaced; slot = index }
+            }
+        }
+        insert(card, at: slot)
+        return slot
+    }
+}
+
+/// What the sort button in Gin and Crazy 8s is set to. Kept for each game, since opening a turn's message starts the
+/// table afresh and the hand comes back as it was left.
+enum HandSort: Int {
+    case dealt, suitThenRank, rankThenSuit
+
+    var next: HandSort { HandSort(rawValue: rawValue + 1) ?? .dealt }
+
+    func places(_ card: Card, _ other: Card) -> Bool {
+        let (suit, rank) = (card.suit.rawValue, card.rank.rawValue)
+        let (otherSuit, otherRank) = (other.suit.rawValue, other.rank.rawValue)
+        switch self {
+        case .dealt:        return false
+        case .suitThenRank: return (suit, rank) < (otherSuit, otherRank)
+        case .rankThenSuit: return (rank, suit) < (otherRank, otherSuit)
+        }
+    }
+}
+
+
 struct Deck {
     var cards: [Card]
 

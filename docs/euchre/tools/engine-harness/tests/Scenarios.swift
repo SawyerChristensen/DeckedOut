@@ -3,6 +3,7 @@ import Foundation
 // Named rule scenarios (SPEC §2.4).
 func runScenarios() {
     newGameShape()
+    joinOrderMakesTeams()
     roundOneCallDealerPicksUp()
     partnerOrdersUpAlone()
     dealerOrdersUpAlone()
@@ -31,6 +32,23 @@ private func newGameShape() {
     check(rounds.allSatisfy { $0.count == 24 && Set($0.map(\.id)).count == 24 }, "\(ctx): deck isn't 24 distinct cards")
     check(rounds.allSatisfy { deck in deck.allSatisfy { EuchreTable.euchreStrength($0.rank) >= 9 } }, "\(ctx): deck has a low card")
     check(rounds[0] != rounds[1], "\(ctx): hands share a shuffle")
+}
+
+/// The rules page, the invite and the join screen all say "1st and 3rd to join against 2nd and 4th": that holds
+/// only while the lobby hands seats out so that every other person to join lands on the same team, and the
+/// last one in is the first to bid.
+private func joinOrderMakesTeams() {
+    let ctx = "join order"
+    for seed in [UInt64(1), 42, 9_999] {
+        let t = EuchreTable.newGame(seed: seed)
+        let order = SeatedLobby.claimOrder(seatCount: t.seatCount, firstActor: t.actor ?? 0)
+        check(order.count == 4 && Set(order).count == 4, "\(ctx): \(order) isn't the four seats")
+        guard order.count == 4 else { continue }
+        check(t.team(of: order[0]) == t.team(of: order[2]), "\(ctx): 1st and 3rd to join aren't partners (\(order))")
+        check(t.team(of: order[1]) == t.team(of: order[3]), "\(ctx): 2nd and 4th to join aren't partners (\(order))")
+        check(t.team(of: order[0]) != t.team(of: order[1]), "\(ctx): 1st and 2nd to join share a team (\(order))")
+        check(order[3] == t.actor, "\(ctx): the last to join doesn't bid first (\(order))")
+    }
 }
 
 /// Seat 1 passes, seat 2 orders up spades; the dealer (3) picks up the 9♠, discards, and play starts left of the dealer.

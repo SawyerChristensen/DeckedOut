@@ -45,6 +45,7 @@ struct JoinGameView: View {
                 .foregroundStyle(.white)
 
         }
+        .clearOfCrease(in: .bottom)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(FeltBackgroundView())
         .onChange(of: needsToJoin) { _, newValue in
@@ -59,14 +60,20 @@ struct JoinGameButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
     @State private var isPulsating = false
+    private let title = String(localized: "Join Game")
 
     var body: some View {
         Button {
             isJoining = true
             game.joinGame(shouldBroadcast: true)
+            if game.needsToJoin { isJoining = false } //there was no seat to take
         } label: {
-            Text("Join Game")
+            Text(verbatim: title)
                 .font(.system(.largeTitle, design: .serif, weight: .bold))
+                .lineLimit(title.contains(" ") ? 2 : 1) //a single long word (Russian) gets smaller instead of breaking in two
+                .minimumScaleFactor(0.5)
+                .multilineTextAlignment(.center)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .foregroundStyle(.white)
                 .scaleEffect(isPulsating ? 1.05 : 1)
                 .onAppear {

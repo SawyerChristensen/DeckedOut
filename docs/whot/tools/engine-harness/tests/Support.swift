@@ -49,6 +49,7 @@ func describe(_ event: WhotEvent) -> String {
     case .generalMarketDrawn(let seats):              return "generalMarketDrawn(\(seats))"
     case .drew(let seat, let count):                  return "drew(\(seat):\(count))"
     case .marketReshuffled:                           return "marketReshuffled"
+    case .marketRanOut:                               return "marketRanOut"
     case .gameOver(let winningSeat):                  return "gameOver(\(winningSeat))"
     }
 }
@@ -67,10 +68,20 @@ func expectEvents(_ steps: [WhotStep], _ expected: [String], _ context: String) 
 
 /// A table built directly from the memberwise init, for scenarios that don't need a full deal.
 func whotTable(hands: [[WhotCard]], stock: [WhotCard] = [], discard: [WhotCard] = [], calledSuit: WhotSuit? = nil,
-               pendingPenalty: WhotPenalty? = nil, current: Int = 0, winningSeat: Int? = nil, seed: UInt64 = 1) -> WhotTable {
+               pendingPenalty: WhotPenalty? = nil, current: Int = 0, winningSeat: Int? = nil, seed: UInt64 = 1,
+               refillsLeft: Int = WhotTable.marketRefills) -> WhotTable {
     WhotTable(seed: seed, playerCount: hands.count, phase: winningSeat == nil ? .playing : .gameOver, hands: hands,
               stock: stock, discard: discard, calledSuit: calledSuit, pendingPenalty: pendingPenalty,
-              currentSeat: current, winningSeat: winningSeat)
+              currentSeat: current, winningSeat: winningSeat, marketRefillsLeft: refillsLeft)
+}
+
+/// A table late in a game: every card not in `hands` or `stock` has been played, with `top` as the last of them.
+func lateTable(hands: [[WhotCard]], stock: [WhotCard] = [], top: WhotCard, calledSuit: WhotSuit? = nil,
+               pendingPenalty: WhotPenalty? = nil, current: Int = 0, refillsLeft: Int = WhotTable.marketRefills) -> WhotTable {
+    let used = Set(hands.joined().map(\.id) + stock.map(\.id) + [top.id])
+    let played = WhotCard.canonicalDeck.filter { !used.contains($0.id) } + [top]
+    return whotTable(hands: hands, stock: stock, discard: played, calledSuit: calledSuit ?? top.suit, pendingPenalty: pendingPenalty,
+                     current: current, refillsLeft: refillsLeft)
 }
 
 /// A table where every card not dealt into `hands` or already `discard`ed sits in stock — so scenarios that
@@ -106,9 +117,12 @@ func expectThrow(_ table: WhotTable, _ decision: WhotDecision, by seat: Int, _ e
 
 // MARK: - Invariants (SPEC §2.5)
 
-/// `final` marks the last step of a decision; mid-decision snapshots (e.g. before a Suspension's currentSeat
-/// update lands in the rewritten final step) aren't held to the "actor has a decision" check.
+/// `final` marks the last step of a decision; mid-decision snapshots (e.g. between a Suspension's card and its
+/// skip, or a last card and the game ending on it) aren't held to the "actor has a decision" check or to the
+/// payload's own `isWellFormed`, which every resting table must pass.
 func checkInvariants(_ t: WhotTable, _ context: String, final: Bool) {
+    if final { check(t.isWellFormed, "\(context): a resting table isn't well formed") }
+    check((0...WhotTable.marketRefills).contains(t.marketRefillsLeft), "\(context): \(t.marketRefillsLeft) market refills left")
     check((2...5).contains(t.playerCount) && t.hands.count == t.playerCount, "\(context): playerCount/hands mismatch")
 
     let all = Array(t.hands.joined()) + t.stock + t.discard
@@ -132,7 +146,16 @@ func checkInvariants(_ t: WhotTable, _ context: String, final: Bool) {
         check(t.actor == nil, "\(context): actor set after game over")
         check(t.pendingPenalty == nil, "\(context): pending penalty still set after game over")
         if let winner = t.winningSeat {
-            check(t.hands[winner].isEmpty, "\(context): winningSeat \(winner) doesn't have an empty hand")
+            if t.endedOnCount {
+                // Nobody went out: the market had nothing left to give, and nobody beats the winner's count.
+                check(t.stock.isEmpty, "\(context): ended on the count with \(t.stock.count) cards in the market")
+                check(t.hands.allSatisfy { !$0.isEmpty }, "\(context): ended on the count with an empty hand at the table")
+                let best = (t.handTotal(forSeat: winner), t.hands[winner].count)
+                check((0..<t.playerCount).allSatisfy { best <= (t.handTotal(forSeat: $0), t.hands[$0].count) },
+                      "\(context): seat \(winner) won the count without the lowest hand")
+            } else {
+                check(t.hands[winner].isEmpty, "\(context): winningSeat \(winner) doesn't have an empty hand")
+            }
         } else {
             check(false, "\(context): game over with no winningSeat")
         }

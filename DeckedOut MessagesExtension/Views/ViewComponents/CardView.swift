@@ -28,27 +28,34 @@ struct CardView: View { //where only one side is a (letter?)
     /// cards or a theme's card-back shown as a front — since those have no themed variant and
     /// would resolve to a missing asset (blank card) under a theme that defines `fronts`.
     var themesFront: Bool = true
+    /// When true, a playing card has its large letters whatever the player's pick: for cards a game shows too
+    /// small for the painted corner to be read (the hands across a Cribbage table of three or four).
+    var alwaysEnlarged: Bool = false
     /// Draws a playing card's face turned away from the viewer, for another seat's hand: see `CardFace.upsideDown`.
     /// A painted front looks the same either way up, so it doesn't turn.
     var upsideDown: Bool = false
 
     @ObservedObject private var cardBackSelection = CurrentTheme.shared
+    @Environment(\.pictureDeck) private var pictureDeck
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 }
+
+    /// Someone else's deck, by its back, if the card is of one.
+    private var othersBack: String? { backImageName ?? pictureDeck }
 
     /// The playing card `frontImage` names (`aceClubs`), drawn as a table face (`CardFace`) while the
     /// cards are enlarged (`CurrentTheme.drawsFronts`). Nil for anything else — a joker, a game's
     /// logo card, or any card while they're shrunk — which is shown as the painted asset
     /// `resolvedFrontName` names.
     private var playingCard: Card? {
-        cardBackSelection.drawsFronts ? Card(imageName: frontImage) : nil
+        alwaysEnlarged || cardBackSelection.drawsFronts(of: pictureDeck ?? cardBackSelection.selectedName) ? Card(imageName: frontImage) : nil
     }
 
     /// The deck a playing card's face is drawn in: when `backImageName` is set, the card belongs to
     /// someone else (an opponent), so it's *that* back's deck — never the local user's equipped
     /// one. A back this build doesn't know deals classic faces.
     private var faceStyle: CardFace.Style {
-        .of(back: backImageName ?? cardBackSelection.selectedName)
+        .of(back: othersBack ?? cardBackSelection.selectedName)
     }
 
     /// The resolved painted front asset name. Themed only for actual playing cards (`themesFront`);
@@ -60,8 +67,8 @@ struct CardView: View { //where only one side is a (letter?)
     /// default (un-themed) artwork.
     private var resolvedFrontName: String {
         guard themesFront else { return frontImage }
-        if let backImageName {
-            guard let suffix = DeckTheme.theme(forLogoCard: backImageName)?.fronts else { return frontImage }
+        if let othersBack {
+            guard let suffix = DeckTheme.theme(forLogoCard: othersBack)?.fronts else { return frontImage }
             let themed = frontImage + suffix
             if !validatesAssetNames { return themed }
             return CurrentTheme.imageExists(themed) ? themed : frontImage
@@ -72,14 +79,14 @@ struct CardView: View { //where only one side is a (letter?)
 
     /// The resolved back asset name, validated with fallback only when `validatesAssetNames`.
     private var resolvedBackName: String {
-        let rawBack = backImageName ?? cardBackSelection.selectedName
+        let rawBack = othersBack ?? cardBackSelection.selectedName
         return validatesAssetNames ? CurrentTheme.existingBackName(rawBack) : rawBack
     }
 
     @ViewBuilder
     private var backImage: some View {
         if let letter = backLetter {
-            LetterCardImage(character: letter, overrideCardBackName: backImageName)
+            LetterCardImage(character: letter, overrideCardBackName: othersBack)
         } else {
             CrossfadingBackImage(name: resolvedBackName)
         }
@@ -239,6 +246,8 @@ struct ArrivingCardView: View {
     var isDown: Bool
     var cardHeight: CGFloat = 150
     var rotation: Double = 0
+    var alwaysEnlarged = false
+    var upsideDown = false
 
     static let dissolve = Animation.easeInOut(duration: 0.4)
 
@@ -251,15 +260,15 @@ struct ArrivingCardView: View {
     var body: some View {
         if let ownerBack {
             ZStack {
-                CardView(frontImage: frontImage, backImageName: ownerBack, cardHeight: cardHeight, rotation: rotation)
-                CardView(frontImage: frontImage, cardHeight: cardHeight, rotation: rotation)
+                CardView(frontImage: frontImage, backImageName: ownerBack, cardHeight: cardHeight, rotation: rotation, alwaysEnlarged: alwaysEnlarged, upsideDown: upsideDown)
+                CardView(frontImage: frontImage, cardHeight: cardHeight, rotation: rotation, alwaysEnlarged: alwaysEnlarged, upsideDown: upsideDown)
                     .modifier(FlipOpacity(rotation: rotation)) // its face only
                     .opacity(isDown ? 1 : 0)
                     .accessibilityHidden(true)
             }
             .compositingGroup() // shadowed and faded as one card
         } else {
-            CardView(frontImage: frontImage, cardHeight: cardHeight, rotation: rotation)
+            CardView(frontImage: frontImage, cardHeight: cardHeight, rotation: rotation, alwaysEnlarged: alwaysEnlarged, upsideDown: upsideDown)
         }
     }
 }
@@ -271,6 +280,7 @@ struct ArrivingCardView: View {
 struct OpponentFanOrder: AnimatableModifier {
     let index: Int
     var rotation: Double
+    var alwaysEnlarged = false
 
     @ObservedObject private var cardBackSelection = CurrentTheme.shared
 
@@ -281,7 +291,7 @@ struct OpponentFanOrder: AnimatableModifier {
 
     func body(content: Content) -> some View {
         let isFaceUp = abs(rotation.remainder(dividingBy: 360)) < 90
-        let isDrawn = cardBackSelection.drawsFronts
+        let isDrawn = alwaysEnlarged || cardBackSelection.drawsFronts
         content.zIndex(Double(isFaceUp && isDrawn ? -index : index))
     }
 }

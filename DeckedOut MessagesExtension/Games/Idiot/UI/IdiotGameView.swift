@@ -9,20 +9,29 @@ import SwiftUI
 
 struct IdiotGameView: View {
     @EnvironmentObject var game: IdiotManager
+    @Environment(\.tableShape) private var shape
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
-    @ScaledMetric(relativeTo: .largeTitle) var buttonSize: CGFloat = 36
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledButtonSize: CGFloat = 36
+    // The table is one fixed page with no scrolling, so its text stops growing at the first accessibility size
+    // (the card size switch is what makes the cards themselves readable). These follow the text that far,
+    // which keeps the layout's sums honest.
+    private static let tableTextLimit = DynamicTypeSize.accessibility1
+    private var buttonSize: CGFloat { min(scaledButtonSize, 46) }
     private var iconSize: CGFloat { showButtonShapes ? buttonSize * 0.7 : buttonSize }
-
-    @State private var viewSize: CGSize = .zero
+    private var utilityRowHeight: CGFloat { max(44, iconSize + (showButtonShapes ? 20 : 4)) }
+    /// What an icon alone falls short of a 44 pt target on each side: the button answers that far out, drawn as it was.
+    private var tapMargin: CGFloat { showButtonShapes ? 0 : max(0, (44 - iconSize) / 2) }
+    @ScaledMetric(relativeTo: .caption2) private var scaledSeatLabelHeight: CGFloat = 13
+    private var seatLabelHeight: CGFloat { min(scaledSeatLabelHeight, 24) }
 
     // The step driver (SPEC §5.3)
     @State private var stepTask: Task<Void, Never>? = nil
     @State private var driverToken: Int = 0
 
-    // Card flights (SPEC §5.3): anchors are measured in `CribbageSpace`, the overlay layer draws in the same space.
-    @State private var anchors: [IdiotFrameSlot: CribbageCardAnchor] = [:]
+    // Card flights (SPEC §5.3): anchors are measured in `IdiotSpace`, the overlay layer draws in the same space.
+    @State private var anchors: [IdiotFrameSlot: IdiotCardAnchor] = [:]
     @State private var flyingCards: [IdiotFlyingCard] = []
     @State private var transientID: Int = 0
     @State private var hiddenPlayerCardIDs: Set<Int> = []       // viewer's hand cards in flight
@@ -32,43 +41,71 @@ struct IdiotGameView: View {
     @State private var hiddenPlayerBlindIndices: Set<Int> = []  // viewer's face-down slots whose card is in flight
     @State private var hiddenSeatBlindIndices: [Int: Set<Int>] = [:] // opponent seat → face-down slots whose card is in flight
     @State private var pileEffect = IdiotPileEffect()             // `.reset` pulse, `.burned` glow and poof
+    @State private var arrivingBacks: [Int: String] = [:]         // the deck each card on the pile flew in from, to turn into the viewer's
 
     // Interaction
     @State private var showRules: Bool = false
+    @State private var winCardIsUp: Bool = false //the table steps back while it is
+    @State private var shownResultGeneration: Int? = nil // the load whose result has come up, whether or not it was closed since
     @State private var handShadowRadius: CGFloat = 5
 
     // MARK: - Main Body
     var body: some View {
         GeometryReader { proxy in
-            let scale = layoutScale(for: proxy.size.height)
-            let width = min(proxy.size.width, 520)
+            let width = shape.cardsWidth
+            let sizes = sizes(height: proxy.size.height, width: width)
 
             ZStack {
-                VStack(spacing: 0) {
-                    IdiotOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, hiddenFaceUpIDs: hiddenSeatFaceUpIDs, hiddenFaceDownIndices: hiddenSeatBlindIndices, onAnchor: recordAnchor)
+                TableStack(shape: shape, seatsAround: sizes.seatColumn != nil) {
+                    IdiotOpponentsView(width: shape.seatsWidth, scale: sizes.cards.seats, columnWidth: sizes.seatColumn, hiddenFromEnd: hiddenSeatCards, hiddenFaceUpIDs: hiddenSeatFaceUpIDs, hiddenFaceDownIndices: hiddenSeatBlindIndices, onAnchor: recordAnchor)
                         .allowsHitTesting(false)
                         .padding(.top, 8)
                         .zIndex(2)
-                    Spacer(minLength: 4)
-                    IdiotTableView(cardHeight: 84 * scale, pileEffect: pileEffect, onAnchor: recordAnchor)
+                        .tablePart(.seats)
+                    if shape.isSideways { //the felt under the pile is the waiting pill's
+                        Color.clear.frame(height: 12)
+                            .tablePart(pilePart)
+                    } else {
+                        Spacer(minLength: 4)
+                            .tablePart(pilePart)
+                    }
+                    IdiotTableView(cardHeight: sizes.cards.table, pageWidth: shape.isSideways ? TableShape.panelWidth : width - 2 * (sizes.seatColumn ?? 0), pileEffect: pileEffect, arrivingBacks: arrivingBacks, onAnchor: recordAnchor)
+                        .reportsIdiotAnchor(height: 0) { recordAnchor(.centre, $0) }
                         .zIndex(1)
+                        .tablePart(pilePart)
                     Spacer(minLength: 4)
+                        .reportsIdiotAnchor(height: 0) { recordAnchor(.openFelt, $0) }
+                    if shape.splitsTable {
+                        Spacer(minLength: 0)
+                            .tablePart(.panel)
+                    }
+                    if shape.isSideways { //the panel is too narrow for it between the icons
+                        IdiotModeBarView(rowHeight: utilityRowHeight)
+                            .padding(.horizontal, 8)
+                            .frame(height: utilityRowHeight)
+                            .padding(.bottom, 8)
+                            .isOpenFelt() //it says nothing while the waiting pill is up
+                    }
                     utilityButtonSection
                         .padding(.horizontal, showButtonShapes ? 8 : 24)
-                    playerZone(scale: scale, width: width)
+                        .frame(maxWidth: width)
+                        .isOpenFelt()
+                    playerZone(stackCardHeight: sizes.stack, scale: sizes.cards.hand / IdiotTableLayout.handCard, width: width)
                         .padding(.bottom, 12)
+                        .tablePart(.hand)
                 }
-                .frame(width: width)
+                .frame(width: shape.splitsTable ? nil : width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 flyingCardLayer
             }
-            .coordinateSpace(.named(CribbageSpace.name))
-            .onAppear { viewSize = proxy.size }
-            .onChange(of: proxy.size) { _, newSize in viewSize = newSize }
+            .dynamicTypeSize(...Self.tableTextLimit)
+            .coordinateSpace(.named(IdiotSpace.name))
         }
+        .stepsBack(behindWinCard: winCardIsUp && !game.hasTableNotice)
         .background(FeltBackgroundView())
         .overlay { statusOverlay }
+        .tracksWinCard($winCardIsUp)
         .rulesSheet(isPresented: $showRules, for: .idiot, idiotVariant: game.variant)
         .task { //triggers the first time the view is presented
             if !game.hasPerformedInitialLoad && !game.pendingSteps.isEmpty {
@@ -88,48 +125,86 @@ struct IdiotGameView: View {
         }
     }
 
-    /// Everything fits the expanded extension on the smallest phones: shrink the table below its design height, never grow it.
-    /// A 5-seat game needs a second opponent row, so its design height is taller than 2-4 seats'.
-    private func layoutScale(for height: CGFloat) -> CGFloat {
-        let opponentRows = game.opponentSeats.count <= 3 ? 1 : 2
-        let plateHeight: CGFloat = 190 // fan + name row + scaled 3+3 stack, from IdiotOpponentsView's own sizing
-        let opponents = plateHeight * CGFloat(opponentRows) + (opponentRows > 1 ? 10 : 0)
-        let table: CGFloat = 84 + 4 + 18 // stock/pile card height, plus the requirement label
-        let utilityRow: CGFloat = 48
-        let stacks: CGFloat = 90 * 1.24 // the viewer's own 3+3 stack
-        let hand: CGFloat = 130 + IdiotPlayerHandView.lift + 24
-        let designHeight = opponents + table + utilityRow + stacks + hand + 40
-        return min(1, max(0.7, height / designHeight))
+    /// Everything fits the expanded extension on the smallest phones: the cards shrink below their design size,
+    /// never grow, by whatever the parts that don't scale leave them (`IdiotTableLayout` adds the page up). Those
+    /// parts (the seat names, the pile's label, the button row) grow with the text size, up to the table's limit.
+    /// A 5-seat game needs a second row of opponents, so its cards are the smallest.
+    private func sizes(height: CGFloat, width: CGFloat) -> Sizes {
+        let opponents = game.opponentSeats.count
+        func seats(_ scale: CGFloat, width: CGFloat = shape.seatsWidth, rows: CGFloat = 1) -> CGFloat {
+            IdiotTableLayout.seatsHeight(scale: scale, width: width, opponents: opponents, rows: rows, labelHeight: seatLabelHeight)
+        }
+        let pileLabel = 12 + seatLabelHeight
+
+        if let crease = shape.crease {
+            let own = IdiotTableLayout.largestOwnCard(fitting: crease.lowerHeight - utilityRowHeight, isSeated: game.mySeat != nil, labelHeight: seatLabelHeight)
+            func sizes(seats: CGFloat, table: CGFloat, seatColumn: CGFloat? = nil) -> Sizes {
+                let hand = min(own, max(IdiotTableLayout.handCard, table))
+                return Sizes(cards: CardSizes(seats: seats, table: table, hand: hand), stack: hand, seatColumn: seatColumn)
+            }
+            if opponents == 4 { // two on each side of the pile, where their cards can be larger than in one row
+                let column = (width - IdiotTableView.width(cardHeight: own) - 24) / 2
+                return sizes(seats: IdiotTableLayout.scale(fitting: crease.upperHeight) { seats($0, width: 2 * column, rows: 2) }, table: own, seatColumn: column)
+            }
+            let scale = IdiotTableLayout.scale(fitting: crease.upperHeight) { seats($0) + pileLabel + 140 * $0 }
+            return sizes(seats: scale, table: min(own, 140 * scale))
+        }
+        if shape.isSideways {
+            let scale = IdiotTableLayout.scale(fitting: height) { seats($0) + IdiotTableLayout.ownHeight(scale: $0, isSeated: game.mySeat != nil, labelHeight: seatLabelHeight) }
+            let panel = height - seats(scale) - 12 - pileLabel - 2 * utilityRowHeight - 8
+            return Sizes(scale: scale, table: min(IdiotTableLayout.handCard * scale, max(IdiotTableLayout.tableCard * scale, panel)))
+        }
+        return Sizes(scale: IdiotTableLayout.scale(fitting: height, width: width, opponents: opponents, isSeated: game.mySeat != nil,
+                                                   labelHeight: seatLabelHeight, utilityRowHeight: utilityRowHeight))
     }
+
+    private struct Sizes {
+        var cards: CardSizes
+        var stack: CGFloat           // the viewer's own 3+3
+        var seatColumn: CGFloat? = nil // how wide the columns of seats beside the pile are, where they stand in two
+
+        init(cards: CardSizes, stack: CGFloat, seatColumn: CGFloat?) {
+            (self.cards, self.stack, self.seatColumn) = (cards, stack, seatColumn)
+        }
+
+        init(scale: CGFloat, table: CGFloat? = nil) {
+            cards = CardSizes(seats: scale, table: table ?? IdiotTableLayout.tableCard * scale, hand: IdiotTableLayout.handCard * scale)
+            stack = IdiotTableLayout.viewerStackCard * scale
+        }
+    }
+
+    /// On its side, a table has the viewer's cards under the other seats, and no room between them: the pile goes beside them.
+    private var pilePart: TablePart { shape.isSideways ? .panel : .table }
 
     // MARK: - View Sections
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            IdiotModeBarView()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .transition(.opacity)
+            Group {
+                if shape.isSideways { Color.clear } else { IdiotModeBarView(rowHeight: utilityRowHeight) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .transition(.opacity)
             if game.phase == .animationPhase {
                 skipButton
                     .transition(.opacity)
             }
-            CardSizeButton(iconSize: iconSize) //at the row's far end, away from the sort and rules buttons
+            CardSizeButton(iconSize: iconSize, showsLabel: false) //at the row's far end, away from the rules button; an icon alone, as that is
         }
-        .frame(height: max(44, iconSize + (showButtonShapes ? 20 : 4)))
+        .frame(height: utilityRowHeight)
         .animation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed), value: game.phase)
     }
 
     @ViewBuilder
-    private func playerZone(scale: CGFloat, width: CGFloat) -> some View {
-        let stackCardHeight = 90 * scale
-        let handCardHeight = 130 * scale
+    private func playerZone(stackCardHeight: CGFloat, scale: CGFloat, width: CGFloat) -> some View {
+        let handCardHeight = IdiotTableLayout.handCard * scale
         VStack(spacing: 6) {
             if let seat = game.mySeat {
                 IdiotStacksView(
                     isViewer: true,
                     seat: seat,
                     faceDown: game.displayTable.faceDown[seat],
-                    faceUp: game.displayTable.faceUp[seat],
+                    faceUp: game.displayedPlayerFaceUp, //as rearranged so far, during the viewer's swap turn
                     faceUpSlots: game.displayTable.faceUpSlots?[seat],
                     backName: game.cardBack(forSeat: seat),
                     cardHeight: stackCardHeight,
@@ -153,33 +228,20 @@ struct IdiotGameView: View {
                     onAnchor: { cardID, anchor in anchors[.playerCard(cardID)] = anchor },
                     onTap: { game.tap($0, zone: .hand) }
                 )
-            } else { //a watcher sits "in" seat 0, whose hand and blind cards stay face down
-                IdiotStacksView(
-                    isViewer: false,
-                    seat: game.viewerSeat,
-                    faceDown: game.displayTable.faceDown[game.viewerSeat],
-                    faceUp: game.displayTable.faceUp[game.viewerSeat],
-                    faceUpSlots: game.displayTable.faceUpSlots?[game.viewerSeat],
-                    backName: game.cardBack(forSeat: game.viewerSeat),
-                    cardHeight: stackCardHeight,
-                    revealFaceDown: game.displayIsGameOver
-                )
-                IdiotFaceDownFan(
-                    cards: game.displayTable.hands[game.viewerSeat],
-                    backName: game.cardBack(forSeat: game.viewerSeat),
-                    sizeScale: 0.6 * scale,
-                    availableWidth: width - 32
-                )
+                .overlay(alignment: game.displayIsGameOver && game.displayedPlayerHand.isEmpty ? .bottom : .center) {
+                    // The viewer has no plate, so their place goes where their hand was, or on the hand the Idiot still
+                    // holds. Once the game is over it stands as low as it can: a long list of placings makes the win card
+                    // tall enough to cover half of it otherwise.
+                    if let place = game.placeLabel(forSeat: seat) {
+                        IdiotPlaceBadge(place: place, size: game.displayedPlayerHand.isEmpty ? .headline : .caption2)
+                            .accessibilityLabel(Text(verbatim: place))
+                    }
+                }
+            } else {
+                watchedSeatZone(stackCardHeight: stackCardHeight, scale: scale, width: width)
             }
         }
         .frame(maxWidth: .infinity)
-        .overlay(alignment: .topTrailing) { //the viewer has no plate, so their own place badge sits over their stacks
-            if let seat = game.mySeat, let place = game.placeLabel(forSeat: seat) {
-                IdiotPlaceBadge(place: place)
-                    .padding(.trailing, 16)
-                    .accessibilityLabel(Text(verbatim: place))
-            }
-        }
         .shadow(color: game.displayPlayerHasWon ? Color.winYellow : .clear, radius: handShadowRadius)
         .onAppear {
             if game.displayPlayerHasWon {
@@ -192,10 +254,59 @@ struct IdiotGameView: View {
         .zIndex(1)
     }
 
+    /// Someone watching without a seat looks on from behind seat 0, which is a seat like the others to them: named,
+    /// marked when the table waits on it, placed when it goes out, and with its hand and blind cards face down.
+    private func watchedSeatZone(stackCardHeight: CGFloat, scale: CGFloat, width: CGFloat) -> some View {
+        let seat = game.viewerSeat
+        let table = game.displayTable
+        let isToAct = table.actor == seat && game.lobbyIsFull && game.sessionID != nil //no session: a message that couldn't be read, with the placeholder deal behind it
+        return VStack(spacing: 6) {
+            IdiotStacksView(
+                isViewer: false,
+                seat: seat,
+                faceDown: table.faceDown[seat],
+                faceUp: table.faceUp[seat],
+                faceUpSlots: table.faceUpSlots?[seat],
+                backName: game.cardBack(forSeat: seat),
+                cardHeight: stackCardHeight,
+                activeZone: table.zoneInPlay(forSeat: seat),
+                revealFaceDown: game.displayIsGameOver,
+                hiddenFaceUpIDs: hiddenSeatFaceUpIDs[seat] ?? [],
+                hiddenFaceDownIndices: hiddenSeatBlindIndices[seat] ?? [],
+                onAnchor: recordAnchor
+            )
+            IdiotSeatNameRow(name: game.seatName(seat), relativeSeat: 0, isToAct: isToAct)
+            IdiotFaceDownFan(
+                cardCount: table.hands[seat].count,
+                backName: game.cardBack(forSeat: seat),
+                sizeScale: IdiotTableLayout.watchedFanCard / 150 * scale,
+                availableWidth: width - 32,
+                seat: seat,
+                hiddenFromEnd: hiddenSeatCards[seat] ?? 0,
+                showsCount: game.placeLabel(forSeat: seat) == nil,
+                onAnchor: recordAnchor
+            )
+            .frame(height: IdiotTableLayout.watchedFanCard * scale + IdiotTableLayout.fanHeadroom)
+            .overlay {
+                if let place = game.placeLabel(forSeat: seat) {
+                    IdiotPlaceBadge(place: place)
+                        .frame(width: width - 32) //an empty fan is one card wide
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .idiotTurnRing(isOn: isToAct)
+        .animation(.easeInOut(duration: 0.25), value: isToAct)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: IdiotManager.cardsLabel(game.seatName(seat), table.hands[seat].count)))
+        .accessibilityValue(Text(verbatim: game.tableCardsDescription(forSeat: seat)))
+    }
+
     private var flyingCardLayer: some View {
         ZStack(alignment: .topLeading) {
             ForEach(flyingCards) { flying in
-                CardView(frontImage: flying.card.imageName, backImageName: flying.backName, cardHeight: flying.height, rotation: flying.flip)
+                flyingCardFace(flying)
                     .frame(width: flying.height * 0.7, height: flying.height)
                     .shadow(color: .black.opacity(0.3), radius: 8)
                     .overlay {
@@ -215,71 +326,83 @@ struct IdiotGameView: View {
         .zIndex(4)
     }
 
+    /// A card in the air shows the back of the deck it belongs to, and the face this device draws every card on the
+    /// table with. One on its way to the pile from another seat keeps that seat's face until it's there.
+    private func flyingCardFace(_ flying: IdiotFlyingCard) -> some View {
+        ArrivingCardView(frontImage: flying.card.imageName, ownerBack: flying.backName, isDown: flying.isDown, cardHeight: flying.height, rotation: flying.flip)
+    }
+
     private var dimmedCardIDs: Set<Int> {
         guard game.phase == .playPhase, game.viewerZone == .hand else { return [] }
         return Set(game.displayedPlayerHand.map(\.id)).subtracting(game.legalCardIDs)
     }
 
+    /// The cards standing out of the hand. A play that was just made still counts until its cards take off, so they
+    /// leave from where they were raised to instead of dropping back first; the face-up row does the same.
     private var selectedHandCardIDs: Set<Int> {
-        if game.phase == .swapPhase, let pending = game.pendingSwapHand { return [pending.id] }
+        if game.phase == .animationPhase { return Set(game.cardsTakingOff.map(\.id)) }
+        if game.phase == .swapPhase, let pick = game.swapPick, pick.zone == .hand { return [pick.card.id] }
         if game.phase == .playPhase, game.viewerZone == .hand { return Set(game.selectedCards.map(\.id)) }
         return []
     }
 
     private var dimmedFaceUpCardIDs: Set<Int> {
-        guard let seat = game.mySeat, game.phase == .playPhase, game.viewerZone == .faceUp else { return [] }
-        return Set(game.displayTable.faceUp[seat].map(\.id)).subtracting(game.legalCardIDs)
+        guard game.phase == .playPhase, game.viewerZone == .faceUp else { return [] }
+        return Set(game.displayedPlayerFaceUp.map(\.id)).subtracting(game.legalCardIDs)
     }
 
     private var selectedFaceUpCardIDs: Set<Int> {
+        if game.phase == .animationPhase { return Set(game.cardsTakingOff.map(\.id)) }
+        if game.phase == .swapPhase, let pick = game.swapPick, pick.zone == .faceUp { return [pick.card.id] }
         guard game.phase == .playPhase, game.viewerZone == .faceUp else { return [] }
         return Set(game.selectedCards.map(\.id))
     }
 
     // MARK: - Overlays
-    @ViewBuilder
+    /// Over the table and inside its text limit: what stands here is placed between the table's own things. Someone
+    /// watching gets neither: nobody waits on them and they win and lose nothing, so their badge is in the button row.
     private var statusOverlay: some View {
-        if game.requiresUpdate {
-            updateNotice
-                .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
-        } else if game.phase == .idlePhase && !isFinishedGameForWatcher {
-            WaitingOverlayView(
-                joinedCount: game.waitingForPlayers ? game.seats.filter { $0 != IdiotManager.unclaimedSeat }.count : nil,
-                totalCount: game.waitingForPlayers ? game.seats.count : nil,
-                is1v1: false,
-                verticalOffset: max(0, viewSize.height / 2 - 110) // over the hand, not the table
-            )
-            .allowsHitTesting(false)
-            .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
-        } else if game.phase == .gameEndPhase {
-            WinScreenView(playerHasWon: game.displayPlayerHasWon, winMessage: winMessage, detail: winDetail,
-                          lines: game.placingLines, showsResultLine: game.displayPlayerHasWon)
-                .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
-        }
-    }
-
-    private var isFinishedGameForWatcher: Bool {
-        game.mySeat == nil && game.pendingSteps.isEmpty && game.displayTable.phase == .gameOver
-    }
-
-    private var updateNotice: some View {
         ZStack {
-            Color.black
-                .opacity(0.3)
-                .ignoresSafeArea()
-            Text("Update the app to keep playing", comment: "Idiot notice when a game message came from a newer version of the app")
-                .font(.headline)
-                .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 25)
-                .padding(.vertical, 15)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color(white: 0.15))
-                        .opacity(0.8)
-                )
+            if showsWaitingPill {
+                // On the stock and the empty pile while seats are open; on the felt under the pile once cards are played.
+                GeometryReader { proxy in
+                    let spot = anchors[game.waitingForPlayers ? .centre : .openFelt]
+                    WaitingOverlayView(
+                        joinedCount: game.waitingForPlayers ? game.joinedSeatCount : nil,
+                        totalCount: game.waitingForPlayers ? game.seats.count : nil,
+                        is1v1: game.is1v1,
+                        verticalOffset: spot.map { $0.center.y - proxy.size.height / 2 } ?? 0
+                    )
+                    .dynamicTypeSize(...(game.waitingForPlayers ? Self.tableTextLimit : .xxLarge)) // once cards are played the pill is one line in every language, or it would cover what the pile asks for
+                }
+                .allowsHitTesting(false)
+                .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
+            }
+            // A notice that comes up over the result ("Your move wasn't sent") hides it and leaves it in place: taken
+            // away and put back, a result the player had closed would open again.
+            if isResultDue || shownResultGeneration == game.stepsResetGeneration {
+                WinScreenView(playerHasWon: game.displayPlayerHasWon, winMessage: winMessage, detail: winDetail,
+                              lines: game.placingLines, showsResultLine: game.displayPlayerHasWon)
+                    .id(game.stepsResetGeneration) // the same game opened again shows its result again
+                    .opacity(game.hasTableNotice ? 0 : 1)
+                    .allowsHitTesting(!game.hasTableNotice)
+                    .accessibilityHidden(game.hasTableNotice)
+                    .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
+            }
         }
-        .allowsHitTesting(false)
+        .dynamicTypeSize(...Self.tableTextLimit)
+        .onChange(of: isResultDue, initial: true) { _, isDue in
+            if isDue { shownResultGeneration = game.stepsResetGeneration }
+        }
+    }
+
+    private var isResultDue: Bool { game.phase == .gameEndPhase && !game.isWatching && !game.hasTableNotice }
+
+    /// The lobby's count, and head to head the one opponent being waited on, as in the app's other games. Once a group
+    /// has sat down the button row names the seat it waits for and its plate is ringed, so nothing dims the hand the
+    /// player is planning with.
+    private var showsWaitingPill: Bool {
+        game.phase == .idlePhase && !game.hasTableNotice && !game.isWatching && (game.waitingForPlayers || game.is1v1)
     }
 
     /// The Idiot's own device gets the loss framing (SPEC §5.5); everyone else is told they made it out.
@@ -287,7 +410,7 @@ struct IdiotGameView: View {
         if game.displayOpponentHasWon { // the viewer is the Idiot
             return game.variant.lastPlaceMessage
         }
-        return String(localized: "You made it out!", comment: "Idiot win screen message when the local player isn't the Idiot; their finishing place shows beneath it")
+        return IdiotManager.madeItOutText
     }
 
     /// The viewer's finishing place, under the message; the Idiot's own place is always last, so the message says enough.
@@ -296,37 +419,28 @@ struct IdiotGameView: View {
     }
 
     // MARK: - Utility Buttons
+    // Icons alone even with button shapes on: the row's width belongs to the turn's prompt and its button.
     private var rulesButton: some View {
         Button(action: {
             let impact = UIImpactFeedbackGenerator(style: .light)
             impact.impactOccurred()
             showRules = true
         }) {
-            HStack {
-                Image(systemName: "text.book.closed")
-                    .font(.system(size: iconSize))
-                    .frame(width: iconSize, height: iconSize, alignment: .center)
-
-                if showButtonShapes {
-                    Text("Rules")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-            }
-            .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
-            .padding(showButtonShapes ? EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10) : EdgeInsets())
-            .background(
-                Group {
+            Image(systemName: "text.book.closed")
+                .font(.system(size: iconSize))
+                .frame(width: iconSize, height: iconSize, alignment: .center)
+                .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
+                .padding(showButtonShapes ? 10 : tapMargin)
+                .background {
                     if showButtonShapes {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(.ultraThinMaterial)
                     }
                 }
-            )
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(-tapMargin) //the tap target is larger than the icon; the row is laid out for the icon
         .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
         .accessibilityInputLabels([
             Text("Rules", comment: "Voice Control input label"),
@@ -343,31 +457,21 @@ struct IdiotGameView: View {
             impact.impactOccurred()
             skipAnimations()
         }) {
-            HStack {
-                Image(systemName: "forward.fill")
-                    .font(.system(size: iconSize * 0.7))
-                    .frame(width: iconSize, height: iconSize, alignment: .center)
-
-                if showButtonShapes {
-                    Text("Skip")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-            }
-            .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
-            .padding(showButtonShapes ? EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10) : EdgeInsets())
-            .background(
-                Group {
+            Image(systemName: "forward.fill")
+                .font(.system(size: iconSize * 0.7))
+                .frame(width: iconSize, height: iconSize, alignment: .center)
+                .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
+                .padding(showButtonShapes ? 10 : tapMargin)
+                .background {
                     if showButtonShapes {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(.ultraThinMaterial)
                     }
                 }
-            )
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(-tapMargin) //the tap target is larger than the icon; the row is laid out for the icon
         .accessibilityLabel(Text("Skip", comment: "Idiot Voice Control label for skipping the animations"))
         .accessibilityHint(Text("Skips to the end of the animations.", comment: "Idiot VoiceOver hint for the skip button"))
     }
@@ -407,6 +511,7 @@ struct IdiotGameView: View {
             hiddenPlayerBlindIndices = []
             hiddenSeatBlindIndices = [:]
             pileEffect = IdiotPileEffect()
+            arrivingBacks = [:]
         }
     }
 
@@ -468,11 +573,11 @@ struct IdiotGameView: View {
         }
     }
 
-    private func recordAnchor(_ slot: IdiotFrameSlot, _ anchor: CribbageCardAnchor) {
+    private func recordAnchor(_ slot: IdiotFrameSlot, _ anchor: IdiotCardAnchor) {
         anchors[slot] = anchor
     }
 
-    private func newFlyingCard(_ card: Card, backName: String?, from anchor: CribbageCardAnchor, faceUp: Bool) -> IdiotFlyingCard {
+    private func newFlyingCard(_ card: Card, backName: String?, from anchor: IdiotCardAnchor, faceUp: Bool) -> IdiotFlyingCard {
         transientID += 1
         return IdiotFlyingCard(id: transientID, card: card, backName: backName, center: anchor.center, angle: anchor.angle, height: anchor.height, flip: faceUp ? 0 : 180)
     }
@@ -484,7 +589,7 @@ struct IdiotGameView: View {
 
     /// Where a seat's card takes off: the viewer's own card, or a slot near the end of a face-down fan / among the
     /// face-up row (both zones stay in table order, so a slot found now is still valid a frame later).
-    private func launchAnchor(for card: Card, seat: Int, zone: IdiotZone) -> CribbageCardAnchor? {
+    private func launchAnchor(for card: Card, seat: Int, zone: IdiotZone) -> IdiotCardAnchor? {
         if zone == .faceUp {
             guard game.displayTable.faceUp.indices.contains(seat) else { return nil }
             let index = game.displayTable.faceUp[seat].firstIndex(of: card) ?? 0
@@ -496,7 +601,7 @@ struct IdiotGameView: View {
     }
 
     /// A face-down fan only draws its last `visualCap` cards, so slot indices count within those, from the fan's end.
-    private func fanSlot(seat: Int, handCount: Int, fromEnd: Int) -> CribbageCardAnchor? {
+    private func fanSlot(seat: Int, handCount: Int, fromEnd: Int) -> IdiotCardAnchor? {
         let visible = min(handCount, IdiotFaceDownFan.visualCap)
         return anchors[.opponentSlot(seat: seat, index: max(visible - 1 - fromEnd, 0))]
     }
@@ -512,13 +617,15 @@ struct IdiotGameView: View {
         let isMine = seat == game.mySeat
         let handCount = game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat].count : 0
         let flights = cards.enumerated().map { index, card -> IdiotFlyingCard in
-            let launch: CribbageCardAnchor?
+            let launch: IdiotCardAnchor?
             if zone == .hand, !isMine {
                 launch = fanSlot(seat: seat, handCount: handCount, fromEnd: cards.count - 1 - index)
             } else {
                 launch = launchAnchor(for: card, seat: seat, zone: zone)
             }
-            return newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: launch ?? target, faceUp: isMine || zone == .faceUp)
+            var flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: launch ?? target, faceUp: isMine || zone == .faceUp)
+            flight.isDown = false
+            return flight
         }
 
         var transaction = Transaction()
@@ -528,12 +635,13 @@ struct IdiotGameView: View {
             hideSource(cards, seat: seat, zone: zone, isMine: isMine, handCount: handCount)
         }
         try await pause(0.02)
+        // They land as the pile will show them: the last one in the pile's place, the others showing to its left.
+        let runStep = IdiotTableView.runStep(cardHeight: target.height)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.85).speed(motionSpeed)) {
             for (index, flight) in flights.enumerated() {
-                let spread = Double(index) - Double(flights.count - 1) / 2
                 updateFlyingCard(flight.id) {
-                    $0.center = CGPoint(x: target.center.x + spread * 6, y: target.center.y)
-                    $0.angle = .degrees(spread * 6)
+                    $0.center = CGPoint(x: target.center.x + CGFloat(index - (flights.count - 1)) * runStep, y: target.center.y)
+                    $0.angle = .zero
                     $0.height = target.height
                     $0.flip = 0
                 }
@@ -544,13 +652,15 @@ struct IdiotGameView: View {
         commit(pending) {
             flyingCards.removeAll { flightIDs.contains($0.id) }
             unhideSource(cards, seat: seat, zone: zone, isMine: isMine)
+            for flight in flights { arrivingBacks[flight.card.id] = flight.backName }
         }
     }
 
     /// Cards travel from the stock (`.drew`, face down, turning face up for the viewer) or the pile (`.pickedUp`, turning
     /// face down for an opponent) into a seat's hand. The step commits first, with the flying cards hidden at their
     /// landing slots, so the hand has already made room by the time they arrive. Only the last few cards of a big
-    /// pick-up fly; the rest simply join the hand.
+    /// pick-up fly; the rest simply join the hand. A face-down fan draws eight backs at most, so only the slots it
+    /// gains are hidden for the landing: a flight to a slot that was already drawn lands on the back that is there.
     private func flyIntoHand(seat: Int, from source: IdiotFrameSlot, pending: IdiotManager.PendingStep, dwell: Double) async throws {
         try await pause(0.016) //a frame, so anchors reflect the current layout
         let isMine = seat == game.mySeat
@@ -558,19 +668,24 @@ struct IdiotGameView: View {
         let afterHand = pending.step.after.hands.indices.contains(seat) ? pending.step.after.hands[seat] : []
         let beforeIDs = Set((hands.indices.contains(seat) ? hands[seat] : []).map(\.id))
         let arriving = afterHand.filter { !beforeIDs.contains($0.id) }
-        let flown = Array(arriving.suffix(source == .stock ? 3 : 6))
-        guard let origin = anchors[source], !flown.isEmpty, isMine || game.opponentSeats.contains(seat) else {
+        // The viewer's fly in the order their sorted hand overlaps, so each comes down on the card it lands beside.
+        let last = arriving.suffix(source == .stock ? 3 : 6)
+        let flown = isMine ? IdiotManager.sorted(Array(last)) : Array(last)
+        let gainedSlots = min(afterHand.count, IdiotFaceDownFan.visualCap) - min(beforeIDs.count, IdiotFaceDownFan.visualCap)
+        let landing = isMine ? flown : Array(flown.suffix(max(0, gainedSlots))) //the cards whose place in the hand is new on screen
+        guard let origin = anchors[source], !flown.isEmpty else {
             commit(pending)
             try await pause(dwell)
             return
         }
         let fromPile = source == .pile
         let backName = isMine ? nil : game.cardBack(forSeat: seat)
-        let flights = flown.map { newFlyingCard($0, backName: backName, from: origin, faceUp: fromPile) }
+        // A card drawn by someone else leaves the stock wearing the stock's back, and takes its owner's on the way.
+        let flights = flown.map { newFlyingCard($0, backName: isMine || fromPile ? backName : CurrentTheme.shared.selectedName, from: origin, faceUp: fromPile) }
 
         commit(pending) {
             flyingCards += flights
-            hideSource(flown, seat: seat, zone: .hand, isMine: isMine, handCount: afterHand.count)
+            hideSource(landing, seat: seat, zone: .hand, isMine: isMine, handCount: afterHand.count)
         }
         try await pause(0.05) //the hand has re-laid out around the hidden slots
         for (index, flight) in flights.enumerated() {
@@ -582,24 +697,32 @@ struct IdiotGameView: View {
                         $0.angle = target.angle
                         $0.height = target.height
                     }
+                    $0.backName = backName
                     $0.flip = isMine ? 0 : 180
                 }
             }
         }
         try await pause(0.5 + 0.06 * Double(flights.count - 1))
-        let flightIDs = Set(flights.map(\.id))
+        // The cards of the hand appear under the flights, and the flights fade: in the hand they lie under their
+        // neighbours, so taken away at once they would seem to drop between them.
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            flyingCards.removeAll { flightIDs.contains($0.id) }
-            unhideSource(flown, seat: seat, zone: .hand, isMine: isMine)
+            unhideSource(landing, seat: seat, zone: .hand, isMine: isMine)
         }
-        try await pause(max(0.05, dwell - 0.5))
+        let fade = 0.12
+        withAnimation(.easeOut(duration: fade).speed(motionSpeed)) {
+            for flight in flights { updateFlyingCard(flight.id) { $0.opacity = 0 } }
+        }
+        try await pause(fade)
+        let flightIDs = Set(flights.map(\.id))
+        withTransaction(transaction) { flyingCards.removeAll { flightIDs.contains($0.id) } }
+        try await pause(max(0, dwell - 0.5 - fade))
     }
 
     /// A face-down slot's card turns over in place (a red flash if it can't be played), then crosses to the pile, where the
     /// step commits. An illegal card is already on the pile in `after`, so the `.pickedUp` step that follows sweeps it into
-    /// the hand with the rest. A watcher's own seat has no slot anchors, so it commits and dwells.
+    /// the hand with the rest.
     private func flipBlind(seat: Int, index: Int, card: Card, legal: Bool, pending: IdiotManager.PendingStep) async throws {
         try await pause(0.016) //a frame, so anchors reflect the current layout
         let isMine = seat == game.mySeat
@@ -608,12 +731,14 @@ struct IdiotGameView: View {
             try await pause(0.7)
             return
         }
-        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: origin, faceUp: false)
+        var flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: origin, faceUp: false)
+        flight.isDown = false
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { //hide the slot in the same update that shows the flight
             flyingCards.append(flight)
             if isMine { hiddenPlayerBlindIndices.insert(index) } else { hiddenSeatBlindIndices[seat, default: []].insert(index) }
+            arrivingBacks[card.id] = nil //it lands already turned
         }
         try await pause(0.02)
         withAnimation(.easeInOut(duration: 0.25).speed(motionSpeed)) {
@@ -635,6 +760,7 @@ struct IdiotGameView: View {
                 $0.angle = .zero
                 $0.height = target.height
                 $0.redFlash = 0
+                $0.isDown = true
             }
         }
         try await pause(0.42)
@@ -644,8 +770,7 @@ struct IdiotGameView: View {
         }
     }
 
-    /// Vändtia: the face-down card whose cover was just played turns over where it lies and stays there, face up. A
-    /// watcher's own seat has no slot anchors, so it commits and dwells.
+    /// Vändtia: the face-down card whose cover was just played turns over where it lies and stays there, face up.
     private func turnUp(seat: Int, index: Int, card: Card, pending: IdiotManager.PendingStep) async throws {
         try await pause(0.016) //a frame, so anchors reflect the current layout
         let isMine = seat == game.mySeat

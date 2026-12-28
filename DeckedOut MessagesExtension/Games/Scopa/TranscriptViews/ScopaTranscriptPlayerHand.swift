@@ -17,6 +17,9 @@ struct ScopaTranscriptPlayerHand: View {
     private let spacing: CGFloat = -55
     private let fanningAngle: Double = 5.0
 
+    /// Whether the cards are in the bubble yet.
+    @State private var isDealt = false
+
     var body: some View {
         HStack(spacing: spacing) {
             ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
@@ -28,8 +31,11 @@ struct ScopaTranscriptPlayerHand: View {
                     .rotationEffect(.degrees(multiplier * fanningAngle))
                     .offset(y: CGFloat(abs(multiplier * 5.0)))
                     .shadow(color: .black.opacity(0.15), radius: 10)
+                    .dealtIn(isDealt, index: index, count: cards.count, fromMiddle: multiplier * (cardWidth + spacing), lean: multiplier * fanningAngle)
             }
         }
+        .environment(\.layoutDirection, .leftToRight) // a fan overlaps left to right so every card's corner shows; mirrored, each card would cover the next one's
+        .dealsIn($isDealt, count: cards.count)
     }
 
     /// The viewer's cards in the order the game view shows them (`ScopaManager.displayedHand`: suit, then rank).

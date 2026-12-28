@@ -17,15 +17,18 @@ struct GinOpponentHandView: View {
     var discardPileZone: CGRect? = nil
     var deckZone: CGRect? = nil
     var sizeScale: CGFloat = 1.0
+    var availableWidth: CGFloat? = nil // of the table's width; all of it unless told otherwise
+    @Environment(\.tableShape) private var shape
     var handRotation: Double = 0 // parent rotation in degrees (z-axis); used to correct animation offsets
     var cardBackName: String = "cardBackRed"
 
-    init(cards: [Card], discardPileZone: CGRect, deckZone: CGRect, sizeScale: CGFloat = 1.0, handRotation: Double = 0, cardBackName: String = "cardBackRed") {
+    init(cards: [Card], discardPileZone: CGRect, deckZone: CGRect, sizeScale: CGFloat = 1.0, handRotation: Double = 0, availableWidth: CGFloat? = nil, cardBackName: String = "cardBackRed") {
         self.cards = cards
         self.discardPileZone = discardPileZone
         self.deckZone = deckZone
         self.sizeScale = sizeScale
         self.handRotation = handRotation
+        self.availableWidth = availableWidth
         self.cardBackName = cardBackName
     }
     
@@ -46,7 +49,7 @@ struct GinOpponentHandView: View {
     private var metrics: HandMetrics.Metrics {
         HandMetrics.metrics(
             count: cards.count,
-            availableWidth: game.extensionWidth / sizeScale,
+            availableWidth: (availableWidth ?? shape.size.width) / sizeScale,
             scale: sizeScale
         )
     }

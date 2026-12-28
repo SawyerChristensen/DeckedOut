@@ -33,6 +33,10 @@ struct CardSizeButton: View {
 
     private var enlarged: Bool { theme.drawsFronts }
 
+    /// How far the tap area reaches past the bare icon, for Apple's 44 points. (With button shapes on, the button
+    /// is about that size already.) Only what answers the tap grows: the row lays out as if it weren't there.
+    private var tapMargin: CGFloat { showButtonShapes ? 0 : max(0, (44 - iconSize) / 2) }
+
     private static var lettersText: Text {
         Text("Letters", comment: "The word for big corner letters (the rank and suit in each card's corner, not mail), on the card size switch and the theme picker's deck preview button")
     }
@@ -79,8 +83,12 @@ struct CardSizeButton: View {
                     }
                 }
             )
+            .sideButtonLabel()
+            .padding(tapMargin)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(-tapMargin)
         .disabled(!theme.canSwitchFronts)
         .opacity(theme.canSwitchFronts ? 1 : 0.4)
         .accessibilityLabel(Text("Card size", comment: "Voice Control label and input label for the switch at the end of a hand's button row that enlarges or shrinks the cards"))

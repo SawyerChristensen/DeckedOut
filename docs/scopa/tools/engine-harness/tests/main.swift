@@ -1,12 +1,14 @@
 import Foundation
 
-// Engine suite for SC2/SC3 (docs/scopa/SPEC.md §2, §3): named scenarios, invariant fuzzing and payload size/round trips.
+// Engine suite for SC2/SC3 (docs/scopa/SPEC.md §2, §3): named scenarios, invariant fuzzing, the payload's own
+// check (`isWellFormed`) and payload size/round trips.
 // usage: run.sh [--games N]   (N = fuzz games per player count and per style)
 let arguments = CommandLine.arguments
 let gamesPerCount = arguments.firstIndex(of: "--games").flatMap { $0 + 1 < arguments.count ? Int(arguments[$0 + 1]) : nil } ?? 500
 let started = Date()
 
 runScenarios()
+runWellFormed(games: gamesPerCount)
 runFuzz(gamesPerCount: gamesPerCount)
 runPayloadChecks()
 

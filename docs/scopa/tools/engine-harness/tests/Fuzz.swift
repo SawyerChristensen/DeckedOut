@@ -16,9 +16,11 @@ func runFuzz(gamesPerCount: Int) {
             for game in 0..<gamesPerCount {
                 let seed = UInt64(game) &* 2_654_435_761 &+ UInt64(players) &* 1_000_003 &+ (greedy ? 77 : 0) // < 2^53, JSON-safe
                 var rng = HarnessRNG(state: seed ^ 0xC0FFEE)
-                var table = ScopaTable.newGame(playerCount: players, seed: seed)
-                let ctx = "fuzz \(label) seed=\(seed)"
+                let target = [scopaTargetScore, scopaTargetScore, 7, 21][game % 4] // the table carries its own target
+                var table = ScopaTable.newGame(playerCount: players, seed: seed, targetScore: target)
+                let ctx = "fuzz \(label) seed=\(seed) to \(target)"
                 checkInvariants(table, "\(ctx) deal", final: true)
+                check(table.isWellFormed, "\(ctx): the deal isn't well formed")
 
                 var history: [(ScopaDecision, Int)] = []
                 var allSteps: [ScopaStep] = []
@@ -71,9 +73,12 @@ func runFuzz(gamesPerCount: Int) {
                         }
                         check(step.after.scores.indices.allSatisfy { step.after.scores[$0] >= before.scores[$0] }, "\(ctx): a score went down")
                         checkInvariants(step.after, "\(ctx) step \(describe(step.event))", final: index == steps.count - 1)
+                        // A table between rounds is never sent, so the payload's check refuses it; every table at rest passes.
+                        if step.after.phase == .roundOver { check(!step.after.isWellFormed, "\(ctx): a table between rounds passes isWellFormed") }
                         before = step.after
                     }
 
+                    check(table.isWellFormed, "\(ctx): the table after \(describe(choice)) isn't well formed (\(steps.map { describe($0.event) }))")
                     history.append((choice, actor))
                     allSteps += steps
 
@@ -91,11 +96,11 @@ func runFuzz(gamesPerCount: Int) {
                 check(!capped, "\(ctx): game did not finish within \(roundCap) rounds")
                 if !capped {
                     // Determinism: the same seed and decisions give the same steps and table.
-                    var again = ScopaTable.newGame(playerCount: players, seed: seed)
+                    var again = ScopaTable.newGame(playerCount: players, seed: seed, targetScore: target)
                     var againSteps: [ScopaStep] = []
                     for (choice, seat) in history { againSteps += (try? again.apply(choice, by: seat)) ?? [] }
                     check(again == table && againSteps == allSteps, "\(ctx): not deterministic")
-                    check(table.winningTeam != nil && table.scores.max()! >= scopaTargetScore, "\(ctx): finished without a winner")
+                    check(table.winningTeam != nil && table.scores.max()! >= table.targetScore, "\(ctx): finished without a winner")
                 }
                 var total = totals[label] ?? (0, 0, 0, 0, 0)
                 total.games += 1

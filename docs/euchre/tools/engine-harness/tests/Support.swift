@@ -67,13 +67,14 @@ func expectEvents(_ steps: [EuchreStep], _ expected: [String], _ context: String
 
 /// A table built directly from the memberwise init. Cards may repeat across seats; scenarios only check
 /// events, phases and scores, not card conservation (that's the fuzz's job).
-func euchreTable(seed: UInt64 = 1, handNumber: Int = 0, dealer: Int, phase: EuchreTable.Phase = .playing,
-                 hands: [String] = ["", "", "", ""], upCard: String? = nil, kitty: String = "9C 10C QC",
+func euchreTable(seed: UInt64 = 1, targetScore: Int = EuchreTable.winningScore, handNumber: Int = 0, dealer: Int,
+                 phase: EuchreTable.Phase = .playing, hands: [String] = ["", "", "", ""], upCard: String? = nil,
+                 pickedUp: String? = nil, kitty: String = "9C 10C QC",
                  passesThisRound: Int = 0, trump: Suit? = nil, maker: Int? = nil, alone: Bool = false,
                  currentTrick: [Card?] = [nil, nil, nil, nil], trickLeader: Int, tricksWon: [Int] = [0, 0, 0, 0],
                  scores: [Int] = [0, 0], winningTeam: Int? = nil) -> EuchreTable {
-    EuchreTable(seed: seed, handNumber: handNumber, dealer: dealer, phase: phase, hands: hands.map(cs),
-                upCard: upCard.map(c), kitty: cs(kitty), passesThisRound: passesThisRound, trump: trump, maker: maker,
+    EuchreTable(seed: seed, targetScore: targetScore, handNumber: handNumber, dealer: dealer, phase: phase, hands: hands.map(cs),
+                upCard: upCard.map(c), pickedUp: pickedUp.map(c), kitty: cs(kitty), passesThisRound: passesThisRound, trump: trump, maker: maker,
                 alone: alone, currentTrick: currentTrick, trickLeader: trickLeader, tricksWon: tricksWon,
                 scores: scores, winningTeam: winningTeam)
 }
@@ -162,12 +163,13 @@ func checkInvariants(_ t: EuchreTable, _ context: String, event: EuchreEvent? = 
         if case .called? = event {} else {
             check(t.trump == nil && t.maker == nil && !t.alone, "\(context): trump named during bidding")
         }
-        check(t.upCard != nil, "\(context): no up-card while bidding")
+        check(t.upCard != nil && t.pickedUp == nil, "\(context): no up-card while bidding, or one already picked up")
         check(t.hands.allSatisfy { $0.count == 5 }, "\(context): hand sizes \(t.hands.map(\.count))")
     case .dealerDiscard:
         check(t.hands[t.dealer].count == 6 && t.hands.indices.allSatisfy { $0 == t.dealer || t.hands[$0].count == 5 },
               "\(context): discard-phase hand sizes \(t.hands.map(\.count))")
         check(t.upCard == nil && t.trump != nil && t.maker != nil, "\(context): discard phase without a picked-up trump")
+        check(t.pickedUp.map { t.hands[t.dealer].contains($0) && $0.suit == t.trump } ?? false, "\(context): the picked-up card isn't recorded")
     case .playing, .gameOver:
         check(t.trump != nil && t.maker != nil, "\(context): play without trump/maker")
         check(t.alone == (t.sitOut != nil), "\(context): sitOut/alone mismatch")
@@ -182,11 +184,19 @@ func checkInvariants(_ t: EuchreTable, _ context: String, event: EuchreEvent? = 
 
     if t.phase == .gameOver {
         guard let winner = t.winningTeam else { check(false, "\(context): game over without a winner"); return }
-        check(t.scores[winner] >= EuchreTable.winningScore, "\(context): winning team under \(EuchreTable.winningScore)")
-        check(t.scores[1 - winner] < EuchreTable.winningScore, "\(context): both teams reached \(EuchreTable.winningScore)")
+        check(t.scores[winner] >= t.targetScore, "\(context): winning team under \(t.targetScore)")
+        check(t.scores[1 - winner] < t.targetScore, "\(context): both teams reached \(t.targetScore)")
         check(t.actor == nil, "\(context): actor set after game over")
     } else {
         check(t.winningTeam == nil, "\(context): winningTeam set without game over")
+        // The winning hand's score is snapshotted before the game is called.
+        if case .handScored? = event {} else {
+            check(t.scores.allSatisfy { $0 < t.targetScore }, "\(context): a team is at \(t.targetScore) and the game goes on")
+        }
+    }
+    // The up-card the dealer took stays on record until the next deal, and only a round-1 call records one.
+    if let taken = t.pickedUp {
+        check(t.upCard == nil && taken.suit == t.trump, "\(context): picked-up card \(name(taken)) with an up-card still out or another trump")
     }
 
     // Whoever the game waits on can actually act.

@@ -33,7 +33,7 @@ enum EuchreEvent: Equatable {
     case gameWon(team: Int)
 }
 
-struct EuchreHandResult: Equatable {
+struct EuchreHandResult: Codable, Equatable {
     let maker: Int
     let alone: Bool
     let trump: Suit
@@ -59,14 +59,21 @@ struct EuchreStep: Equatable {
 struct EuchreTable: Codable, Equatable {
     enum Phase: String, Codable { case biddingRound1, biddingRound2, dealerDiscard, playing, gameOver }
 
+    /// The standard game: first team to 10.
     static let winningScore = 10
+    /// Hands are numbered for the shuffle alone, and the count starts over here: far past any game people play, and
+    /// well inside what the arithmetic holds. A payload's hand number is refused from here up (`isWellFormed`), so
+    /// every table the engine deals is one a message may carry.
+    static let handLimit = 100_000
 
     let seed: UInt64
+    let targetScore: Int          // the score that wins this game; travels with the table, so a shorter game is only a different number here
     var handNumber: Int
     var dealer: Int
     var phase: Phase
     var hands: [[Card]]           // 4 seats, 5 at deal (the dealer has 6 in .dealerDiscard; a sitting-out seat keeps its 5)
     var upCard: Card?             // public; nil once the dealer has picked it up, stays set while turned down
+    var pickedUp: Card?           // the up-card the dealer took this hand: public for the rest of the hand, whether or not it was the discard
     var kitty: [Card]             // 3 dead cards at deal; the dealer's discard is appended
     var passesThisRound: Int      // 0...3 within the current bidding round
     var trump: Suit?
@@ -80,10 +87,10 @@ struct EuchreTable: Codable, Equatable {
 
     // MARK: - Setup
 
-    static func newGame(seed: UInt64) -> EuchreTable {
+    static func newGame(seed: UInt64, targetScore: Int = winningScore) -> EuchreTable {
         var table = EuchreTable(
-            seed: seed, handNumber: 0, dealer: 0, phase: .biddingRound1,
-            hands: [], upCard: nil, kitty: [], passesThisRound: 0, trump: nil, maker: nil, alone: false,
+            seed: seed, targetScore: targetScore, handNumber: 0, dealer: 0, phase: .biddingRound1,
+            hands: [], upCard: nil, pickedUp: nil, kitty: [], passesThisRound: 0, trump: nil, maker: nil, alone: false,
             currentTrick: Array(repeating: nil, count: 4), trickLeader: 1, tricksWon: Array(repeating: 0, count: 4),
             scores: [0, 0], winningTeam: nil)
         table.deal()
@@ -98,7 +105,10 @@ struct EuchreTable: Codable, Equatable {
                 deck.append(Card(suit: suit, rank: rank))
             }
         }
-        var rng = EuchreSplitMix64(state: seed &+ UInt64(hand) &* 0x9E37_79B9_7F4A_7C15)
+        // Each hand's generator starts from a hash of the seed and the hand number. Starting it at seed + hand * the
+        // generator's own increment would hand each deal the previous deal's stream moved along by one value.
+        var mix = EuchreSplitMix64(state: seed ^ (UInt64(hand) &* 0xD1B5_4A32_D192_ED03))
+        var rng = EuchreSplitMix64(state: mix.next())
         for i in stride(from: deck.count - 1, to: 0, by: -1) {
             let j = Int(rng.next() % UInt64(i + 1))
             deck.swapAt(i, j)
@@ -117,6 +127,7 @@ struct EuchreTable: Codable, Equatable {
             }
         }
         upCard = deck.removeLast()
+        pickedUp = nil
         kitty = [deck.removeLast(), deck.removeLast(), deck.removeLast()]
         passesThisRound = 0
         trump = nil
@@ -126,6 +137,13 @@ struct EuchreTable: Codable, Equatable {
         trickLeader = (dealer + 1) % 4
         tricksWon = Array(repeating: 0, count: 4)
         phase = .biddingRound1
+    }
+
+    /// The deal passes to the left for the next hand.
+    private mutating func dealNextHand() {
+        dealer = (dealer + 1) % 4
+        handNumber = (handNumber + 1) % Self.handLimit
+        deal()
     }
 
     // MARK: - Derived
@@ -257,9 +275,7 @@ struct EuchreTable: Codable, Equatable {
             emit(.upCardTurnedDown, into: &steps)
         } else {
             emit(.thrownIn, into: &steps)
-            dealer = (dealer + 1) % 4
-            handNumber += 1
-            deal()
+            dealNextHand()
             emit(.newDeal(dealer: dealer), into: &steps)
         }
     }
@@ -279,6 +295,7 @@ struct EuchreTable: Codable, Equatable {
         if round == 1, sitOut != dealer, let card = upCard {
             hands[dealer].append(card)
             upCard = nil
+            pickedUp = card
             phase = .dealerDiscard
             emit(.pickedUp(seat: dealer, card: card), into: &steps)
         } else {
@@ -346,16 +363,14 @@ struct EuchreTable: Codable, Equatable {
                                       euchred: euchred, scoresAfter: scores)
         emit(.handScored(result: result), into: &steps)
 
-        if scores[scoringTeam] >= Self.winningScore {
+        if scores[scoringTeam] >= targetScore {
             winningTeam = scoringTeam
             phase = .gameOver
             emit(.gameWon(team: scoringTeam), into: &steps)
             return
         }
 
-        dealer = (dealer + 1) % 4
-        handNumber += 1
-        deal()
+        dealNextHand()
         emit(.newDeal(dealer: dealer), into: &steps)
     }
 

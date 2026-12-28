@@ -26,6 +26,7 @@ private struct HandWipe: ViewModifier, Animatable {
     /// counts as settled sooner, and a tap in the meantime starts it from rest beside a card that's
     /// still running: a frame apart.
     var rise: CGFloat
+    let isHandLarge: Bool
 
     var animatableData: CGFloat {
         get { rise }
@@ -38,10 +39,14 @@ private struct HandWipe: ViewModifier, Animatable {
     /// under the cards' lower edge as they left; any sooner and the title was fading before the cards
     /// had reached the ends of it.
     private static let crossing = 0.33...0.48
+    /// The same for the large hand of a wide sheet, which goes further for the same part of the rise: it's over
+    /// them sooner, and past them sooner.
+    private static let largeCrossing = 0.29...0.42
 
     func body(content: Content) -> some View {
         let risen = rise / MenuCardWheel.selectionLift
-        let crossed = (risen - Self.crossing.lowerBound) / (Self.crossing.upperBound - Self.crossing.lowerBound)
+        let crossing = isHandLarge ? Self.largeCrossing : Self.crossing
+        let crossed = (risen - crossing.lowerBound) / (crossing.upperBound - crossing.lowerBound)
         content.opacity(1 - min(max(crossed, 0), 1))
     }
 }
@@ -51,17 +56,18 @@ private struct HandWipe: ViewModifier, Animatable {
 private struct HandWipeOnLift: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let isLifted: Bool
+    let isHandLarge: Bool
 
     func body(content: Content) -> some View {
         content
-            .modifier(HandWipe(rise: isLifted ? MenuCardWheel.selectionLift : 0))
+            .modifier(HandWipe(rise: isLifted ? MenuCardWheel.selectionLift : 0, isHandLarge: isHandLarge))
             .animation(MenuCardWheel.selectionAnimation(reduceMotion: reduceMotion, rising: isLifted), value: isLifted)
     }
 }
 
 extension View {
     /// Wiped away by the menu's hand as it rises into a submenu, and back as it comes down.
-    func wipedAway(byHandLifted isLifted: Bool) -> some View {
-        modifier(HandWipeOnLift(isLifted: isLifted))
+    func wipedAway(byHandLifted isLifted: Bool, isHandLarge: Bool) -> some View {
+        modifier(HandWipeOnLift(isLifted: isLifted, isHandLarge: isHandLarge))
     }
 }

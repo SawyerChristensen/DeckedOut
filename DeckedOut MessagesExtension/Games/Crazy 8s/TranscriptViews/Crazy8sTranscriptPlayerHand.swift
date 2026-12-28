@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import Combine
 
 struct Crazy8sTranscriptPlayerHand: View {
     let cards: [Card]
@@ -16,7 +15,8 @@ struct Crazy8sTranscriptPlayerHand: View {
     
     @State private var cardFlipTrigger: Bool = false
     @State private var cardsAreExpanded: Bool = false
-    let timer = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
+    /// Whether the cards are in the bubble yet.
+    @State private var isDealt = false
     
     // Constants tuned for the small iMessage bubble
     private let cardWidth: CGFloat = 84 //120 * 0.7
@@ -51,14 +51,13 @@ struct Crazy8sTranscriptPlayerHand: View {
                     .delay(Double(index) * 0.2),
                     value: cardFlipTrigger
                 )
+                .dealtIn(isDealt, index: index, count: cards.count, fromMiddle: (Double(index) - centerOffset()) * (cardWidth + dynamicSpacing), lean: angle(for: index).degrees)
             }
         }
         .offset(y: cardsAreExpanded ? -10 : 0)
         .animation(.spring(response: 0.8, dampingFraction: 1), value: cardsAreExpanded)
         .environment(\.layoutDirection, .leftToRight) // fanned to show the cards' upright corners; `backLetter` sees to which way the name runs
-        .onReceive(timer) { _ in
-            handleAnimationTriggers()
-        }
+        .dealsIn($isDealt, count: cards.count, pause: 5, every: 5) { handleAnimationTriggers() }
     }
     
     // MARK: - Extracted Helper Methods

@@ -11,6 +11,7 @@ struct SuitSelectionOverlay: View {
     @EnvironmentObject var game: Crazy8sManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
+    @Environment(\.tableShape) private var shape
     let suits = Suit.allCases
     
     var body: some View {
@@ -77,7 +78,8 @@ struct SuitSelectionOverlay: View {
                     )
             )
             .shadow(color: .black.opacity(0.25), radius: 30, x: 5, y: 15)
-            .offset(y: -200)
+            .offset(y: shape.crease != nil ? 0 : shape.isSideways ? -90 : -200)
+            .clearOfCrease(in: .top)
         }
     }
 }

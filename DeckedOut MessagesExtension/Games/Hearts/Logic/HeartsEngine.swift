@@ -18,6 +18,14 @@ enum HeartsRuleError: Error, Equatable {
 /// Raw value == `handNumber % 4`.
 enum HeartsPassDirection: Int, Codable { case left, right, across, hold }
 
+/// Why a card can't be played right now, for the hint a refused tap gets.
+enum HeartsPlayRefusal: Equatable {
+    case mustLeadTwoOfClubs       // the hand opens with the 2♣
+    case mustFollow(Suit)         // a card of the led suit is in hand
+    case heartsNotBroken          // no leading a heart before one has been played
+    case noPointsOnFirstTrick     // void on the first trick, with a card that isn't a heart or the Q♠ in hand
+}
+
 /// One visible thing that happened, in order. Points are already applied in the step's `after` table.
 enum HeartsEvent: Equatable {
     case passed(seat: Int)                                  // the seat locked in its pass (cards hidden until the exchange)
@@ -29,11 +37,12 @@ enum HeartsEvent: Equatable {
     case gameWon(seat: Int)
 }
 
-struct HeartsHandResult: Equatable {
+struct HeartsHandResult: Equatable, Codable {
     let points: [Int]        // per seat, hand points captured before the moon adjustment (sum is always 26)
     let moonShooter: Int?    // seat that took all 26, else nil
     let scoreDelta: [Int]    // per seat, what was actually added to the running score (moon applied)
     let totalsAfter: [Int]   // per seat, running score after this hand
+    let isTieBreak: Bool     // the target was reached but the lowest score is shared, so another hand is dealt
 }
 
 struct HeartsStep: Equatable {
@@ -50,9 +59,10 @@ struct HeartsStep: Equatable {
 struct HeartsTable: Codable, Equatable {
     enum Phase: String, Codable { case passing, playing, gameOver }
 
-    static let winningScore = 100
+    static let standardTargetScore = 100
 
     let seed: UInt64
+    let targetScore: Int          // the game ends after a hand that leaves any seat at or above this; fixed when the game is made
     var handNumber: Int
     var dealer: Int
     var phase: Phase
@@ -69,9 +79,9 @@ struct HeartsTable: Codable, Equatable {
 
     // MARK: - Setup
 
-    static func newGame(seed: UInt64) -> HeartsTable {
+    static func newGame(seed: UInt64, targetScore: Int = standardTargetScore) -> HeartsTable {
         var table = HeartsTable(
-            seed: seed, handNumber: 0, dealer: 0, phase: .passing,
+            seed: seed, targetScore: targetScore, handNumber: 0, dealer: 0, phase: .passing,
             hands: [], passes: Array(repeating: nil, count: 4), receivedCards: Array(repeating: [], count: 4),
             currentTrick: Array(repeating: nil, count: 4), trickLeader: 1, trickNumber: 0, heartsBroken: false,
             handPoints: Array(repeating: 0, count: 4), scores: Array(repeating: 0, count: 4), winningSeat: nil)
@@ -80,6 +90,8 @@ struct HeartsTable: Codable, Equatable {
     }
 
     /// A 52-card deck shuffled from `seed` and `hand` with our own Fisher-Yates, so every app version agrees.
+    /// Each hand's generator starts from a mix of the seed and the hand number. (Offsetting the seed by the hand
+    /// number times the generator's own increment would give every hand the previous hand's stream, one draw later.)
     static func shuffledDeck(seed: UInt64, hand: Int) -> [Card] {
         var deck: [Card] = []
         for suit in Suit.allCases {
@@ -87,7 +99,8 @@ struct HeartsTable: Codable, Equatable {
                 deck.append(Card(suit: suit, rank: rank))
             }
         }
-        var rng = HeartsSplitMix64(state: seed &+ UInt64(hand) &* 0x9E37_79B9_7F4A_7C15)
+        var mixer = HeartsSplitMix64(state: seed ^ (UInt64(truncatingIfNeeded: hand) &* 0xD6E8_FEB8_6659_FD93))
+        var rng = HeartsSplitMix64(state: mixer.next())
         for i in stride(from: deck.count - 1, to: 0, by: -1) {
             let j = Int(rng.next() % UInt64(i + 1))
             deck.swapAt(i, j)
@@ -122,10 +135,14 @@ struct HeartsTable: Codable, Equatable {
 
     // MARK: - Derived
 
-    var passDirection: HeartsPassDirection { HeartsPassDirection(rawValue: handNumber % 4)! }
+    var passDirection: HeartsPassDirection { HeartsPassDirection(rawValue: ((handNumber % 4) + 4) % 4) ?? .hold }
 
-    /// Left of the dealer first, dealer last.
-    var passOrder: [Int] { (0..<4).map { (dealer + 1 + $0) % 4 } }
+    /// Left of the dealer first, dealer last. Like `passDirection` it is read before a payload has been checked,
+    /// so it holds for any dealer a message could carry.
+    var passOrder: [Int] {
+        let dealerSeat = ((dealer % 4) + 4) % 4
+        return (0..<4).map { (dealerSeat + 1 + $0) % 4 }
+    }
 
     func passTarget(fromSeat seat: Int) -> Int? {
         switch passDirection {
@@ -176,6 +193,13 @@ struct HeartsTable: Codable, Equatable {
         // First trick, void in the led suit: no point cards unless the hand is nothing else.
         let safe = hand.filter { Self.pointValue(of: $0) == 0 }
         return safe.isEmpty ? hand : safe
+    }
+
+    /// Why `card` isn't among `legalPlays(forSeat:)`; nil if it is, or if it isn't that seat's to play at all.
+    func refusal(of card: Card, forSeat seat: Int) -> HeartsPlayRefusal? {
+        guard phase == .playing, actor == seat, hands[seat].contains(card), !legalPlays(forSeat: seat).contains(card) else { return nil }
+        guard let ledSuit else { return isFirstTrick ? .mustLeadTwoOfClubs : .heartsNotBroken }
+        return hands[seat].contains { $0.suit == ledSuit } ? .mustFollow(ledSuit) : .noPointsOnFirstTrick
     }
 
     func canPass(_ seat: Int) -> Bool { phase == .passing && actor == seat }
@@ -257,8 +281,11 @@ struct HeartsTable: Codable, Equatable {
         handPoints[winner] += points
         trickLeader = winner
         trickNumber += 1
-        emit(.trickWon(seat: winner, cards: currentTrick, points: points), into: &steps)
+        // The trick is off the table in this step's own snapshot (the event carries its cards), the hand's last
+        // trick included: nothing may show it again after it has been swept.
+        let swept = currentTrick
         currentTrick = Array(repeating: nil, count: 4)
+        emit(.trickWon(seat: winner, cards: swept, points: points), into: &steps)
 
         if trickNumber == 13 { scoreHand(into: &steps) } //the next actor is derived from the new trickLeader otherwise
     }
@@ -276,17 +303,17 @@ struct HeartsTable: Codable, Equatable {
         let moon = handPoints.firstIndex(of: 26)
         let delta = (0..<4).map { seat in moon == nil ? handPoints[seat] : (seat == moon ? 0 : 26) }
         for seat in 0..<4 { scores[seat] += delta[seat] }
-        emit(.handScored(result: HeartsHandResult(points: handPoints, moonShooter: moon, scoreDelta: delta, totalsAfter: scores)), into: &steps)
+        let lowest = scores.min() ?? 0
+        let lowSeats = (0..<4).filter { scores[$0] == lowest }
+        let targetReached = (scores.max() ?? 0) >= targetScore
+        let isTieBreak = targetReached && lowSeats.count > 1 //a tie for the lowest keeps dealing
+        emit(.handScored(result: HeartsHandResult(points: handPoints, moonShooter: moon, scoreDelta: delta, totalsAfter: scores, isTieBreak: isTieBreak)), into: &steps)
 
-        if scores.max()! >= Self.winningScore {
-            let lowest = scores.min()!
-            let lowSeats = (0..<4).filter { scores[$0] == lowest }
-            if lowSeats.count == 1 { //a tie for the lowest keeps dealing
-                winningSeat = lowSeats[0]
-                phase = .gameOver
-                emit(.gameWon(seat: lowSeats[0]), into: &steps)
-                return
-            }
+        if targetReached, !isTieBreak {
+            winningSeat = lowSeats[0]
+            phase = .gameOver
+            emit(.gameWon(seat: lowSeats[0]), into: &steps)
+            return
         }
 
         dealer = (dealer + 1) % 4

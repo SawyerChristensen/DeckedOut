@@ -137,33 +137,36 @@ struct RulesView: View {
 
         case .cribbage:
             return [
-                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Each player is dealt 6 cards (5 with 3 or 4 players) and discards to the crib, a bonus hand for the dealer. A starter card is then cut. If it's a Jack, the dealer scores 2."),
+                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Each player is dealt 6 cards (5 with 3 or 4 players) and discards to the crib, a bonus hand for the dealer. With 3 players, the crib also gets a card from the deck. A starter card is then cut. If it's a Jack, the dealer scores 2."),
                 (.system("15.circle.fill"), "The Play", "Take turns playing cards without letting the count go over 31. Score 2 for making 15 or 31, plus points for pairs and runs. If you can't play, it's a Go and the last player to play scores 1."),
-                (.custom("colored.rectangle.3.group"), "The Show", "Each hand scores with the starter: 2 for every 15 and every pair, plus points for runs, flushes, and a Jack matching the starter's suit. The dealer scores the crib last."),
-                (.crown, "How to Win", "Be the first to reach 121 points! With 4 players, partners sitting across from each other score together.")
+                (.custom("colored.rectangle.3.group"), "The Show", "Each hand scores with the starter: 2 for every 15 and every pair, plus points for runs, flushes, and a Jack matching the starter's suit. The dealer scores the crib last. In the crib, a flush only counts with all 5 cards."),
+                (.plain("list.number"), "Scoring", "Aces count 1 and face cards count 10. After a Go or a 31, the count starts again from 0. A 31 scores 2 with no extra point for the last card. Hands are counted starting to the dealer's left, and the game ends the moment someone reaches 121."),
+                (.crown, "How to Win", "Be the first to reach 121 points! With 4 players, partners sitting across from each other score together. The 1st and 3rd players to join play against the 2nd and 4th.")
             ]
 
         case .spades:
             return [
-                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Each of the 4 players is dealt 13 cards. You and the player across from you are partners."),
-                (.system("hand.raised.fill"), "Bidding", "Each player bids how many tricks they'll take, or bids Nil to try for zero. Your team's bid is the sum of you and your partner's numbered bids."),
-                (.system("suit.spade.fill"), "The Play", "Follow the suit that was led if you can. Highest card of that suit wins the trick, unless a spade was played, then the highest spade wins. Spades can't be led until one has been played."),
-                (.crown, "How to Win", "Make your bid for 10 points per trick bid, plus 1 for every extra trick. Miss your bid and lose 10 points per trick bid. Making Nil is worth 100 points; breaking it costs 100. First team to 500 wins!")
+                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Each of the 4 players is dealt 13 cards. You and the player across from you are partners. The 1st and 3rd players to join play against the 2nd and 4th."),
+                (.system("hand.raised.fill"), "Bidding", "Each player bids how many tricks they'll take, or bids Nil to try for zero. Your team's bid is the sum of you and your partner's numbered bids. The player left of the dealer bids first and leads the first trick."),
+                (.system("suit.spade.fill"), "The Play", "Aces are high. Follow the suit that was led if you can; if you can't, play any card. Highest card of that suit wins the trick, unless a spade was played, then the highest spade wins. The winner leads the next trick. Spades can't be led until one has been played, unless spades are all you have."),
+                (.system("bag.fill"), "Bags", "Every trick your team takes beyond its bid is a bag, worth 1 point. Each time your team collects 10 bags, it loses 100 points. If you bid Nil and take a trick anyway, your tricks still count toward your team's bid."),
+                (.crown, "How to Win", "Make your bid for 10 points per trick bid, plus 1 for every extra trick. Miss your bid and lose 10 points per trick bid. Making Nil is worth 100 points; breaking it costs 100. First team to 500 wins! If both teams get there in the same hand, the higher score wins, and a tie means another hand.")
             ]
 
         case .hearts:
             return [
                 (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Each of the 4 players is dealt 13 cards. Everyone plays for themselves — the goal is to take as few points as possible."),
-                (.system("arrow.left.arrow.right"), "Passing", "Pick 3 cards to pass to another player. You pass left, then right, then across, and then hold and keep your hand."),
-                (.system("suit.heart.fill"), "The Play", "The 2 of clubs leads. Follow the suit led if you can; the highest card of that suit wins the trick. Hearts can't be led until one has been played."),
-                (.crown, "How to Win", "Every heart is 1 point and the Queen of Spades is 13. Take all of them and you 'shoot the moon': you score 0 and everyone else gets 26. When someone reaches 100, the lowest score wins!")
+                (.system("arrow.left.arrow.right"), "Passing", "Pick 3 cards to pass to another player. You pass left, then right, then across, and then hold and keep your hand. Everyone picks in turn, and the cards change hands once all four have chosen."),
+                (.system("suit.heart.fill"), "The Play", "The 2 of clubs leads. Follow the suit led if you can; if you can't, play any card. The highest card of the suit led wins the trick. The winner leads the next trick. Hearts can't be led until one has been played, unless hearts are all you have. On the first trick you can't play a heart or the Queen of Spades unless you have nothing else. Aces are high."),
+                (.crown, "How to Win", "Every heart is 1 point and the Queen of Spades is 13. Take all of them and you 'shoot the moon': you score 0 and everyone else gets 26. When someone reaches 100, the lowest score wins! If the lowest score is tied, another hand is played.")
             ]
 
         case .euchre:
             return [
-                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Four players in two teams play with a 24-card deck (9 through Ace). Each player gets 5 cards and one card is turned face up."),
-                (.system("suit.spade.fill"), "Choosing Trump", "Each player may order up the turned card's suit as trump or pass. If all pass, they may name a different suit. You can go alone without your partner for extra points."),
-                (.system("suit.club.fill"), "The Play", "Follow suit if you can. Trump beats everything, and the Jack of trump (the right bower) and the other Jack of the same color (the left bower) are the two highest trump."),
+                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Four players in two teams play with a 24-card deck (9 through Ace). Partners sit across from each other: the 1st and 3rd players to join against the 2nd and 4th. Each player gets 5 cards and one card is turned face up."),
+                (.system("suit.spade.fill"), "Choosing Trump", "Starting left of the dealer, each player may order up the turned card's suit as trump or pass. If it's ordered up, the dealer picks up that card and discards one. If all pass, each may name a different suit. If all pass again, the hand is redealt by the next dealer."),
+                (.system("person.fill"), "Going Alone", "When you choose trump you can go alone: your partner sits out the hand. Taking all 5 tricks alone scores 4 points instead of 2."),
+                (.system("suit.club.fill"), "The Play", "The player left of the dealer leads first. Follow suit if you can. Trump beats everything. The Jack of trump (the right bower) is the highest card, then the other Jack of the same color (the left bower), which counts as trump, not as its own suit."),
                 (.crown, "How to Win", "The team that picks trump needs 3 of the 5 tricks: 1 point, or 2 for all 5. If they fall short they're 'euchred' and the other team gets 2. First to 10 points wins!")
             ]
 
@@ -171,42 +174,54 @@ struct RulesView: View {
             // Vändtia's face-down cards sit under the face-up ones and turn up instead of being played blind, and you
             // may pick up the pile by choice; the special cards are Idiot's.
             return [
-                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 3 face-down cards, each with a face-up card on top, and 3 cards in hand. Before play, you may swap your hand cards with your face-up cards."),
+                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 3 face-down cards, each with a face-up card on top, and 3 cards in hand. Before play, you may swap your hand cards with your face-up cards. Then the player with the lowest card in hand goes first. 2s and 10s don't count."),
                 (.system("arrow.up.circle"), "The Play", "Play one or more cards of the same rank that are equal to or higher than the top of the pile, or pick up the whole pile instead. If you can't play, you must pick it up. Keep 3 cards in hand while there are cards left to draw."),
-                (.system("flame"), "Special Cards", "A 2 resets the pile and can be played on anything. A 10 burns the pile and lets you go again. Four of a kind in a row also burns it."),
+                (.system("flame"), "Special Cards", "Aces are high. 2s and 10s can be played on anything. A 2 resets the pile. A 10 burns it, and so do four cards of the same rank in a row. Burn the pile and you go again."),
                 (.system("person.fill.xmark"), "How to Lose", "When your hand is gone, play your face-up cards. Each face-down card turns face up when the card on it is played. The last player with cards loses!")
             ]
 
         case .idiot:
             return [
-                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 3 face-down cards, 3 face-up cards, and 3 cards in hand. Before play, you may swap your hand cards with your face-up cards."),
+                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 3 face-down cards, 3 face-up cards, and 3 cards in hand. Before play, you may swap your hand cards with your face-up cards. Then the player with the lowest card in hand goes first. 2s and 10s don't count."),
                 (.system("arrow.up.circle"), "The Play", "Play one or more cards of the same rank that are equal to or higher than the top of the pile. If you can't, pick up the whole pile. Keep 3 cards in hand while there are cards left to draw."),
-                (.system("flame"), "Special Cards", "A 2 resets the pile and can be played on anything. A 10 burns the pile and lets you go again. Four of a kind in a row also burns it."),
-                (.system("person.fill.xmark"), "How to Lose", "When your hand is gone, play your face-up cards, then your face-down cards blind. The last player with cards is the Idiot!")
+                (.system("flame"), "Special Cards", "Aces are high. 2s and 10s can be played on anything. A 2 resets the pile. A 10 burns it, and so do four cards of the same rank in a row. Burn the pile and you go again."),
+                (.system("person.fill.xmark"), "How to Lose", "When your hand is gone, play your face-up cards, then your face-down cards blind. A face-down card that can't be played goes to your hand with the whole pile. The last player with cards is the Idiot!")
             ]
 
         case .scopa:
             return [
-                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 3 cards and 4 cards go face-up on the table. Cards are dealt again, 3 at a time, until the deck runs out. Aces are 1, and the jack, queen and king are 8, 9 and 10."),
-                (.system("hand.point.up.left.fill"), "The Play", "Play one card. If a table card has the same value, you must take it. Otherwise you may take any cards that add up to your card's value. If you can't take anything, your card stays on the table."),
+                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Scopa uses 40 cards: a regular deck without the 8s, 9s and 10s. Everyone gets 3 cards and 4 cards go face-up on the table. Cards are dealt again, 3 at a time, until the deck runs out. Aces are 1, and the jack, queen and king are 8, 9 and 10."),
+                (.system("hand.point.up.left.fill"), "The Play", "Play one card. If a table card has the same value, you must take it. Otherwise you must take a set of cards that adds up to your card's value, if there is one. If your card can't take anything, it stays on the table."),
                 (.system("sparkles"), "Scopa!", "Taking every card on the table is a scopa and scores 1 point, except on the last play of the round. Whoever captured last takes the leftover cards."),
-                (.plain("list.number"), "Scoring", "After each round score 1 point each for the most cards, the most diamonds (coins), the 7 of diamonds, and the best primiera (highest cards across all four suits), plus each scopa. First to 11 wins. With 4 players you play in teams of two.")
+                (.plain("list.number"), "Scoring", "When every card has been played, score 1 point each for the most cards, the most diamonds (coins), the 7 of diamonds, and the best primiera, plus 1 for each scopa. If sides tie for one of these, nobody scores it."),
+                (.system("suit.diamond.fill"), "Primiera", "Add up your best card in each suit: a 7 counts 21, a 6 counts 18, an ace 16, a 5 counts 15, a 4 counts 14, a 3 counts 13, a 2 counts 12, and face cards 10. The highest total takes the point. Without a card of every suit, you can't win it."),
+                (.crown, "How to Win", "Points add up from round to round. The first side to reach \(scopaTargetScore) wins. If more than one side gets there in the same round, the higher score wins; if they are level, another round is played. With 4 players you play in teams of two, with the player across from you.")
             ]
 
         case .whot:
             return [
-                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 6 cards from a 54-card Whot deck: five shapes — circles, triangles, crosses, squares and stars — plus five wild Whot cards. Match the shape or the number of the last card played, or play a Whot card on anything."),
-                (.system("hand.point.up.left.fill"), "Special Cards", "1 holds your turn for another go. 2 makes the next player pick up two cards (or play another 2). 5 does the same with three cards. 8 skips the next player — a Star 8 skips two. 14 makes everyone else pick up a card. A Whot card lets you name the next shape."),
-                (.system("xmark"), "Can't Play?", "If you have no legal card, draw one from the market. If you owe a pick-two or pick-three, draw that many instead — unless you can play another matching card to pass it on."),
-                (.crown, "How to Win", "The first player to play their last card wins.")
+                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 6 cards from a 54-card Whot deck: five shapes — circles, triangles, crosses, squares and stars — plus five wild Whot cards. The last player to come to the table goes first and may play any card. After that, match the shape or the number of the last card played, or play a Whot card and name the next shape. If you can play, you must."),
+                (.system("hand.point.up.left.fill"), "Special Cards", "1 gives you another turn. 8 skips the next player — a Star 8 skips two. With two players, every 8 gives you another turn. 14 makes everyone else pick up a card. A Whot card lets you name the next shape."),
+                (.system("plus.square.on.square"), "Pick Two and Pick Three", "2 makes the next player pick up two cards and miss their turn. 5 does the same with three cards. If that player has a card with the same number, they must play it instead: the cards add up and pass to the next player. A Whot card can't be played while cards are owed."),
+                (.system("xmark"), "Can't Play?", "If none of your cards can be played, draw one from the market. Your turn ends there, even if the card you drew could be played."),
+                (.crown, "How to Win", "The first player to play their last card wins. When the market runs out, the played cards are shuffled into a new one, but only once. If it runs out again when someone has to pick up a card, the game ends and the lowest hand wins: each card counts its number, and a Whot card counts 20. If hands tie, fewer cards wins, then the next player in turn.")
             ]
 
         case .yaniv:
+            // The numbers are read from the rules the engine plays by, so these pages can't drift from it.
+            let rules = YanivRules.standard
+            let limit = rules.eliminationScore
+            let half = rules.halvingScores.min() ?? limit
+            let calling: LocalizedStringKey = "When your hand totals \(rules.callLimit) points or less, you can call Yaniv at the start of your turn instead of discarding. If your hand is the lowest, you score 0 and everyone else scores their hand. If anyone ties or beats you, that's Asaf: you score your hand plus a 30-point penalty, and everyone else still scores their hand. The lowest hand starts the next round."
+            let winning: LocalizedStringKey = rules.lowestBustWins
+                ? "Scores add up from round to round. Landing on exactly \(half) or \(limit) cuts your score in half; going over \(limit) puts you out of the game. The last player left wins! If one round puts everyone left over \(limit), the lowest of those scores wins."
+                : "Scores add up from round to round. Landing on exactly \(half) or \(limit) cuts your score in half; going over \(limit) puts you out of the game. The last player left wins! If one round puts everyone left over \(limit), nobody wins."
             return [
-                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 5 cards from a 54-card deck (a standard deck plus 2 jokers). Aces count 1, face cards count 10, jokers count 0 — keep your hand's total low."),
-                (.system("hand.point.up.left.fill"), "Your Turn", "Discard a single card, a group of matching cards, or a run of consecutive cards in one suit — jokers count as any card you need — then draw one card from the deck or take the first or last card the previous player just discarded."),
-                (.system("suit.spade.fill"), "Calling Yaniv", "Once your hand totals 5 points or less, you may call Yaniv instead of taking a turn. If nobody else has an equal or lower total, you score 0 and everyone else scores their hand. If someone ties or beats you, you score your hand plus a 30-point penalty instead."),
-                (.system("trophy.fill"), "How to Win", "Scores add up across rounds. Landing on exactly 100 or 200 cuts your score in half; going over 200 eliminates you. The last player left wins.")
+                (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 5 cards from a 54-card deck (a standard deck plus 2 jokers). Aces count 1, number cards count their number, face cards count 10 and jokers count 0. Keep your hand's total low!"),
+                (.system("hand.point.up.left.fill"), "Your Turn", "Discard one card, two or more cards of the same rank, or three or more cards in a row in one suit. Then draw from the deck, or take the first or last card the player before you discarded. A run always lies in order; cards of the same rank lie in the order you tap them."),
+                (.system("sparkles"), "Special Cards", "A joker can stand in for any card in a set or a run. Aces are always low: Ace, 2, 3 is a run, but Queen, King, Ace is not. If the deck runs out, the earlier discards are shuffled into a new one."),
+                (.system("suit.spade.fill"), "Calling Yaniv", calling),
+                (.system("trophy.fill"), "How to Win", winning)
             ]
 
         case .unknown:

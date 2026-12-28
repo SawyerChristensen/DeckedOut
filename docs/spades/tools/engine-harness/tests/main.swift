@@ -7,6 +7,8 @@ let gamesPerCount = arguments.firstIndex(of: "--games").flatMap { $0 + 1 < argum
 let started = Date()
 
 runScenarios()
+runWellFormed(games: gamesPerCount)
+runPayload(games: gamesPerCount)
 runFuzz(gamesPerCount: gamesPerCount)
 
 print(String(format: "%d checks, %d failures, %.1fs", checks, failures, Date().timeIntervalSince(started)))

@@ -22,7 +22,7 @@ struct Crazy8sTranscriptV2: View {
         return gameState.currentSeatIndex == idx
     }
 
-    private var playerWon: Bool { playersHand.isEmpty }
+    private var playerWon: Bool { mySeatIndex != nil && playersHand.isEmpty } //someone without a seat has no cards either, and hasn't won
     private var opponentWon: Bool {
         gameState.hands.enumerated().contains { i, hand in i != mySeatIndex && hand.isEmpty }
     }

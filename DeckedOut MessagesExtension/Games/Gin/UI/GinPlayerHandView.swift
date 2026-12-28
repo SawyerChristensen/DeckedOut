@@ -12,6 +12,8 @@ struct GinPlayerHandView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
 
+    @Environment(\.tableShape) private var shape
+
     //Passed Arguments
     @Binding var cards: [Card]
     var discardPileZone: CGRect? = nil
@@ -45,7 +47,7 @@ struct GinPlayerHandView: View {
     private var metrics: HandMetrics.Metrics {
         HandMetrics.metrics(
             count: cards.count,
-            availableWidth: game.extensionWidth
+            availableWidth: shape.size.width - (shape.isDuo && shape.sideBar == nil ? 160 : 0) //the buttons are beside it
         )
     }
     private var cardWidth: CGFloat { metrics.width }
@@ -124,14 +126,14 @@ struct GinPlayerHandView: View {
                                 }
                         )
                         .onAppear { //could maybe change this to an onChange modifier, right now this works (when the view gets rerendered)
-                            guard index == cards.count - 1 else { return }
+                            guard card == game.drawnCard else { return }
                             let sourceZone: CGRect? //defaults to nil, does not animate a card being drawn
                                 switch lastDrawSource { //unless one IS drawn, in which case this value is set
                                 case .deck: sourceZone = deckZone
                                 case .discard: sourceZone = discardPileZone
                                 case .none: sourceZone = nil
                                 }
-                            if let zone = sourceZone { //this functions as another "guard" type function. we only draw to the last index, and only draw if one of ^ becomes true
+                            if let zone = sourceZone { //this functions as another "guard" type function. only the card just drawn gets here, and only if one of ^ becomes true
                                 animatingCard = card
                                 animateDraw(card: card, cardFrame: geoFrame, drawZone: zone, fanAngle: angle)
                             }
@@ -164,7 +166,7 @@ struct GinPlayerHandView: View {
         animationOffset = offsetToDraw
         animationRotationCorrection = .degrees(0)
         
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed)) {
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.85).speed(motionSpeed)) {
             animationOffset = .zero
             animationRotationCorrection = fanAngle
             if lastDrawSource == .deck {

@@ -13,6 +13,8 @@ struct CribbagePlayerHandView: View {
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
 
     let cards: [Card]
+    var spentCards: [Card] = []  // laid in earlier counts of this hand: shown after the live cards, dimmed and inert, as the bubble shows them
+    let dealKey: Int             // names the deal these cards are from (`CribbageManager.dealKey`)
     let cardHeight: CGFloat
     let availableWidth: CGFloat
     let raisedCardIDs: Set<Int>  // crib picks, or the card raised to play
@@ -26,32 +28,32 @@ struct CribbagePlayerHandView: View {
 
     private var cardWidth: CGFloat { cardHeight * 0.7 }
     private var spacing: CGFloat {
-        guard cards.count > 1 else { return 0 }
-        let comfortable = -cardWidth * 0.52 // ~48% of each card showing: plenty to aim a tap at
-        let fitting = (availableWidth - cardWidth) / CGFloat(cards.count - 1) - cardWidth
-        return min(comfortable, fitting)
+        CribbageFan.spacing(count: cards.count + spentCards.count, cardHeight: cardHeight, availableWidth: availableWidth)
     }
 
     var body: some View {
         HStack(spacing: spacing) {
-            ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
-                let centerOffset = Double(cards.count - 1) / 2.0
-                let angle = Angle.degrees((Double(index) - centerOffset) * 4) // fanningAngle = 4
-                let isRaised = raisedCardIDs.contains(card.id)
+            ForEach(Array((cards + spentCards).enumerated()), id: \.element.id) { index, card in
+                let centerOffset = Double(cards.count + spentCards.count - 1) / 2.0
+                let angle = Angle.degrees((Double(index) - centerOffset) * CribbageFan.degreesPerCard)
+                let isSpent = index >= cards.count
+                let isRaised = !isSpent && raisedCardIDs.contains(card.id)
                 let isDimmed = dimmedCardIDs.contains(card.id)
                 let yOffset = CGFloat(abs((Double(index) - centerOffset) * 5)) - (isRaised ? Self.raise : 0) // fanningOffset = 5
 
                 CardView(frontImage: card.imageName, cardHeight: cardHeight)
                     .frame(width: cardWidth, height: cardHeight)
-                    .brightness(isDimmed ? -0.25 : 0)
+                    .brightness(isSpent ? -0.45 : (isDimmed ? -0.25 : 0))
                     .shadow(color: isRaised ? .white.opacity(0.9) : .black.opacity(0.25), radius: isRaised ? 10 : 5)
+                    // The tap area is the card itself: it turns, drops and rises with it. A spent card still takes its
+                    // own taps, so they don't fall through to the card under it.
+                    .contentShape(Rectangle())
+                    .onTapGesture { if !isSpent { onTap(card) } }
                     .rotationEffect(angle)
                     .offset(y: yOffset)
                     .opacity(hiddenCardIDs.contains(card.id) ? 0 : 1)
                     .frame(width: cardWidth, height: cardHeight + Self.raise, alignment: .bottom) // the raise stays inside the frame (SPEC A15)
                     .reportsCribbageAnchor(offset: CGSize(width: 0, height: Self.raise / 2 + yOffset), angle: angle, height: cardHeight) { onAnchor(card.id, $0) }
-                    .contentShape(Rectangle())
-                    .onTapGesture { onTap(card) }
                     .animation(.spring(response: 0.3, dampingFraction: 0.7).speed(motionSpeed), value: isRaised)
                     .modifier(CribbageDealEntrance(index: index))
                     .zIndex(Double(index))
@@ -65,10 +67,14 @@ struct CribbagePlayerHandView: View {
                     .accessibilityInputLabels(accessibilityInputLabels(for: card))
                     .accessibilityAddTraits(isRaised ? [.isButton, .isSelected] : .isButton)
                     .accessibilityAction { onAccessibilityActivate(card) }
+                    .accessibilityHidden(isSpent) //each play was announced as it was made; a spent card is not a control
             }
         }
+        // A new deal is a new fan. The cards a seat played lie spent in its fan until the next hand is dealt, and that
+        // hand can hold one of them again: going by the card alone it would slide over from its old place, not be dealt.
+        .id(dealKey)
         .frame(height: cardHeight + Self.raise + 12)
-        .animation(.spring(response: 0.4, dampingFraction: 0.75).speed(motionSpeed), value: cards.map(\.id))
+        .animation(.spring(response: 0.4, dampingFraction: 0.75).speed(motionSpeed), value: (cards + spentCards).map(\.id))
     }
 
     private func accessibilityInputLabels(for card: Card) -> [Text] {

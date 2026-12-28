@@ -9,11 +9,21 @@ import SwiftUI
 
 struct ScopaGameView: View {
     @EnvironmentObject var game: ScopaManager
+    @Environment(\.tableShape) private var shape
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
-    @ScaledMetric(relativeTo: .largeTitle) var buttonSize: CGFloat = 36
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledButtonSize: CGFloat = 36
+    private var buttonSize: CGFloat { min(scaledButtonSize, 46) } //they stop growing where the table's text does
     private var iconSize: CGFloat { showButtonShapes ? buttonSize * 0.7 : buttonSize }
+    private var utilityRowHeight: CGFloat { max(44, iconSize + (showButtonShapes ? 20 : 4)) }
+
+    /// The table's own text (plates, score board, hint line) stops growing here: it is a diagram of fixed
+    /// height, and VoiceOver reads all of it at any size.
+    private static let tableTextLimit = DynamicTypeSize.accessibility1
+    @ScaledMetric(relativeTo: .caption2) private var scaledTextUnit: CGFloat = 13
+    /// How far that text has grown with the text size setting, for the heights that follow it.
+    private var textScale: CGFloat { min(scaledTextUnit / 13, 1.65) }
 
     @State private var viewSize: CGSize = .zero
 
@@ -25,49 +35,72 @@ struct ScopaGameView: View {
     @State private var anchors: [ScopaFrameSlot: CribbageCardAnchor] = [:]
     @State private var flyingCards: [ScopaFlyingCard] = []
     @State private var transientID: Int = 0
-    @State private var isDealingTable: Bool = false
+    @State private var isDealingTable: Bool = true //the cards on the table when the view first appears grow in, like the hands
     @State private var showScopaBanner: Bool = false
     @State private var hiddenPlayerCardIDs: Set<Int> = []
     @State private var hiddenTableCardIDs: Set<Int> = []
+    @State private var arrivingBacks: [Int: String] = [:] // the deck each trailed card came from, for the table to turn it into the viewer's
     @State private var hiddenSeatCards: [Int: Int] = [:]
 
     // The round-results panel (SPEC §5.4)
     @State private var shownResults: ScopaResultsContent? = nil
     @State private var resultsAdvanceRequested: Bool = false
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
     // Interaction
     @State private var showRules: Bool = false
+    @State private var winCardIsUp: Bool = false //the table steps back while it is
     @State private var handShadowRadius: CGFloat = 5
 
     // MARK: - Main Body
     var body: some View {
         GeometryReader { proxy in
-            let scale = layoutScale(for: proxy.size.height)
-            let width = min(proxy.size.width, 520)
+            let metrics = metrics(for: proxy.size.height)
+            let width = shape.cardsWidth
 
             ZStack {
-                VStack(spacing: 0) {
-                    ScopaOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, onAnchor: recordAnchor)
+                TableStack(shape: shape) {
+                    ScopaOpponentsView(width: width, scale: metrics.cards.seats, hiddenFromEnd: hiddenSeatCards, onAnchor: recordAnchor)
                         .allowsHitTesting(false)
                         .padding(.top, 8)
                         .zIndex(2)
                     Spacer(minLength: 4)
                     scoreBoard
                         .padding(.horizontal, 12)
+                        .opacity(isLargeText && shownResults != nil && !shape.isSideways ? 0 : 1) //the panel covers all but the top of it then
+                        .tablePart(.panel)
                     Spacer(minLength: 6)
-                    ScopaTableView(maxCardHeight: 84 * scale, hiddenCardIDs: hiddenTableCardIDs, isDealing: isDealingTable, onAnchor: recordAnchor)
-                        .frame(height: 176 * scale)
+                        .isOpenFelt()
+                    ScopaTableView(maxCardHeight: metrics.cards.table, hiddenCardIDs: hiddenTableCardIDs, arrivingBacks: arrivingBacks, isDealing: isDealingTable, onAnchor: recordAnchor)
+                        .frame(height: metrics.tableHeight)
                         .padding(.horizontal, 16)
+                        .anchorPreference(key: YanivOpenFeltKey.self, value: .bounds) { YanivOpenFeltKey.Edges(pile: $0) }
                         .zIndex(1)
                     Spacer(minLength: 4)
+                    ScopaModeBarView(showsWaiting: !showsWaitingPill)
+                        .frame(minHeight: metrics.hintHeight)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 1)
+                        .tablePart(.panel)
+                    if shape.isSideways { //the panel is too narrow for it between the icons
+                        turnBar
+                            .frame(height: utilityRowHeight)
+                            .tablePart(.panel)
+                    }
                     utilityButtonSection
                         .padding(.horizontal, showButtonShapes ? 8 : 24)
-                    playersHand(scale: scale, width: width)
+                        .anchorPreference(key: YanivOpenFeltKey.self, value: .bounds) { YanivOpenFeltKey.Edges(row: $0) }
+                        .tablePart(.panel)
+                    ownPlate
+                        .tablePart(.hand)
+                    playersHand(scale: metrics.cards.hand / 110, width: width)
                         .padding(.bottom, 12)
+                        .tablePart(.hand)
                 }
-                .frame(width: width)
+                .frame(width: shape.isSideways ? nil : width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeInOut(duration: 0.4).speed(motionSpeed), value: game.waitingForPlayers) //the pill's room under the table goes when the last seat fills
+                .dynamicTypeSize(...Self.tableTextLimit)
+                .accessibilityHidden(while: shownResults != nil) //the panel is the only thing to read while it is up
 
                 resultsPanelLayer
                 flyingCardLayer
@@ -77,10 +110,16 @@ struct ScopaGameView: View {
             .onAppear { viewSize = proxy.size }
             .onChange(of: proxy.size) { _, newSize in viewSize = newSize }
         }
+        .stepsBack(behindWinCard: winCardIsUp)
         .background(FeltBackgroundView())
-        .overlay { statusOverlay }
+        .overlayPreferenceValue(YanivOpenFeltKey.self) { openFelt in
+            statusOverlay(openFelt: openFelt)
+                .dynamicTypeSize(...Self.tableTextLimit) //what is laid over the table stops growing where the table does
+        }
+        .tracksWinCard($winCardIsUp)
         .rulesSheet(isPresented: $showRules, for: .scopa)
         .task { //triggers the first time the view is presented
+            isDealingTable = false //what was on the table has started growing in; a card that arrives later lands where its flight puts it
             if !game.hasPerformedInitialLoad && !game.pendingSteps.isEmpty {
                 do { try await Task.sleep(nanoseconds: 500_000_000) } catch { return } // 0.5s
             }
@@ -101,41 +140,155 @@ struct ScopaGameView: View {
         }
     }
 
-    /// Everything fits the expanded extension on the smallest phones: shrink the table below its design height, never grow it.
-    private func layoutScale(for height: CGFloat) -> CGFloat {
-        let opponents: CGFloat = 128
-        let scoreBoard: CGFloat = 80
-        let table: CGFloat = 176
-        let utilityRow: CGFloat = 48
-        let hand: CGFloat = 110 + ScopaPlayerHandView.lift + 24
-        let designHeight = opponents + scoreBoard + table + utilityRow + hand + 30
-        return min(1, max(0.75, height / designHeight))
+    /// The heights the table is laid out with.
+    private struct Metrics {
+        let cards: CardSizes         // on the table, the most one stands: the more there are, the smaller
+        let tableHeight: CGFloat
+        let hintHeight: CGFloat      // the least the line under the table takes
+    }
+
+    /// Everything fits the expanded extension on the smallest phones: the cards (the fans, the table, the hand)
+    /// shrink below their design size, never grow, by whatever the parts that don't scale leave them. On a tall
+    /// phone the height left over goes to the table, whose cards grow with it, instead of lying empty around it.
+    private func metrics(for height: CGFloat) -> Metrics {
+        let text = (95 + 13 * wrappedLines) * textScale // the plates' two lines, the score board, the viewer's own plate
+        let hint = 20 * textScale // the hint line, and room for a second one once the text is large: its letters are larger than the names'
+        let hintRoom = max(isLargeText ? hint + 18 * textScale : hint, waitingPillHeight)
+        // On a split table the plates' two lines are in one group, and the score board and the viewer's own plate in the other.
+        let seats: TableShape.Height = (18 + (30 + 13 * wrappedLines) * textScale, 61), hand: TableShape.Height = (44 + 18 * textScale, 1)
+        let panel = 20 + (50 + 13 * wrappedLines) * textScale + hintRoom + utilityRowHeight
+        let rows: CGFloat = shape.crease == nil ? 1.6 : 1.2 // of cards on the table: a second row makes them smaller
+        if let sizes = shape.cardSizes(seats: seats, table: (20, rows), panel: panel, hand: hand, full: shape.crease == nil ? 110 : 150) {
+            return Metrics(cards: sizes, tableHeight: shape.crease.map { $0.upperHeight - seats.fixed - seats.cards * sizes.seats - 10 } ?? rows * sizes.table + 10, hintHeight: hint)
+        }
+        let fixed = 113 + text + hintRoom + utilityRowHeight // the paddings and the spacers' minimums, and the hand's headroom
+        let cards: CGFloat = 61 + 176 + 110 // the fans with the outer seats' drop, the table, the hand
+        let scale = min(1, max(0.6, (height - fixed) / cards))
+        let growth = min(max(0, height - fixed - cards) * 0.6, 44)
+        return Metrics(cards: CardSizes(seats: scale, table: 84 * scale + growth / 2, hand: 110 * scale), tableHeight: 176 * scale + growth, hintHeight: max(hint, waitingPillHeight))
+    }
+
+    private var isLargeText: Bool { textScale > 1.2 }
+
+    /// The second lines the table's text may need: a long seat name's (`ScopaFittedName`) where three share a row,
+    /// the plates' of a four-seat game or the score board's of a three-seat one, and once the text is large, the
+    /// plates' of two opponents.
+    private var wrappedLines: CGFloat {
+        switch game.playerCount {
+        case 4: return 1
+        case 3: return isLargeText ? 2 : 1
+        default: return 0
+        }
+    }
+
+    /// The line under the table keeps the room for the waiting pill that takes its place, in the lobby and all through
+    /// a two-person game (or the table would move at every turn): in most languages the pill is too wide to stand
+    /// between the icons of the button row. At the usual text sizes the air round the line is part of that room.
+    private var waitingPillHeight: CGFloat {
+        if game.waitingForPlayers { return isLargeText ? 96 : 66 }
+        return game.is1v1 && isLargeText ? 56 : 0
     }
 
     // MARK: - View Sections
     private var scoreBoard: some View {
         let table = game.displayTable
+        let winner = game.displayIsGameOver ? table.winningTeam : nil
         return ScopaScoreBoardView(
             chips: game.teamsFromViewer.map { team in
-                ScopaScoreBoardView.Chip(id: game.relativeTeam(ofTeam: team), label: game.teamLabel(team), score: table.scores[team])
+                ScopaScoreBoardView.Chip(id: game.relativeTeam(ofTeam: team), label: game.teamLabel(team), score: table.scores[team], isWinner: team == winner)
             },
             roundNumber: table.roundNumber + 1,
-            target: scopaTargetScore)
+            target: table.targetScore,
+            onShowLastRound: canShowLastRound ? showLastRound : nil)
     }
 
     private var utilityButtonSection: some View {
+        ZStack {
+            if showButtonShapes {
+                ViewThatFits(in: .horizontal) { //where the row is tight, the words beside the rules and card size icons are the first to go
+                    utilityRow(showsWords: true)
+                    utilityRow(showsWords: false)
+                }
+            } else {
+                utilityRow(showsWords: false)
+            }
+        }
+        .frame(height: utilityRowHeight)
+        .animation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed), value: game.phase)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8).speed(motionSpeed), value: game.selectedHandCard)
+    }
+
+    private func utilityRow(showsWords: Bool) -> some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
-            rulesButton
-            ScopaModeBarView()
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if game.phase == .animationPhase {
+            rulesButton(showsLabel: showsWords)
+            if shape.isSideways {
+                Spacer(minLength: 0)
+            } else {
+                turnBar
+            }
+            if game.phase == .animationPhase && shownResults == nil { //a results panel takes every tap for itself: nothing to skip until it is put away
                 skipButton
+                    .layoutPriority(1)
                     .transition(.opacity)
             }
-            CardSizeButton(iconSize: iconSize) //at the row's far end, away from the sort and rules buttons
+            CardSizeButton(iconSize: iconSize, showsLabel: showsWords) //at the row's far end, away from the rules button
         }
-        .frame(height: max(44, iconSize + (showButtonShapes ? 20 : 4)))
-        .animation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed), value: game.phase)
+    }
+
+    /// The middle of the button row: Play once a card is raised, and for someone watching that they are.
+    private var turnBar: some View {
+        HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
+            if showsWatchingBadge {
+                watchingBadge
+            } else {
+                Spacer(minLength: 0)
+            }
+            if game.phase == .playPhase && game.selectedHandCard != nil {
+                ScopaPlayButton(rowHeight: utilityRowHeight)
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    /// In the chat but not at the table. Nobody is waiting on a watcher, who has no card to play either: the middle
+    /// of the button row, where Play and the waiting pill go for a player, is free to say so.
+    private var showsWatchingBadge: Bool {
+        game.isWatching && game.phase != .gameEndPhase && !game.hasTableNotice
+    }
+
+    /// Smaller before it is left out, where Skip and the icons leave it too little room at the largest text sizes.
+    private var watchingBadge: some View {
+        ViewThatFits(in: .horizontal) {
+            WatchingBadge()
+            WatchingBadge()
+                .dynamicTypeSize(.large)
+            Color.clear
+                .frame(width: 0, height: 0)
+        }
+        .frame(maxWidth: .infinity)
+        .transition(.opacity)
+    }
+
+    /// The viewer's own seat on one line above the hand: whether it deals, and what the viewer's side has taken
+    /// this round, which is also where its captures fly to. A watcher sits "in" the first seat, whose plate this is.
+    private var ownPlate: some View {
+        let seat = game.viewerSeat
+        let table = game.displayTable
+        let isToAct = table.actor == seat && game.lobbyIsFull
+        let name = game.seatName(seat)
+        let held = table.hands.indices.contains(seat) ? table.hands[seat].count : 0
+        return HStack(spacing: 10) {
+            ScopaSeatNameRow(seat: seat)
+            ScopaSeatTally(seat: seat, onAnchor: recordAnchor)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 2)
+        .overlay(Capsule().stroke(Color.white.opacity(isToAct ? 0.55 : 0), lineWidth: 1.5)) //whose turn it is
+        .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isToAct)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: game.mySeat == nil ? ScopaManager.cardsLabel(name, held) : name))
+        .accessibilityValue(Text(verbatim: game.tallyDescription(forSeat: seat)))
     }
 
     @ViewBuilder
@@ -145,19 +298,27 @@ struct ScopaGameView: View {
             if game.mySeat != nil {
                 ScopaPlayerHandView(
                     cards: game.displayedHand,
+                    dealKey: game.dealKey,
                     cardHeight: cardHeight,
                     selectedCardID: game.selectedHandCard?.id,
                     hiddenCardIDs: hiddenPlayerCardIDs,
                     onAnchor: { cardID, anchor in anchors[.handCard(cardID)] = anchor },
                     onTap: { game.tapHand($0) }
                 )
-            } else { //a watcher sits "in" seat 0, whose cards stay face down
+            } else { //a watcher sits "in" the first seat, whose cards stay face down until the game is over
+                let seat = game.viewerSeat
                 ScopaFaceDownFan(
-                    cards: game.displayTable.hands[game.viewerSeat],
-                    backName: game.cardBack(forSeat: game.viewerSeat),
+                    cards: game.displayTable.hands.indices.contains(seat) ? game.displayTable.hands[seat] : [],
+                    dealKey: game.dealKey,
+                    backName: game.cardBack(forSeat: seat),
                     sizeScale: 0.6 * scale,
-                    availableWidth: width - 32
+                    availableWidth: width - 32,
+                    revealed: game.displayIsGameOver,
+                    seat: seat,
+                    hiddenFromEnd: hiddenSeatCards[seat] ?? 0,
+                    onAnchor: recordAnchor
                 )
+                .accessibilityHidden(true) //the plate above it says whose cards these are and how many
             }
         }
         .frame(height: cardHeight + ScopaPlayerHandView.lift + 12)
@@ -174,21 +335,31 @@ struct ScopaGameView: View {
         .zIndex(1)
     }
 
+    /// The panel with a round's points, over a layer that takes a tap anywhere else on the table for the same thing.
     @ViewBuilder
     private var resultsPanelLayer: some View {
         if let content = shownResults {
-            ScopaResultsOverlay(content: content, waitsForNext: voiceOverEnabled, onAdvance: { resultsAdvanceRequested = true })
-                .padding(.horizontal, 16)
-                .id(content.id)
-                .transition(.scale(scale: 0.9).combined(with: .opacity))
-                .zIndex(3)
+            ZStack {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { advanceResults() }
+                    .accessibilityHidden(true) //VoiceOver has the panel's own button, and the escape scrub
+                ScopaResultsOverlay(content: content, onAdvance: advanceResults)
+                    .dynamicTypeSize(...Self.tableTextLimit) //seven rows and a button in the height of the table. Set out here, so the rows' scaled height stops where their text does
+                    .padding(.horizontal, 16)
+                    .padding(.top, shape.splitsTable ? 0 : 48) //a little under the middle: at the usual text sizes that leaves the scores the points have just been added to in sight
+                    .clearOfCrease(in: .bottom, besidePanel: true)
+                    .id(content.id)
+            }
+            .transition(.scale(scale: 0.9).combined(with: .opacity))
+            .zIndex(3)
         }
     }
 
     private var flyingCardLayer: some View {
         ZStack(alignment: .topLeading) {
             ForEach(flyingCards) { flying in
-                CardView(frontImage: flying.card.imageName, backImageName: flying.backName, cardHeight: flying.height, rotation: flying.flip)
+                ArrivingCardView(frontImage: flying.card.imageName, ownerBack: flying.backName, isDown: flying.isDown, cardHeight: flying.height, rotation: flying.flip)
                     .frame(width: flying.height * 0.7, height: flying.height)
                     .rotationEffect(flying.angle)
                     .shadow(color: .black.opacity(0.3), radius: 8)
@@ -209,6 +380,7 @@ struct ScopaGameView: View {
             .font(.system(size: 44, weight: .heavy, design: .serif))
             .foregroundStyle(Color.winYellow)
             .shadow(color: .black.opacity(0.6), radius: 6, y: 2)
+            .clearOfCrease(in: .top, besidePanel: true)
             .allowsHitTesting(false)
             .accessibilityHidden(true) //the step's VoiceOver announcement names the scopa
             .transition(.scale(scale: 0.5).combined(with: .opacity))
@@ -216,60 +388,107 @@ struct ScopaGameView: View {
     }
 
     // MARK: - Overlays
+    /// `openFelt` is the felt between the table's cards and the button row (`YanivOpenFeltKey`), where the waiting pill goes.
     @ViewBuilder
-    private var statusOverlay: some View {
-        if game.requiresUpdate {
-            updateNotice
-                .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
-        } else if game.phase == .idlePhase && !isFinishedGameForWatcher {
-            WaitingOverlayView(
-                joinedCount: game.waitingForPlayers ? game.seats.filter { $0 != ScopaManager.unclaimedSeat }.count : nil,
-                totalCount: game.waitingForPlayers ? game.seats.count : nil,
-                is1v1: false,
-                verticalOffset: max(0, viewSize.height / 2 - 110) // over the hand, not the table and scores
-            )
+    private func statusOverlay(openFelt: YanivOpenFeltKey.Edges) -> some View {
+        if game.hasTableNotice {
+            EmptyView() // the shared notice is up instead: an update is needed, the message can't be read, or a move wasn't sent
+        } else if game.phase == .gameEndPhase {
+            if game.mySeat != nil {
+                // Who won, in words, over every side's total: one of two opponents or the other partnership winning isn't "your opponent won".
+                WinScreenView(playerHasWon: game.displayPlayerHasWon, winMessage: game.winnerText ?? "", lines: game.finalScoreLines, showsResultLine: false)
+                    .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
+            } else if shownResults == nil { // it lets taps through to the score board, so it makes way for the round brought back up from there, as the waiting pill does
+                ScopaFinalScoresView(headline: game.winnerText, lines: game.finalScoreLines) // a watcher neither won nor lost: the result, plainly
+                    .clearOfCrease(in: .top, besidePanel: true)
+                    .allowsHitTesting(false)
+                    .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
+            }
+        } else if showsWaitingPill {
+            GeometryReader { proxy in
+                if shape.splitsTable {
+                    waitingPill
+                } else if let felt = openFelt.felt(in: proxy) {
+                    YanivWaitingPlacement(felt: felt) { waitingPill }
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge) // it stands in a gap between the table's own things (`waitingPillHeight`)
             .allowsHitTesting(false)
             .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
-        } else if game.phase == .gameEndPhase {
-            WinScreenView(playerHasWon: game.displayPlayerHasWon, winMessage: winMessage)
-                .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
         }
     }
 
-    private var isFinishedGameForWatcher: Bool {
-        game.mySeat == nil && game.pendingSteps.isEmpty && game.displayTable.phase == .gameOver
+    private var waitingPill: some View {
+        WaitingOverlayView(
+            joinedCount: game.waitingForPlayers ? game.joinedSeatCount : nil,
+            totalCount: game.waitingForPlayers ? game.seats.count : nil,
+            is1v1: game.is1v1,
+            verticalOffset: 0
+        )
     }
 
-    private var updateNotice: some View {
-        ZStack {
-            Color.black
-                .opacity(0.3)
-                .ignoresSafeArea()
-            Text("Update the app to keep playing", comment: "Scopa notice when a game message came from a newer version of the app")
-                .font(.headline)
-                .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 25)
-                .padding(.vertical, 15)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color(white: 0.15))
-                        .opacity(0.8)
-                )
+    /// The pill is for the lobby, and for a two-person game while the opponent plays, as in the app's other games.
+    /// At a full table of three or four the line under the table names the seat everyone is waiting on instead,
+    /// and nothing dims the cards the player is planning with. Nor does it dim a round's results brought back
+    /// up to read while waiting: the pill makes way for the panel.
+    private var showsWaitingPill: Bool {
+        game.phase == .idlePhase && !game.isWatching && (game.waitingForPlayers || game.is1v1) && shownResults == nil
+    }
+
+    // MARK: - Round Results
+    /// The last scored round can be brought back whenever nothing is animating and no panel is up.
+    private var canShowLastRound: Bool {
+        game.displayTable.lastRound != nil && game.lobbyIsFull && game.phase != .animationPhase && shownResults == nil && !game.hasTableNotice
+    }
+
+    /// The round before the one on the table (the last one, once the game is over), as its panel shows it.
+    private var lastRoundContent: ScopaResultsContent? {
+        let table = game.displayTable
+        guard let result = table.lastRound else { return nil }
+        let number = table.isOver ? table.roundNumber + 1 : table.roundNumber
+        return game.roundResultsContent(roundNumber: number, result: result, isReview: true)
+    }
+
+    private func showLastRound() {
+        guard canShowLastRound, let content = lastRoundContent else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed)) { shownResults = content }
+    }
+
+    /// A round the player has yet to read goes up once the table is at rest: Skip jumps past the panel.
+    private func presentOwedResults() {
+        guard shownResults == nil, game.owedRoundResult != nil, let content = lastRoundContent else { return }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed)) { shownResults = content }
+    }
+
+    /// The same when newer plays are waiting to be shown: the panel goes up first (or stays up, if they arrived
+    /// under it) and waits for its tap like the one that follows a round as it is scored, so the round is read
+    /// before the plays made since, in the order they happened. This is what brings a panel back that was up when
+    /// Messages was closed: its step has landed, and the queue goes on from the one after.
+    private func presentOwedResultsBeforeSteps() async throws {
+        guard let owed = game.owedRoundResult else { return }
+        try await presentResults(game.roundResultsContent(roundNumber: owed.round, result: owed.result, isReview: false))
+    }
+
+    /// A tap on the panel, its button, or anywhere else while it is up: the round has been read. The panel that
+    /// follows a round as it is scored hands on to the step driver, which is waiting for exactly this; one
+    /// brought back up just closes.
+    private func advanceResults() {
+        guard let content = shownResults else { return }
+        game.roundResultsWereRead(round: content.roundNumber)
+        if content.isReview || stepTask == nil {
+            withAnimation(.easeInOut(duration: 0.25).speed(motionSpeed)) { shownResults = nil }
+        } else {
+            resultsAdvanceRequested = true
         }
-        .allowsHitTesting(false)
-    }
-
-    /// The final totals, winner first, then the rest from highest down.
-    private var winMessage: String {
-        let scores = game.displayTable.scores
-        let winner = game.displayTable.winningTeam ?? game.viewerTeam
-        let others = scores.indices.filter { $0 != winner }.map { scores[$0] }.sorted(by: >)
-        return ([scores[winner]] + others).map(String.init).joined(separator: " – ")
     }
 
     // MARK: - Utility Buttons
-    private var rulesButton: some View {
+    /// What the icons take a tap for beyond what is drawn, on every side, to make 44 pt. Taken back outside the
+    /// button, so nothing in the row moves. (With button shapes on they are drawn that large.)
+    private var tapMargin: CGFloat { showButtonShapes ? 0 : max(0, (44 - iconSize) / 2) }
+
+    private func rulesButton(showsLabel: Bool) -> some View {
         Button(action: {
             let impact = UIImpactFeedbackGenerator(style: .light)
             impact.impactOccurred()
@@ -280,7 +499,7 @@ struct ScopaGameView: View {
                     .font(.system(size: iconSize))
                     .frame(width: iconSize, height: iconSize, alignment: .center)
 
-                if showButtonShapes {
+                if showButtonShapes && showsLabel {
                     Text("Rules")
                         .font(.headline)
                         .fontWeight(.semibold)
@@ -298,8 +517,11 @@ struct ScopaGameView: View {
                     }
                 }
             )
+            .padding(tapMargin)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(-tapMargin)
         .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
         .accessibilityInputLabels([
             Text("Rules", comment: "Voice Control input label"),
@@ -326,7 +548,7 @@ struct ScopaGameView: View {
                         .font(.headline)
                         .fontWeight(.semibold)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.7) //the longest, at the largest text sizes, is wider than the icons leave it
                 }
             }
             .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
@@ -339,8 +561,11 @@ struct ScopaGameView: View {
                     }
                 }
             )
+            .padding(tapMargin)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(-tapMargin)
         .accessibilityLabel(Text("Skip", comment: "Scopa Voice Control label for skipping the animations"))
         .accessibilityHint(Text("Skips to the end of the animations.", comment: "Scopa VoiceOver hint for the skip button"))
     }
@@ -375,16 +600,27 @@ struct ScopaGameView: View {
             flyingCards = []
             isDealingTable = false
             showScopaBanner = false
-            shownResults = nil
+            if shownResults?.id != game.owedRoundResult?.round { shownResults = nil } //a round still being read stays up: whatever comes next waits for it
             resultsAdvanceRequested = false
             hiddenPlayerCardIDs = []
             hiddenTableCardIDs = []
             hiddenSeatCards = [:]
+            arrivingBacks = [:]
         }
     }
 
     @MainActor
     private func runSteps() async {
+        if !game.pendingSteps.isEmpty {
+            if game.owedRoundResult == nil {
+                shownResults = nil //a round the player brought back up makes way for what happens next
+            }
+            do {
+                try await presentOwedResultsBeforeSteps()
+            } catch {
+                return //cancelled under the panel: a restart takes over
+            }
+        }
         while let pending = game.pendingSteps.first {
             do {
                 try await animate(pending)
@@ -395,6 +631,7 @@ struct ScopaGameView: View {
         }
         game.hasPerformedInitialLoad = true
         game.revealGameEndIfNeeded()
+        presentOwedResults()
     }
 
     /// Cards fly to where the step puts them, then the step is committed (SPEC §5 durations). A flight with no anchor to
@@ -417,7 +654,7 @@ struct ScopaGameView: View {
         case .sweptRemaining(let seat, let cards):
             try await sweepRemaining(cards, to: seat, pending: pending)
         case .roundScored(let result):
-            let content = game.roundResultsContent(id: pending.id, result: result)
+            let content = game.roundResultsContent(roundNumber: pending.step.after.roundNumber + 1, result: result, isReview: false)
             commit(pending) //the scoreboard tallies the points while the panel explains them
             try await presentResults(content)
         case .gameOver:
@@ -426,17 +663,15 @@ struct ScopaGameView: View {
         }
     }
 
-    /// Shows the scored round until it's tapped or its dwell ends; under VoiceOver it waits for "Next". A new round takes the panel down itself.
+    /// Shows the scored round until it is tapped: nothing moves on under a panel of numbers someone is still
+    /// reading, and Skip is put away with it (a tap anywhere is the panel's). A new round takes the panel down itself.
     private func presentResults(_ content: ScopaResultsContent) async throws {
         resultsAdvanceRequested = false
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed)) {
             shownResults = content
         }
-        let dwell = voiceOverEnabled ? Double.greatestFiniteMagnitude : 2.6 / motionSpeed
-        var waited = 0.0
-        while !resultsAdvanceRequested && waited < dwell {
+        while !resultsAdvanceRequested {
             try await Task.sleep(nanoseconds: 50_000_000)
-            waited += 0.05
         }
         resultsAdvanceRequested = false
 
@@ -453,6 +688,7 @@ struct ScopaGameView: View {
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed)) {
             flyingCards.append(flight) //the card leaves the hand in this commit, so the flight takes over from the same spot
             hiddenTableCardIDs.insert(card.id)
+            arrivingBacks[card.id] = flight.backName
             game.commitStep(id: pending.id)
         }
         try await pause(0.05) //the grid lays the new card out
@@ -504,6 +740,11 @@ struct ScopaGameView: View {
             }
         }
         try await pause(0.36)
+        // Another seat's card turns into the viewer's deck where it lies, to be read before it goes off with what it took.
+        if ArrivingCardView.turns(from: played.backName) {
+            withAnimation(ArrivingCardView.dissolve.speed(motionSpeed)) { updateFlyingCard(played.id) { $0.isDown = true } }
+            try await pause(0.4)
+        }
 
         let takenFlights = taken.compactMap { takenCard -> ScopaFlyingCard? in
             guard let anchor = anchors[.tableCard(takenCard.id)] else { return nil }
@@ -595,8 +836,8 @@ struct ScopaGameView: View {
         change(&flyingCards[index])
     }
 
-    /// Where a seat's card takes off: the player's own card, or the slot at the end of a face-down fan. A watcher's own
-    /// seat has no anchors, so its plays rise from the bottom edge.
+    /// Where a seat's card takes off: the player's own card, or the slot at the end of a face-down fan (a watcher's
+    /// first seat is one too). With no anchor measured yet, it rises from the bottom edge.
     private func launchAnchor(for card: Card, seat: Int) -> CribbageCardAnchor {
         let found: CribbageCardAnchor?
         if seat == game.mySeat {
@@ -608,7 +849,7 @@ struct ScopaGameView: View {
         return found ?? CribbageCardAnchor(center: CGPoint(x: viewSize.width / 2, y: viewSize.height - 60), height: 100)
     }
 
-    /// The marker beside an opponent's plate; the viewer's own captures (and a watcher's seat) slide off the bottom edge.
+    /// The pile marker on the capturing seat's plate (the viewer's own is the line above the hand).
     private func pileAnchor(seat: Int) -> CribbageCardAnchor {
         anchors[.capturePile(seat: seat)] ?? CribbageCardAnchor(center: CGPoint(x: viewSize.width / 2, y: viewSize.height + 60), height: 40)
     }

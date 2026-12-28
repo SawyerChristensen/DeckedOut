@@ -37,8 +37,11 @@ func runFuzz(gamesPerCount: Int) {
                 eventCounts[kind(step.event), default: 0] += 1
 
                 if case .handScored(let results) = step.event {
-                    for (team, r) in results.enumerated() where step.after.bags[team] != bagsBeforeThisDecision[team] + r.bagPoints {
-                        eventCounts["sandbagPenalty", default: 0] += 1
+                    for (team, r) in results.enumerated() {
+                        let fired = step.after.bags[team] != bagsBeforeThisDecision[team] + r.bagPoints
+                        if fired { eventCounts["sandbagPenalty", default: 0] += 1 }
+                        check(r.sandbagPenalty == (fired ? -100 : 0), "\(ctx): the result's sandbag penalty \(r.sandbagPenalty) doesn't match the bag counter")
+                        check(step.after.scores[team] - previousScores[team] == r.total, "\(ctx): team \(team)'s score moved by \(step.after.scores[team] - previousScores[team]), its result totals \(r.total)")
                     }
                     check(step.after.scores != previousScores || results.allSatisfy { $0.contractPoints == 0 && $0.bagPoints == 0 && $0.nilPoints == 0 },
                           "\(ctx): handScored didn't move the score")

@@ -59,6 +59,13 @@ struct GinTranscriptLegacy: View {
             CaptionTextView(isWaiting: isFromMe, altText: opponentWon || playerWon ? winCaption : "Your turn in Gin!")
             
         }
+        .onAppear {
+            //Won by undercut, on the opponent's turn: the winner may never open the game to have it counted there.
+            if !isFromMe, gameState.roundWinner == .receiver {
+                WinTracker.shared.recordWinOnce(for: "Gin Rummy", sessionID: gameState.sessionID)
+                GameCenterManager.shared.reportWin(firstWin: .firstWinGin)
+            }
+        }
         .background( //for measuring & reporting the view height
             GeometryReader { geometry in
                 Color.clear

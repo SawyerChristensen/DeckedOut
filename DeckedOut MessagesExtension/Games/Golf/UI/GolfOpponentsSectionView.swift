@@ -14,6 +14,8 @@ struct GolfOpponentsSectionView: View {
 
     let discardPileZone: CGRect
     let deckZone: CGRect
+    var seating: GolfSeating? = nil // around the piles, on a table in two parts
+    @Environment(\.tableShape) private var shape
 
     private var opponentCount: Int { max(game.seats.count - 1, 1) }
     private var opponentSeats: [Int] {
@@ -26,6 +28,7 @@ struct GolfOpponentsSectionView: View {
     }
 
     private var handScale: CGFloat {
+        if let seating { return seating.scale }
         switch opponentCount {
         case 0...4:
             return 0.5
@@ -36,8 +39,10 @@ struct GolfOpponentsSectionView: View {
         }
     }
     private var screenWidth: CGFloat {
-        game.extensionWidth
+        shape.size.width
     }
+    /// Seats to a row. A shut iPhone Duo is too low for three rows of them.
+    private var columns: Int { shape.pose == .narrow && opponentCount > 4 ? 3 : 2 }
     // Vertical padding applied above AND below the horizontal row divider.
     // Negative values pull rows closer together. Tweak this to control row spacing for 5–6 opponents.
     private var rowDividerVerticalPadding: CGFloat {
@@ -47,7 +52,7 @@ struct GolfOpponentsSectionView: View {
         let cardH: CGFloat = 100 * handScale
         let spacingV: CGFloat = 12 * handScale
         let singleHandHeight = (cardH * 2) + spacingV + 60
-        let rowCount = CGFloat((opponentCount + 1) / 2) //why plus 1?
+        let rowCount = CGFloat((opponentCount + columns - 1) / columns)
         let verticalPadding: CGFloat = 30 + (15 * max(0, rowCount - 1))
         let dividerCount = max(0, rowCount - 1)
         // Each row divider contributes 2pt (its own height) + 2 × verticalPadding
@@ -67,38 +72,70 @@ struct GolfOpponentsSectionView: View {
                 faceUpIndices: game.opponentFaceUpIndices,
                 discardPileZone: discardPileZone,
                 deckZone: deckZone,
+                sizeScale: seating?.scale ?? 1,
                 cardBackName: game.is1v1 ? game.opponentCardBack : game.cardBack(forSeat: opponentSeat)
             )
-            .padding(.vertical, 30)
+            .padding(.vertical, seating == nil ? 30 : 0)
+            .frame(maxHeight: seating == nil ? nil : .infinity)
 
+        } else if let seating {
+            seatsAroundPiles(seating)
         } else {
             multiOpponentGrid
         }
     }
 
+    // MARK: On a table in two parts
+    private func seatsAroundPiles(_ seating: GolfSeating) -> some View {
+        let seats = opponentSeats
+        let left = Array(seats.prefix(seating.onLeft))
+        let above = Array(seats.dropFirst(seating.onLeft).prefix(seating.above))
+        let right = Array(seats.dropFirst(seating.onLeft + seating.above))
+        return HStack(spacing: 0) {
+            if !left.isEmpty { seatGrid(seating.rows(of: left, onLeft: true)) }
+            HStack(spacing: 0) {
+                ForEach(above, id: \.self) { handContainer(forIndex: 0, seatIndex: $0).frame(maxWidth: .infinity) }
+                if above.isEmpty { Color.clear }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.top, GolfSeating.topPadding)
+            .frame(width: left.isEmpty ? nil : seating.pilesWidth)
+            if !right.isEmpty { seatGrid(seating.rows(of: right, onLeft: false)) }
+        }
+        .frame(width: screenWidth)
+    }
+
+    private func seatGrid(_ rows: [[Int]]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 0) {
+                    ForEach(row, id: \.self) { handContainer(forIndex: 0, seatIndex: $0).frame(maxWidth: .infinity) }
+                }
+                .frame(maxHeight: .infinity)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     @ViewBuilder
     private var multiOpponentGrid: some View {
         let seats = opponentSeats
-        let rows = stride(from: 0, to: seats.count, by: 2).map {
-            Array(seats[$0..<min($0 + 2, seats.count)])
+        let rows = stride(from: 0, to: seats.count, by: columns).map {
+            Array(seats[$0..<min($0 + columns, seats.count)])
         }
         
         VStack(spacing: 10) {
             ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, rowSeats in
                 HStack(spacing: 0) {
-                    // Left Opponent
-                    handContainer(forIndex: rowIndex * 2, seatIndex: rowSeats[0])
-                        .frame(maxWidth: .infinity)
-                    
-                    if rowSeats.count > 1 {
-                        // Divider between columns
-                        Divider()
-                            .frame(width: 2)
-                            .overlay(Color.white.opacity(0.3))
-                            .padding(.vertical, 5)
-                        
-                        // Right Opponent
-                        handContainer(forIndex: (rowIndex * 2) + 1, seatIndex: rowSeats[1])
+                    ForEach(Array(rowSeats.enumerated()), id: \.element) { column, seatIndex in
+                        if column > 0 {
+                            // Divider between columns
+                            Divider()
+                                .frame(width: 2)
+                                .overlay(Color.white.opacity(0.3))
+                                .padding(.vertical, 5)
+                        }
+                        handContainer(forIndex: rowIndex * columns + column, seatIndex: seatIndex)
                             .frame(maxWidth: .infinity)
                     } //else {
                         // Keep grid balanced if there is an odd number of opponents (fills empty right space)
@@ -118,7 +155,7 @@ struct GolfOpponentsSectionView: View {
             }
         }
         .padding(.top, 10)
-        .padding(.vertical, opponentCount > 4 ? 50 : 10)
+        .padding(.vertical, opponentCount > 4 && columns == 2 ? 50 : 10)
         //.padding(.bottom, 5)
         .frame(width: screenWidth, height: frameHeight)
     }

@@ -13,9 +13,10 @@ Nothing is uploaded twice. Each slide goes up once as a library image and both s
 already in the library (same file name and size) is reused; and a slide whose pixels match one already going up for
 another language (English UK's are English's but for slide 2) is placed from that one.
 
-A slot whose placements already show the slides (same images by file name and size, in order) is left alone; any other is
-emptied (its old images stay in the library) and refilled, but only once every new image has been processed, so a failed
-upload never leaves a slot empty. Only a version still being prepared can change; the live version is never touched.
+A slot whose placements already show the slides (same images by file name and size, in order) is left alone; in any other,
+only the slides that changed are replaced (their old images stay in the library), and only once every new image has been
+processed, so a failed upload never leaves a slot short. Only a version still being prepared can change; the live version
+is never touched.
 The plan is printed, and the script asks before changing anything (--yes skips the question).
 
 Usage:
@@ -57,7 +58,8 @@ SETS: dict[str, tuple[str, tuple[int, int], list[tuple[str, str]]]] = {
 LOCALE_FOLDERS: dict[str, str] = {
     "en-US": "English", "en-GB": "English_UK", "ar-SA": "Arabic", "zh-Hans": "Chinese_S", "zh-Hant": "Chinese_T",
     "nl-NL": "Dutch", "fr-FR": "French", "de-DE": "German", "it": "Italian", "ja": "Japanese", "ko": "Korean",
-    "pt-BR": "Portuguese", "es-ES": "Spanish", "vi": "Vietnamese",
+    "pt-BR": "Portuguese", "es-ES": "Spanish", "vi": "Vietnamese", "he": "Hebrew", "th": "Thai", "id": "Indonesian",
+    "ms": "Malay",
 }
 
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
@@ -125,6 +127,20 @@ def placements_in(client: ASCClient, loc_id: str, group: str) -> list[dict]:
         image = ((p.get("relationships") or {}).get("image") or {}).get("data") or {}
         a = images.get(image.get("id"), {})
         out.append({"id": p["id"], "fileName": a.get("fileName"), "fileSize": a.get("fileSize")})
+    return out
+
+
+def key(path: Path) -> tuple[str, int]:
+    return path.name, path.stat().st_size
+
+
+def kept(existing: list[dict], files: list[Path]) -> dict[tuple[str, int], str]:
+    """{(file name, size): placement id} of the placements that already show one of the slides; each slide once."""
+    wanted, out = {key(f) for f in files}, {}
+    for p in existing:
+        k = (p["fileName"], p["fileSize"])
+        if k in wanted and k not in out:
+            out[k] = p["id"]
     return out
 
 
@@ -244,11 +260,11 @@ def main() -> None:
             files = [twins.canonical(p) for p in slides(folder, size)]
             for group, placement_type in slots:
                 existing = placements_in(client, loc_ids[locale], group)
-                same = [(p["fileName"], p["fileSize"]) for p in existing] == [(f.name, f.stat().st_size) for f in files]
+                same = [(p["fileName"], p["fileSize"]) for p in existing] == [key(f) for f in files]
                 plan.append((locale, group, placement_type, files, existing,
                              "same" if same else ("replace" if existing else "new")))
 
-    uploads = sorted({f for p in plan if p[5] != "same" for f in p[3]})
+    uploads = sorted({f for p in plan if p[5] != "same" for f in p[3] if key(f) not in kept(p[4], p[3])})
     to_upload, library = [], {}
     for f in uploads:
         image_id, ref_name = find_library_image(client, lib_id, f)
@@ -261,7 +277,8 @@ def main() -> None:
         borrowed = [f for f in files if f.parent.name != LOCALE_FOLDERS[locale]]
         what = {"same": "up to date, left alone",
                 "new": f"{len(files)} slides",
-                "replace": f"replace {len(existing)} with {len(files)} slides"}[action]
+                "replace": f"replace {', '.join(f.stem[-2:] for f in files if key(f) not in kept(existing, files)) or 'none'}"
+                           f"; {len(kept(existing, files))} of {len(files)} slides stay"}[action]
         if action != "same" and borrowed:
             what += f" ({len(borrowed)} of them {borrowed[0].parent.name}'s, the same pictures)"
         print(f"  {locale:8} {group:38} {what}")
@@ -291,11 +308,13 @@ def main() -> None:
 
     print("\nPlacing")
     for locale, group, placement_type, files, existing, action in work:
+        stay = kept(existing, files)
         for p in existing:   # this version's placements only; their images stay in the library
-            client.delete(f"appAssetLibraryPlacements/{p['id']}")
-        ids = [create_placement(client, loc_ids[locale], library[f], group, placement_type) for f in files]
+            if p["id"] not in stay.values():
+                client.delete(f"appAssetLibraryPlacements/{p['id']}")
+        ids = [stay.get(key(f)) or create_placement(client, loc_ids[locale], library[f], group, placement_type) for f in files]
         order_placements(client, loc_ids[locale], group, ids)
-        print(f"  {locale:8} {group:38} {len(ids)} placed, in order")
+        print(f"  {locale:8} {group:38} {len(ids) - len(stay)} placed, {len(stay)} kept, in order")
     print("\nDone.")
 
 

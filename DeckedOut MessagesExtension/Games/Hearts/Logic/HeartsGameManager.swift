@@ -6,65 +6,172 @@
 import Foundation
 import UIKit
 
-/// Progress through the local turn, saved so collapsing the extension doesn't lose it. Local only, never sent.
-private struct HeartsMidTurnStash: Codable {
-    let turnNumber: Int
-    let decisions: [HeartsDecision]
-    let seenStepCount: Int  // how many steps of this turn's queue (incoming replay + local steps) had already animated
-}
-
 // MARK: The Game Engine
-/// Thin shell around `HeartsTable`: loads and sends payloads, owns the animation queue, and exposes display state.
-/// The rules live entirely in the engine; this class never scores anything itself.
-class HeartsManager: ObservableObject, GameEngine, GroupChatCapable {
+/// Hearts on top of `TableSession`, which loads and sends the payloads, runs the lobby and owns the animation queue.
+/// This class adds what only Hearts knows: what its views display and what the player can tap.
+/// The rules live entirely in `HeartsTable`; nothing here scores anything itself.
+final class HeartsManager: TableSession<HeartsTable> {
     static let shared = HeartsManager()
-    static let unclaimedSeat = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
-    private static let placeholderTable = HeartsTable.newGame(seed: 0)
 
-    /// One engine step waiting to be animated. The id pairs each animation with the exact step it animates, so a skip,
-    /// a reload or a rebuilt view can never commit the wrong step.
-    struct PendingStep: Identifiable, Equatable {
-        let id: Int
-        let step: HeartsStep
+    @Published var pendingPass: [Card] = [] //the 0-3 cards picked on the pass bar, not sent until confirmed
+    /// Why the card the player last tapped wasn't played. The view shows it for a moment and clears it.
+    @Published private(set) var refusedPlay: HeartsPlayRefusal? = nil
+    @Published private(set) var refusedPlayCount: Int = 0 //bumped on every refused card, so the same hint can be timed afresh
+    @Published private(set) var refusedPassCount: Int = 0 //bumped when a fourth card is tapped for the pass: the counter shakes
+    /// A scored hand whose results this device still owes its player: the step that scored it has landed, or was
+    /// skipped past, and its panel has not yet been up with nothing over it. Kept on file as well, so closing the
+    /// extension doesn't lose it. The view calls `handResultWasShown(_:)` once the panel has been up.
+    @Published private(set) var unshownHandResult: HeartsHandResult? = nil
+
+    /// The kept results that nothing else is about to show: the view puts their panel up before anything newer,
+    /// once no notice is in the way. While the step that scored the hand is itself waiting in the queue, that step
+    /// puts the panel up, in its place after the last trick. That only settles who shows the panel. Whether it is
+    /// owed is the record's business alone: a turn is played back from the first step that had not been seen, so
+    /// a player who closed with the panel up finds its step behind them and the results still on file.
+    var owedHandResult: HeartsHandResult? {
+        guard let result = unshownHandResult else { return nil }
+        let isQueued = pendingSteps.contains { pending in
+            if case .handScored(let queued) = pending.step.event { return queued == result }
+            return false
+        }
+        return isQueued ? nil : result
     }
 
-    @Published var extensionWidth: CGFloat = 375
-    @Published var sessionID: UUID? = nil
-    @Published var turnNumber: Int = 0
-    @Published var mySeat: Int? = nil //nil while watching a game without a seat
-    var seats: [UUID] = []
-    var localParticipantID: UUID? = nil
-    var hasPerformedInitialLoad: Bool = false //stays local. this is just for the 0.5 delay in game view when you open a message
-    let is1v1: Bool = false //Hearts always needs four players, so there is never a 1v1 game
+    /// The steps the player's own taps queued during this visit, by id. The player knows which card they just
+    /// played, so it lands without being told. The same step coming back from a payload (the extension closed
+    /// before it was shown) is told like anyone else's.
+    private var liveStepIDs: Set<Int> = []
+    private var isCommittingLiveStep = false
 
-    @Published var seatCardBacks: [String] = [] //parallel to `seats`; updated each turn
+    private var moveSummary: String? = nil
 
-    // Multiplayer join flow
-    @Published var isJoiningPhase: Bool = false
-    @Published var isSettlingAfterJoin: Bool = false
-    @Published var joinWasOverwritten: Bool = false
-    var pendingJoinState: HeartsV2GameState? = nil
+    private init() {
+        super.init(placeholder: HeartsTable.newGame(seed: 0))
+    }
 
-    // The game. Views render `displayTable`; `table` is authoritative and only MessagesViewController reads it.
-    @Published private(set) var table: HeartsTable = HeartsManager.placeholderTable
-    @Published private(set) var displayTable: HeartsTable = HeartsManager.placeholderTable
-    @Published private(set) var pendingSteps: [PendingStep] = []
-    @Published private(set) var stepsGeneration: Int = 0      // bumped on every append, replace, skip and reset
-    @Published private(set) var stepsResetGeneration: Int = 0 // bumped only when the queue is replaced, skipped or reset: the view restarts its driver on these
-    @Published var pendingPass: [Card] = [] //the 0-3 cards picked on the pass bar, not sent until confirmed
-    @Published private(set) var requiresUpdate: Bool = false  // the payload came from a newer app version
+    // MARK: - What the session asks of the game
 
-    private var turnStartTable: HeartsTable? = nil
-    private var turnDecisions: [HeartsDecision] = []
-    private var nextStepID: Int = 0
-    private var turnStepCount: Int = 0 //steps queued for the loaded turn: its replay plus the local steps
-    private var hasRevealedGameEnd: Bool = false
+    override var gameType: GameType { .hearts }
 
-    private init() {} // values are already initialized here ^
+    /// Exactly four seats, so it takes a conversation of at least four people.
+    override func seatCount(forChatOf people: Int) -> Int? { people >= 4 ? 4 : nil }
+    override func newTable(seatCount: Int, seed: UInt64) -> HeartsTable { .newGame(seed: seed) }
+    override func seatWon(_ seat: Int, in table: HeartsTable) -> Bool { table.winningSeat == seat }
 
-    // The View Controller will listen to these to know when to send the message
-    var onTurnCompleted: ((Data, GameType) -> Void)?
-    var onJoinCompleted: ((Data, GameType) -> Void)?
+    override func recordWin(sessionID: UUID) {
+        WinTracker.shared.recordWinOnce(for: "Hearts", sessionID: sessionID)
+        GameCenterManager.shared.reportWin(firstWin: .firstWinHearts)
+    }
+
+    override func didRevealGameEnd(didWin: Bool) {
+        SoundManager.instance.playGameEnd(didWin: didWin)
+    }
+
+    override func didCommit(_ step: HeartsStep) {
+        switch step.event {
+        case .passed, .exchanged:
+            HapticManager.instance.playCardReorder() //cards changing hands: a tick
+        case .played:
+            SoundManager.instance.playCardSlap()
+            HapticManager.instance.playCardSlap()
+        case .trickWon(_, _, let points):
+            // The Queen of Spades changing hands is the hand's big moment: a thump for her trick, a tick for any other.
+            if points >= 13 { HapticManager.instance.playCardSlap() } else { HapticManager.instance.playCardReorder() }
+        case .handScored(let result):
+            // Its panel is going up now, and from here the results are owed, on file, until the view says the panel
+            // has been up with nothing over it. Whoever closes on the panel finds its step behind them on the next
+            // open (their own turn played back and a catch-up both go on from the first step not yet seen), and a
+            // "Your move wasn't sent." notice can be over the table already, or come up while the panel is: nobody
+            // reads a panel under that. The game's last hand is no different: the end screen waits for its panel.
+            saveHandResult(result, forHand: step.after.handNumber + 1)
+            unshownHandResult = result
+            if result.moonShooter != nil { HapticManager.instance.playCardSlap() }
+        case .newDeal:
+            SoundManager.instance.playCardDeal()
+        case .gameWon:
+            break //the base reveals the end of the game, with its own sound
+        }
+        announcements(for: step, isLive: isCommittingLiveStep).forEach(Self.postAnnouncement)
+    }
+
+    /// Notes whether the step is one the player's own tap queued during this visit, for what `didCommit` says about it.
+    override func commitStep(id: Int) {
+        isCommittingLiveStep = pendingSteps.first?.id == id && liveStepIDs.remove(id) != nil
+        super.commitStep(id: id)
+        isCommittingLiveStep = false
+    }
+
+    override func didLoad(keepingInput: Bool) {
+        // A pass being picked survives a message arriving for the game on screen, as far as its cards are still the player's to pass.
+        if keepingInput, let seat = mySeat, table.phase == .passing, table.actor == seat {
+            pendingPass = pendingPass.filter { table.hands[seat].contains($0) }
+        } else {
+            pendingPass = []
+        }
+        refusedPlay = nil
+        if !keepingInput { liveStepIDs = [] } //a bubble being opened starts the queue over: nothing in it is the player's doing on this visit
+
+        // Results kept from a hand whose panel was cut short or skipped past are still worth showing while the hand after
+        // it is being played, or once the game it ended is over. A message arriving for the game on screen changes nothing
+        // about them: they are either set already (a skip, or their step has landed) or still on their way through the queue.
+        let record = sessionID.flatMap(handResultRecord)
+        let next = Self.handAfterLastScored(in: table)
+        if let record, record.handNumber == next {
+            if !keepingInput { unshownHandResult = record.result }
+        } else if let record, record.handNumber > next {
+            // Ahead of what was loaded: the turn that ended the hand isn't in this message. Either nothing has been
+            // sent yet (the player is first to act in the next hand as well) and the turn is in the mid-turn stash, which
+            // `restoreStashExtra` takes up from there, or this is an older bubble, and the results wait for the right one.
+            unshownHandResult = nil
+        } else {
+            forgetHandResult()
+        }
+    }
+
+    override func didPerform(_ decision: HeartsDecision, steps: [HeartsStep]) {
+        refusedPlay = nil
+        liveStepIDs.formUnion(pendingSteps.suffix(steps.count).map(\.id)) //the steps this decision has just queued
+    }
+
+    override func willSend() {
+        moveSummary = moveSummary(for: turnDecisions)
+    }
+
+    /// "Played Queen of Spades": what every notification of a move says, so a group isn't told "Your turn" hundreds of times.
+    override var lastMoveSummary: String? { moveSummary }
+
+    // A pass picked but not confirmed survives closing the extension.
+    override func stashExtra() -> Data? {
+        pendingPass.isEmpty ? nil : try? JSONEncoder().encode(pendingPass)
+    }
+
+    override func restoreStashExtra(_ data: Data?) {
+        // The stashed turn is back on the table. If it ended a hand, that hand's results are owed again unless the
+        // panel had its time before the extension closed (`didLoad` could not tell yet: the table was a hand behind).
+        if let record = sessionID.flatMap(handResultRecord), record.handNumber == Self.handAfterLastScored(in: table) {
+            unshownHandResult = record.result
+        }
+        guard let data, let picked = try? JSONDecoder().decode([Card].self, from: data),
+              let seat = mySeat, table.phase == .passing, table.actor == seat else { return }
+        var seen = Set<Int>()
+        pendingPass = Array(picked.filter { table.hands[seat].contains($0) && seen.insert($0.id).inserted }.prefix(3))
+    }
+
+    /// Skip jumps over a results panel like everything else, but what a hand cost isn't an animation: it is kept
+    /// and shown once the table has settled. A skip to the end of the game goes to its end screen, which has the totals.
+    override func skipPendingSteps() {
+        if let final = pendingSteps.last?.step.after {
+            if final.isOver {
+                forgetHandResult()
+            } else if let result = Self.lastHandResult(in: pendingSteps.map(\.step)) {
+                saveHandResult(result, forHand: final.handNumber)
+                unshownHandResult = result
+            }
+        }
+        liveStepIDs = []
+        super.skipPendingSteps()
+        turnAnnouncements.forEach(Self.postAnnouncement)
+    }
 
     enum TurnPhase {
         case animationPhase // Steps are still animating
@@ -75,26 +182,16 @@ class HeartsManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     var phase: TurnPhase {
-        guard mySeat != nil else { return .idlePhase } // watchers never get input or a win screen
-        if !pendingSteps.isEmpty { return .animationPhase }
-        if displayTable.phase == .gameOver { return .gameEndPhase }
-        // Passing never opens while a seat is empty, even if the engine says it's the first seat's turn to pass.
-        guard lobbyIsFull, !isJoiningPhase, !requiresUpdate, displayTable.actor == mySeat else { return .idlePhase }
-        return displayTable.phase == .passing ? .passingPhase : .playPhase
+        switch moment {
+        case .idle: return .idlePhase
+        case .animating: return .animationPhase
+        case .over: return .gameEndPhase
+        case .deciding: return displayTable.phase == .passing ? .passingPhase : .playPhase
+        }
     }
-
-    var needsToJoin: Bool {
-        guard isJoiningPhase, let lpID = localParticipantID else { return false }
-        return !seats.contains(lpID)
-    }
-
-    var lobbyIsFull: Bool { !seats.contains(Self.unclaimedSeat) }
-    var waitingForPlayers: Bool { !lobbyIsFull }
 
     // MARK: - Display state (views read only these)
 
-    /// The seat the table is drawn from. Watchers are anchored on seat 0.
-    var viewerSeat: Int { mySeat ?? 0 }
     var leftOpponentSeat: Int { (viewerSeat + 1) % 4 }
     var acrossOpponentSeat: Int { (viewerSeat + 2) % 4 }
     var rightOpponentSeat: Int { (viewerSeat + 3) % 4 }
@@ -107,11 +204,22 @@ class HeartsManager: ObservableObject, GameEngine, GroupChatCapable {
     var scores: [Int] { displayTable.scores }
     var myScore: Int { displayTable.scores.indices.contains(viewerSeat) ? displayTable.scores[viewerSeat] : 0 }
 
+    /// The seats from the lowest total up, which is first place down. Seats level on points keep their order round the table from the viewer.
+    var standings: [Int] {
+        (0..<4).map { (viewerSeat + $0) % 4 }.enumerated()
+            .sorted { (displayTable.scores[$0.element], $0.offset) < (displayTable.scores[$1.element], $1.offset) }
+            .map(\.element)
+    }
+
     /// Always shown sorted: suit, then rank high to low with Ace high (Hearts has no reason to keep the dealt order).
     var displayedPlayerHand: [Card] {
         guard let seat = mySeat, displayTable.hands.indices.contains(seat) else { return [] }
+        return Self.sorted(displayTable.hands[seat])
+    }
+
+    static func sorted(_ hand: [Card]) -> [Card] {
         func strength(_ card: Card) -> Int { card.rank == .ace ? 14 : card.rank.rawValue + 1 }
-        return displayTable.hands[seat].sorted { ($0.suit.rawValue, strength($1)) < ($1.suit.rawValue, strength($0)) }
+        return hand.sorted { ($0.suit.rawValue, strength($1)) < ($1.suit.rawValue, strength($0)) }
     }
 
     /// Cards the viewer got in this hand's exchange, so the hand can mark them "new" until the first trick is done.
@@ -125,32 +233,25 @@ class HeartsManager: ObservableObject, GameEngine, GroupChatCapable {
         return Set(displayTable.legalPlays(forSeat: viewerSeat).map(\.id))
     }
 
-    var displayIsGameOver: Bool { phase == .gameEndPhase }
-    var displayPlayerHasWon: Bool { displayIsGameOver && mySeat != nil && displayTable.winningSeat == mySeat }
-    var displayOpponentHasWon: Bool { displayIsGameOver && !displayPlayerHasWon }
-
-    /// Returns the card-back image name for a specific seat. The local player's own seat always shows their equipped back.
-    func cardBack(forSeat seat: Int) -> String {
-        if seat == mySeat { return CurrentTheme.shared.selectedName }
-        return seatCardBacks.indices.contains(seat) ? seatCardBacks[seat] : "cardBackRed"
+    /// How many cards at the end of a seat's face-down fan are spoken for: the 3 it has passed, which stay in its
+    /// hand until the exchange. (The viewer's own stay raised in the hand instead.)
+    func passedCardCount(forSeat seat: Int) -> Int {
+        guard displayTable.phase == .passing, displayTable.passes.indices.contains(seat), let passed = displayTable.passes[seat] else { return 0 }
+        return passed.count
     }
 
     // MARK: - GameEngine (authoritative, for MessagesViewController's send-time captions only)
 
-    var playerHand: [Card] {
+    override var playerHand: [Card] {
         guard let seat = mySeat, table.hands.indices.contains(seat) else { return [] }
         return table.hands[seat]
     }
-    var discardPile: [Card] { [] } //hearts has no discard pile
-    var isGameOver: Bool { table.phase == .gameOver }
-    var playerHasWon: Bool { mySeat != nil && table.winningSeat == mySeat }
-    var opponentHasWon: Bool { isGameOver && !playerHasWon }
 
     // MARK: - Player actions
 
     /// Adds the card to the pending pass (up to 3) or takes it back out.
     func togglePassCard(_ card: Card) {
-        guard phase == .passingPhase else {
+        guard phase == .passingPhase, displayedPlayerHand.contains(card) else {
             HapticManager.instance.playErrorFeedback()
             return
         }
@@ -160,6 +261,7 @@ class HeartsManager: ObservableObject, GameEngine, GroupChatCapable {
             pendingPass.append(card)
         } else {
             HapticManager.instance.playErrorFeedback()
+            refusedPassCount += 1
             return
         }
         HapticManager.instance.playCardReorder()
@@ -172,420 +274,68 @@ class HeartsManager: ObservableObject, GameEngine, GroupChatCapable {
         }
         let cards = pendingPass
         pendingPass = []
-        perform(.pass(cards))
+        if !perform(.pass(cards)) { pendingPass = cards }
     }
 
     func play(_ card: Card) {
-        guard phase == .playPhase, playableCardIDs.contains(card.id) else {
+        guard phase == .playPhase else {
             HapticManager.instance.playErrorFeedback()
+            return
+        }
+        guard playableCardIDs.contains(card.id) else {
+            HapticManager.instance.playErrorFeedback()
+            if let refusal = displayTable.refusal(of: card, forSeat: viewerSeat) {
+                refusedPlay = refusal
+                refusedPlayCount += 1
+                Self.postAnnouncement(Self.hint(for: refusal))
+            }
             return
         }
         perform(.play(card))
     }
 
-    // MARK: - Step queue
-
-    /// Called by the view once `pendingSteps.first` has visibly happened. Does nothing unless `id` is still first in line.
-    func commitStep(id: Int) {
-        guard let pending = pendingSteps.first, pending.id == id else { return }
-        pendingSteps.removeFirst()
-        displayTable = pending.step.after
-
-        switch pending.step.event {
-        case .played:
-            SoundManager.instance.playCardSlap()
-            HapticManager.instance.playCardSlap()
-        case .newDeal:
-            SoundManager.instance.playCardDeal()
-        default:
-            break
-        }
-        revealGameEndIfNeeded()
+    /// The hint for a refused card has been up long enough.
+    func clearRefusedPlay() {
+        refusedPlay = nil
     }
 
-    /// Jumps straight to the end of the queue with no per-step sounds.
-    func skipPendingSteps() {
-        guard let last = pendingSteps.last else { return }
-        displayTable = last.step.after
-        pendingSteps = []
-        stepsGeneration += 1
-        stepsResetGeneration += 1
-        revealGameEndIfNeeded()
+    // MARK: - A hand's results, until they've been seen
+
+    private struct HandResultRecord: Codable {
+        let handNumber: Int // the hand that follows the scored one, also where the game ended instead of dealing it
+        let result: HeartsHandResult
     }
 
-    /// Plays the result once per load, when the finished game is actually on screen.
-    func revealGameEndIfNeeded() {
-        guard pendingSteps.isEmpty, displayTable.phase == .gameOver, !hasRevealedGameEnd else { return }
-        hasRevealedGameEnd = true
-        guard mySeat != nil else { return } //watchers get no result sound
-        let didWin = displayTable.winningSeat == mySeat
-        SoundManager.instance.playGameEnd(didWin: didWin)
-        if didWin, let sessionID {
-            WinTracker.shared.recordWinOnce(for: "Hearts", sessionID: sessionID)
-            GameCenterManager.shared.reportWin(firstWin: .firstWinHearts)
-        }
+    /// The `handNumber` of a record that is about the last hand scored in `table`.
+    private static func handAfterLastScored(in table: HeartsTable) -> Int { table.isOver ? table.handNumber + 1 : table.handNumber }
+
+    private func handResultKey(_ sessionID: UUID) -> String { "hearts_handResult_\(sessionID.uuidString)" }
+
+    private func handResultRecord(_ sessionID: UUID) -> HandResultRecord? {
+        SessionRecords.data(forKey: handResultKey(sessionID)).flatMap { try? JSONDecoder().decode(HandResultRecord.self, from: $0) }
     }
 
-    private func enqueue(_ steps: [HeartsStep]) {
-        guard !steps.isEmpty else { return }
-        pendingSteps += steps.map { step in
-            nextStepID += 1
-            return PendingStep(id: nextStepID, step: step)
-        }
-        turnStepCount += steps.count
-        stepsGeneration += 1
+    private func saveHandResult(_ result: HeartsHandResult, forHand handNumber: Int) {
+        guard let sessionID, let data = try? JSONEncoder().encode(HandResultRecord(handNumber: handNumber, result: result)) else { return }
+        SessionRecords.set(data, forKey: handResultKey(sessionID))
     }
 
-    private func replaceQueue(displaying start: HeartsTable, with steps: [HeartsStep]) {
-        displayTable = start
-        pendingSteps = steps.map { step in
-            nextStepID += 1
-            return PendingStep(id: nextStepID, step: step)
-        }
-        turnStepCount = steps.count
-        stepsGeneration += 1
-        stepsResetGeneration += 1
+    private func forgetHandResult() {
+        unshownHandResult = nil
+        if let sessionID { SessionRecords.remove(handResultKey(sessionID)) }
     }
 
-    // MARK: - Turns
-
-    private func perform(_ decision: HeartsDecision) {
-        guard let seat = mySeat, lobbyIsFull else { return }
-        var next = table
-        guard let steps = try? next.apply(decision, by: seat) else {
-            HapticManager.instance.playErrorFeedback()
-            return
-        }
-        if turnStartTable == nil { turnStartTable = table }
-        table = next
-        turnDecisions.append(decision)
-        enqueue(steps)
-
-        // Send as soon as the turn passes rather than after the animation: conversation.send needs a recent touch,
-        // and the user may close the extension mid-animation. A trick's winner leads the next one, so they keep acting.
-        if next.actor != seat {
-            sendGameState()
-        } else {
-            stashMidTurn()
-        }
+    /// The view has had the panel for `result` up with nothing over it, or the player skipped on while it was up.
+    /// If those are the results being kept, nothing is owed any more.
+    func handResultWasShown(_ result: HeartsHandResult) {
+        guard unshownHandResult == result else { return }
+        forgetHandResult()
     }
 
-    private func sendGameState() {
-        guard let sessionID, let seat = mySeat else { return }
-        var outgoingBacks = seatCardBacks
-        if outgoingBacks.count < seats.count {
-            outgoingBacks.append(contentsOf: Array(repeating: "cardBackRed", count: seats.count - outgoingBacks.count))
+    private static func lastHandResult(in steps: [HeartsStep]) -> HeartsHandResult? {
+        for step in steps.reversed() {
+            if case .handScored(let result) = step.event { return result }
         }
-        if outgoingBacks.indices.contains(seat) {
-            outgoingBacks[seat] = CurrentTheme.shared.selectedName
-        }
-        let state = HeartsV2GameState(
-            schemaVersion: HeartsV2GameState.currentSchemaVersion,
-            sessionID: sessionID,
-            turnNumber: turnNumber + 1,
-            seats: seats,
-            seatCardBacks: outgoingBacks,
-            table: table,
-            turnStartTable: turnStartTable,
-            turnDecisions: turnDecisions,
-            lastActorSeat: seat)
-        guard let stateData = try? JSONEncoder().encode(state) else {
-            print("Error: Failed to encode HeartsV2GameState into Data.")
-            return
-        }
-
-        seatCardBacks = outgoingBacks
-        turnNumber += 1
-        turnStartTable = nil
-        turnDecisions = []
-        UserDefaults.standard.removeObject(forKey: stashKey(sessionID))
-        UserDefaults.standard.set(stateData, forKey: lastSentKey(sessionID))
-
-        // Deferred a tick, like Crazy 8s, so SwiftUI applies the queued steps before MVC can collapse the extension.
-        Task { @MainActor [weak self] in
-            self?.onTurnCompleted?(stateData, .hearts)
-        }
-    }
-
-    // MARK: - Mid-turn stash
-
-    private func stashKey(_ sessionID: UUID) -> String { "midTurn_\(sessionID.uuidString)" }
-    private func lastSentKey(_ sessionID: UUID) -> String { "hearts_lastSent_\(sessionID.uuidString)" }
-
-    private func stashMidTurn() {
-        guard let sessionID, mySeat != nil else { return }
-        let seenStepCount = max(0, turnStepCount - pendingSteps.count)
-        guard !turnDecisions.isEmpty || seenStepCount > 0 else {
-            UserDefaults.standard.removeObject(forKey: stashKey(sessionID))
-            return
-        }
-        let stash = HeartsMidTurnStash(turnNumber: turnNumber, decisions: turnDecisions, seenStepCount: seenStepCount)
-        if let encoded = try? JSONEncoder().encode(stash) {
-            UserDefaults.standard.set(encoded, forKey: stashKey(sessionID))
-        }
-    }
-
-    func saveMidTurnState(conversationID: String) {
-        stashMidTurn()
-    }
-
-    func clearMidTurnState(conversationID: String) {
-        guard let sID = sessionID else { return }
-        UserDefaults.standard.removeObject(forKey: stashKey(sID))
-    }
-
-    /// Rebuilds the turn's queue (incoming replay, then the stashed decisions' steps) and resumes where the user left off.
-    private func restoreMidTurnStash(replayStart: HeartsTable?, replaySteps: [HeartsStep]) {
-        guard let sessionID, let seat = mySeat,
-              let data = UserDefaults.standard.data(forKey: stashKey(sessionID)),
-              let stash = try? JSONDecoder().decode(HeartsMidTurnStash.self, from: data) else { return }
-
-        guard stash.turnNumber == turnNumber else {
-            UserDefaults.standard.removeObject(forKey: stashKey(sessionID)) //stale: from an older turn
-            return
-        }
-
-        var rebuilt = replaySteps
-        if !stash.decisions.isEmpty, table.actor == seat {
-            var next = table
-            var applied: [HeartsDecision] = []
-            var steps: [HeartsStep] = []
-            for decision in stash.decisions {
-                guard let more = try? next.apply(decision, by: seat) else { break }
-                applied.append(decision)
-                steps += more
-            }
-            if !applied.isEmpty {
-                turnStartTable = table
-                table = next
-                turnDecisions = applied
-                rebuilt += steps
-            }
-        }
-
-        let start = replayStart ?? turnStartTable ?? table
-        let seen = min(stash.seenStepCount, rebuilt.count)
-        replaceQueue(displaying: seen == 0 ? start : rebuilt[seen - 1].after, with: Array(rebuilt.dropFirst(seen)))
-        turnStepCount = rebuilt.count
-    }
-
-    // MARK: - Loading
-
-    func loadState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID = UUID(), is1v1: Bool = false, conversationID: String, isExplicitChange: Bool = false) {
-        guard let state = try? JSONDecoder().decode(HeartsV2GameState.self, from: data) else {
-            print("Error: Failed to decode HeartsV2GameState from data.")
-            resetToInit() //never leave another session's game on screen
-            return
-        }
-        loadV2State(state: newestSent(state), localParticipantID: localParticipantID, isExplicitChange: isExplicitChange)
-    }
-
-    /// If this device already sent a later turn of the same game, open that instead of the older bubble,
-    /// so reopening a stale message can't let the player replay a turn and fork the session.
-    private func newestSent(_ state: HeartsV2GameState) -> HeartsV2GameState {
-        guard let data = UserDefaults.standard.data(forKey: lastSentKey(state.sessionID)),
-              let sent = try? JSONDecoder().decode(HeartsV2GameState.self, from: data),
-              sent.turnNumber > state.turnNumber else { return state }
-        return sent
-    }
-
-    private func loadV2State(state: HeartsV2GameState, localParticipantID: UUID, isExplicitChange: Bool) {
-        let isInitialLoad = (self.sessionID == nil) //is the game manager currently empty? (user is on main menu and hasnt tapped a bubble yet)
-        let isSameSession = (self.sessionID == state.sessionID) //is this the game we are already looking at?
-        let isNewTurn = state.turnNumber > self.turnNumber //is it a newer turn than what we have in memory?
-        let isConcurrentWinner = isSameSession &&
-                                    (state.turnNumber == self.turnNumber) &&
-                                    (state.seats.map { $0.uuidString }.joined() > self.seats.map { $0.uuidString }.joined())
-
-        guard isExplicitChange || isInitialLoad || (isSameSession && isNewTurn) || isConcurrentWinner else {
-            return
-        }
-        guard state.seats.count == 4 else {
-            print("Error: Invalid HeartsV2GameState.")
-            resetToInit()
-            return
-        }
-        if isExplicitChange { resetToInit() }
-
-        let seat = state.seats.firstIndex(of: localParticipantID)
-        self.mySeat = seat
-        self.localParticipantID = localParticipantID
-
-        let joinRecord = "hearts_joined_\(state.sessionID.uuidString)"
-        if seat == nil, UserDefaults.standard.data(forKey: joinRecord) != nil { //the user is missing from seats but we have a record of them joining
-            if state.seats.contains(Self.unclaimedSeat) { //another player took the seat at the same moment: offer the join again
-                self.pendingJoinState = state
-                self.seats = state.seats
-                self.turnNumber = state.turnNumber
-                self.isJoiningPhase = true
-                self.joinWasOverwritten = true
-                return
-            }
-            UserDefaults.standard.removeObject(forKey: joinRecord) //the table filled without us: watch instead
-        }
-
-        let inPlace = isSameSession && !isExplicitChange
-        let previousTable = table
-        let wasAnimating = !pendingSteps.isEmpty
-
-        self.sessionID = state.sessionID
-        self.turnNumber = state.turnNumber
-        self.seats = state.seats
-        var incomingBacks = state.seatCardBacks ?? Array(repeating: "cardBackRed", count: state.seats.count)
-        if incomingBacks.count < state.seats.count {
-            incomingBacks.append(contentsOf: Array(repeating: "cardBackRed", count: state.seats.count - incomingBacks.count))
-        }
-        self.seatCardBacks = incomingBacks
-        self.requiresUpdate = state.schemaVersion > HeartsV2GameState.currentSchemaVersion
-        self.table = state.table
-        self.turnStartTable = nil
-        self.turnDecisions = []
-        self.pendingPass = []
-
-        // Joining phase: unclaimed seats remain
-        if state.seats.contains(Self.unclaimedSeat) {
-            self.isJoiningPhase = true
-            self.pendingJoinState = state
-            let emptySeatCount = state.seats.filter { $0 == Self.unclaimedSeat }.count
-            if seat == nil && emptySeatCount == 1 { // exactly one seat left: take it silently; the first move announces it
-                Task { @MainActor in
-                    self.joinGame(shouldBroadcast: false)
-                }
-                return
-            }
-            replaceQueue(displaying: table, with: [])
-            return
-        }
-
-        // The game has started!
-        self.isJoiningPhase = false
-        self.pendingJoinState = nil
-
-        // Everyone but the actor replays the turn: the next player and the watchers alike.
-        var replayStart: HeartsTable? = nil
-        var replaySteps: [HeartsStep] = []
-        if let actor = state.lastActorSeat, actor != seat, let start = state.turnStartTable,
-           let steps = HeartsTable.replay(from: start, decisions: state.turnDecisions, by: actor, expecting: state.table),
-           !steps.isEmpty {
-            replayStart = start
-            replaySteps = steps
-        }
-        presentTurn(start: replayStart, steps: replaySteps, continuesShownTurn: inPlace && wasAnimating && replayStart == previousTable)
-
-        if seat != nil {
-            restoreMidTurnStash(replayStart: replayStart, replaySteps: replaySteps)
-        }
-    }
-
-    /// Queues the loaded turn's replay. A turn that picks up exactly where the one on screen ends is appended behind it.
-    private func presentTurn(start: HeartsTable?, steps: [HeartsStep], continuesShownTurn: Bool) {
-        guard let start, !steps.isEmpty else {
-            replaceQueue(displaying: table, with: []) //nothing to animate (or the replay didn't match): show the table as sent
-            return
-        }
-        if continuesShownTurn {
-            enqueue(steps)
-            turnStepCount = steps.count
-        } else {
-            replaceQueue(displaying: start, with: steps)
-        }
-    }
-
-    private func resetToInit() {
-        self.sessionID = nil
-        self.turnNumber = 0
-        self.seats = []
-        self.mySeat = nil
-        self.localParticipantID = nil
-        self.seatCardBacks = []
-        self.isJoiningPhase = false
-        self.isSettlingAfterJoin = false
-        self.joinWasOverwritten = false
-        self.pendingJoinState = nil
-        self.table = Self.placeholderTable
-        self.displayTable = Self.placeholderTable
-        self.pendingSteps = []
-        self.stepsGeneration += 1
-        self.stepsResetGeneration += 1
-        self.turnStartTable = nil
-        self.turnDecisions = []
-        self.turnStepCount = 0
-        self.pendingPass = []
-        self.requiresUpdate = false
-        self.hasPerformedInitialLoad = false
-        self.hasRevealedGameEnd = false
-    }
-
-    // MARK: - Creating and joining
-
-    /// Always a four-seat lobby, however many people are in the conversation: the creator takes seat 0 and everyone
-    /// else (or nobody yet, in a 1v1 chat) claims a seat by joining. Passing stays closed until every seat is taken.
-    func createNewGameState(seats: [UUID]) -> Data? {
-        guard let creator = seats.first else { return nil }
-        let seed = UInt64.random(in: 0..<(1 << 53)) //JSON-number safe
-        var initialBacks = Array(repeating: "cardBackRed", count: 4)
-        initialBacks[0] = CurrentTheme.shared.selectedName
-
-        let initialState = HeartsV2GameState(
-            schemaVersion: HeartsV2GameState.currentSchemaVersion,
-            sessionID: UUID(),
-            turnNumber: 0,
-            seats: [creator] + Array(repeating: Self.unclaimedSeat, count: 3),
-            seatCardBacks: initialBacks,
-            table: .newGame(seed: seed),
-            turnStartTable: nil,
-            turnDecisions: [],
-            lastActorSeat: nil)
-        return try? JSONEncoder().encode(initialState)
-    }
-
-    func joinGame(shouldBroadcast: Bool = true) {
-        guard let state = pendingJoinState,
-              let lpID = localParticipantID,
-              let joinData = getJoinData(state: state, localParticipantID: lpID) else { return }
-
-        joinWasOverwritten = false
-        pendingJoinState = nil
-        UserDefaults.standard.set(joinData, forKey: "hearts_joined_\(state.sessionID.uuidString)")
-        loadState(from: joinData, isPlayersTurn: false, localParticipantID: lpID, is1v1: false, conversationID: "")
-        if shouldBroadcast {
-            onJoinCompleted?(joinData, .hearts)
-        }
-
-        if isJoiningPhase {
-            isSettlingAfterJoin = true
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 2_000_000_000) // 2s
-                self.isSettlingAfterJoin = false
-            }
-        }
-    }
-
-    func getJoinData(state: HeartsV2GameState, localParticipantID: UUID) -> Data? {
-        guard !state.seats.contains(localParticipantID),
-              let openIndex = state.seats.firstIndex(of: Self.unclaimedSeat) else { return nil }
-
-        var updatedSeats = state.seats
-        updatedSeats[openIndex] = localParticipantID
-
-        var updatedBacks = state.seatCardBacks ?? Array(repeating: "cardBackRed", count: state.seats.count)
-        if updatedBacks.count < updatedSeats.count {
-            updatedBacks.append(contentsOf: Array(repeating: "cardBackRed", count: updatedSeats.count - updatedBacks.count))
-        }
-        updatedBacks[openIndex] = CurrentTheme.shared.selectedName
-
-        // No decision is made by joining: once the last seat fills, the engine's own actor (left of the dealer) passes first.
-        let updatedState = HeartsV2GameState(
-            schemaVersion: HeartsV2GameState.currentSchemaVersion,
-            sessionID: state.sessionID,
-            turnNumber: state.turnNumber + 1,
-            seats: updatedSeats,
-            seatCardBacks: updatedBacks,
-            table: state.table,
-            turnStartTable: nil,
-            turnDecisions: [],
-            lastActorSeat: nil)
-
-        return try? JSONEncoder().encode(updatedState)
+        return nil
     }
 }

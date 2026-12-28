@@ -21,6 +21,7 @@ struct HeartsTrickView: View {
 
     private var cardWidth: CGFloat { cardHeight * 0.7 }
     private var table: HeartsTable { game.displayTable }
+    @State private var hasAppeared = false //cards already lying when the table opens are simply there; later ones land
 
     var body: some View {
         ZStack {
@@ -30,6 +31,7 @@ struct HeartsTrickView: View {
             heartsBrokenBadge
         }
         .frame(width: cardWidth * 3 + 16, height: cardHeight * 1.7)
+        .onAppear { hasAppeared = true }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Current trick", comment: "Hearts VoiceOver label for the cards played to the trick in progress"))
         .accessibilityValue(Text(verbatim: accessibilityValue))
@@ -58,14 +60,15 @@ struct HeartsTrickView: View {
                 .strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 .frame(width: cardWidth, height: cardHeight)
             if let card {
-                CardView(frontImage: card.imageName, cardHeight: cardHeight)
+                LandedCardView(frontImage: card.imageName, ownerBack: seat == game.mySeat ? nil : game.cardBack(forSeat: seat), cardHeight: cardHeight, justLanded: hasAppeared)
+                    .id(card.id)
                     .frame(width: cardWidth, height: cardHeight)
                     .shadow(color: isWinning ? Color.winYellow : (isLeader ? .white.opacity(0.55) : .black.opacity(0.3)), radius: isWinning ? 12 : (isLeader ? 8 : 5)) //the lead is marked
                     .opacity(hiddenSeats.contains(seat) ? 0 : 1)
                     .transition(.identity) //the flying card is already on this spot when it lands
             }
         }
-        .reportsCribbageAnchor(offset: position, height: cardHeight) { onAnchor(.trickSlot(seat: seat), $0) }
+        .reportsCribbageAnchor(height: cardHeight) { onAnchor(.trickSlot(seat: seat), $0) }
         .offset(position)
         .zIndex(relative == 0 || relative == 3 ? 1 : 0) //the bottom and right cards lie on top where they overlap
         .animation(.easeInOut(duration: 0.2).speed(motionSpeed), value: isWinning)
@@ -77,18 +80,24 @@ struct HeartsTrickView: View {
             .font(.system(size: cardHeight * 0.2))
             .foregroundStyle(table.heartsBroken ? Color.white.opacity(0.85) : Color.white.opacity(0.18))
             .offset(x: cardWidth * 0.95 + cardWidth * 0.6, y: -cardHeight * 0.66)
+            .opacity(table.isOver ? 0 : 1) //nothing is led any more, and it would stick out from behind the result
             .animation(.easeInOut(duration: 0.3).speed(motionSpeed), value: table.heartsBroken)
             .accessibilityHidden(true)
     }
 
+    /// The cards in the order they were played, so the first one named is the lead, then whether hearts can be led yet.
     private var accessibilityValue: String {
-        let plays = (0..<4).compactMap { relative -> String? in
-            let seat = (game.viewerSeat + relative) % 4
+        let plays = (0..<4).compactMap { offset -> String? in
+            let seat = (table.trickLeader + offset) % 4
             guard table.currentTrick.indices.contains(seat), let card = table.currentTrick[seat] else { return nil }
             return HeartsManager.labeled(game.seatName(seat), HeartsManager.cardName(card))
         }
-        return plays.isEmpty
-            ? String(localized: "No cards played", comment: "Hearts VoiceOver value for an empty trick")
-            : plays.joined(separator: ". ")
+        var parts = plays.isEmpty
+            ? [String(localized: "No cards played", comment: "Hearts VoiceOver value for an empty trick")]
+            : plays
+        if table.heartsBroken, table.phase == .playing {
+            parts.append(String(localized: "Hearts are broken", comment: "Hearts VoiceOver: a heart has been played in this hand, so hearts may now be led"))
+        }
+        return HeartsManager.listed(parts)
     }
 }

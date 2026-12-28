@@ -20,6 +20,9 @@ struct Crazy8sTranscriptLegacy: View {
     private var variant: Crazy8sVariant { gameState.variant ?? .crazy8s }
     private var caption: String {
         let name = variant.displayName
+        if gameState.receiverHand.isEmpty { //the sender's turn made the other player play their last card
+            return String(localized: "You won in \(name)!", comment: "Crazy 8s template win caption/summary when the sender's turn made the other player play their last card, %@ is the game/variant name")
+        }
         return (playerWon || opponentWon)
             ? String(localized: "I won in \(name)!", comment: "Crazy 8s template win caption/summary, %@ is the game/variant name")
             : String(localized: "Your turn in \(name)!", comment: "Crazy 8s template message caption, %@ is the game/variant name")

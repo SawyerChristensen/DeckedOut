@@ -16,6 +16,11 @@ struct Crazy8sRootView: View {
     }
 
     var body: some View {
+        TableShapeReader { screen }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
         if game.needsToJoin || game.isSettlingAfterJoin {
             JoinGameView(
                 game: game,

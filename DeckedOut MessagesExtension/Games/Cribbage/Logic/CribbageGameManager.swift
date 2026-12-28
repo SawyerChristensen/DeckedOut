@@ -8,104 +8,238 @@
 import Foundation
 import UIKit
 
-/// One engine step waiting to be animated. The id pairs each animation with the exact step it animates, so a skip,
-/// a reload or a rebuilt view can never commit the wrong step (SPEC A6).
-struct PendingStep: Identifiable, Equatable {
-    let id: Int
-    let step: CribbageStep
-}
-
-/// Progress through the local turn, saved so collapsing the extension doesn't lose it (SPEC A13). Local only, never sent.
-private struct CribbageMidTurnStash: Codable {
-    let turnNumber: Int
-    let decisions: [CribbageDecision]
-    let selectedForCrib: [Card]
-    let seenStepCount: Int  // how many steps of this turn's queue (incoming replay + local steps) had already animated
-    let handNumber: Int?    // lets a crib pick made while waiting survive the message that makes it your turn
-}
-
 // MARK: The Game Engine
-/// Thin shell around `CribbageTable`: loads and sends payloads, owns the animation queue, and exposes display state.
-/// The rules live entirely in the engine; this class never scores anything itself.
-class CribbageManager: ObservableObject, GameEngine, GroupChatCapable {
+/// Cribbage on top of `TableSession`, which loads and sends the payloads, runs the lobby and owns the animation queue.
+/// This class adds what only Cribbage knows: what its views display and what the player can tap.
+/// The rules live entirely in `CribbageTable`; nothing here scores anything itself.
+final class CribbageManager: TableSession<CribbageTable> {
     static let shared = CribbageManager()
-    static let unclaimedSeat = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
-    private static let placeholderTable = CribbageTable.newGame(playerCount: 2, seed: 0)
 
-    @Published var extensionWidth: CGFloat = 375
-    @Published var sessionID: UUID? = nil
-    @Published var turnNumber: Int = 0
-    @Published var mySeat: Int? = nil //nil while watching a group game without a seat
-    var seats: [UUID] = []
-    var localParticipantID: UUID? = nil
-    var hasPerformedInitialLoad: Bool = false //stays local. this is just for the 0.5 delay in game view when you open a message
-    var is1v1: Bool = true
+    /// Cards picked for the crib but not yet confirmed, and the hand they were picked from: a pick never outlives its hand.
+    private struct CribPick: Codable, Equatable {
+        let handNumber: Int
+        var cards: [Card]
+    }
 
-    // Card-back equipped by each player (sent in the message payload)
-    @Published var opponentCardBack: String = "cardBackRed" //v1: the single opponent's equipped back
-    @Published var seatCardBacks: [String] = [] //v2: parallel to `seats`; updated each turn
+    /// What a turn holds that isn't a decision yet, kept with the mid-turn stash: what its message summary needs,
+    /// the card raised to be played, and the cards picked for the crib.
+    private struct TurnNotes: Codable {
+        var showPoints: Int? = nil
+        var raisedCard: Card? = nil
+        var cribPick: CribPick? = nil
+    }
 
-    // Multiplayer (V2) join flow
-    @Published var isJoiningPhase: Bool = false
-    @Published var isSettlingAfterJoin: Bool = false
-    @Published var joinWasOverwritten: Bool = false
-    var pendingJoinState: CribbageV2GameState? = nil
+    /// A hand or crib as it was counted in the show: all its panel needs, also once the next hand is on the table.
+    struct CountedHand: Codable, Equatable {
+        let handNumber: Int // the hand it was counted in
+        let seat: Int       // whose cards; the dealer's for the crib
+        let isCrib: Bool
+        let dealer: Int
+        let cards: [Card]
+        let starter: Card
 
-    // The game. Views render `displayTable`; `table` is authoritative and only MessagesViewController reads it (SPEC A11).
-    @Published private(set) var table: CribbageTable = CribbageManager.placeholderTable
-    @Published private(set) var displayTable: CribbageTable = CribbageManager.placeholderTable
-    @Published private(set) var pendingSteps: [PendingStep] = []
-    @Published private(set) var stepsGeneration: Int = 0      // bumped on every append, replace, skip and reset
-    @Published private(set) var stepsResetGeneration: Int = 0 // bumped only when the queue is replaced, skipped or reset: the view restarts its driver on these
-    @Published var selectedForCrib: [Card] = []
-    @Published private(set) var requiresUpdate: Bool = false  // the payload came from a newer app version (SPEC A3)
+        var score: CribbageScore { CribbageScorer.scoreHand(cards, starter: starter, isCrib: isCrib) }
+
+        init?(_ step: CribbageStep) {
+            switch step.event {
+            case .showHand(let seat, let cards, _): (self.seat, self.cards, isCrib) = (seat, cards, false)
+            case .showCrib(let dealer, let cards, _): (seat, self.cards, isCrib) = (dealer, cards, true)
+            default: return nil
+            }
+            handNumber = step.after.handNumber
+            dealer = step.after.dealer
+            starter = step.after.starter ?? step.after.cutCard
+        }
+    }
+
     @Published var sortMode: Int = UserDefaults.standard.integer(forKey: "cribbageSortMode") { // 0 = dealt order, 1 = suit then rank, 2 = rank then suit
         didSet { UserDefaults.standard.set(sortMode, forKey: "cribbageSortMode") }
     }
-    private(set) var lastMoveSummary: String? = nil //the outgoing message's summary text (SPEC A21)
+    @Published private var cribPick: CribPick? = nil
+    @Published private var raisedCard: Card? = nil //the card lifted by a first tap during the play (SPEC A17)
+    /// A counted hand whose points have landed and whose panel hasn't had its time yet. Kept on file as well: the
+    /// step is behind the player from the moment it lands, so nothing else brings the panel back after a close.
+    @Published private var unshownCount: CountedHand? = nil
+    private var turnShowPoints: Int? = nil       //what the local seat's hand (and crib) scored in a show during this turn
+    private var spokenAtSend: [CribbageStep] = [] //steps said to assistive tech as their turn was sent, before they had landed
+    private var moveSummary: String? = nil       //the outgoing message's summary text (SPEC A21)
 
-    private var turnStartTable: CribbageTable? = nil
-    private var turnDecisions: [CribbageDecision] = []
-    private var localTurnSteps: [CribbageStep] = []
-    private var nextStepID: Int = 0
-    private var turnStepCount: Int = 0 //steps queued for the loaded turn: its replay plus the local steps
-    private var hasRevealedGameEnd: Bool = false
+    private init() {
+        super.init(placeholder: CribbageTable.newGame(playerCount: 2, seed: 0))
+    }
 
-    private init() {} // values are already initialized here ^
+    // MARK: - What the session asks of the game
 
-    // The View Controller will listen to these to know when to send the message
-    var onTurnCompleted: ((Data, GameType) -> Void)?
-    var onJoinCompleted: ((Data, GameType) -> Void)?
+    override var gameType: GameType { .cribbage }
+
+    /// Two people play head to head, three play three-handed, and four play in partnerships. In a bigger chat the
+    /// first four to sit play and everyone else watches.
+    override func seatCount(forChatOf people: Int) -> Int? { min(max(people, 2), 4) }
+    override func newTable(seatCount: Int, seed: UInt64) -> CribbageTable { .newGame(playerCount: seatCount, seed: seed) }
+    override func seatWon(_ seat: Int, in table: CribbageTable) -> Bool { table.winningTeam == table.team(ofSeat: seat) }
+
+    override func recordWin(sessionID: UUID) {
+        WinTracker.shared.recordWinOnce(for: "Cribbage", sessionID: sessionID)
+    }
+
+    /// The result is sounded the first time a device shows it, not on every later look at the finished game.
+    override func didRevealGameEnd(didWin: Bool) {
+        guard let sessionID else { return }
+        let key = "cribbage_resultHeard_\(sessionID.uuidString)"
+        guard SessionRecords.data(forKey: key) == nil else { return }
+        SessionRecords.set(Data([1]), forKey: key)
+        SoundManager.instance.playGameEnd(didWin: didWin)
+    }
+
+    override func didCommit(_ step: CribbageStep) {
+        switch step.event {
+        case .played, .discarded:
+            SoundManager.instance.playCardSlap()
+            HapticManager.instance.playCardSlap()
+        case .starterCut, .newDeal:
+            SoundManager.instance.playCardDeal()
+        default:
+            break
+        }
+        if case .played(let seat, let card, _, _) = step.event, seat == mySeat, card == raisedCard {
+            raisedCard = nil //it stayed up until it had left the hand
+        }
+        if let counted = CountedHand(step) {
+            keepCount(counted) //its panel is going up now, and is owed until the view says it has been up
+        }
+        // Each step is said once, as it lands. One that was said when its turn was sent is not said again if the
+        // extension stayed open long enough for it to land after all.
+        if let index = spokenAtSend.firstIndex(of: step) {
+            spokenAtSend.removeSubrange(...index)
+        } else {
+            Self.postAnnouncement(announcement(for: step.event))
+        }
+        turnPrompts.forEach(Self.postAnnouncement)
+    }
+
+    override func didLoad(keepingInput: Bool) {
+        turnShowPoints = nil
+        moveSummary = nil
+        if !keepingInput { spokenAtSend = [] } //a bubble being opened shows its steps afresh, and says them
+        // A message for the game on screen leaves a pick alone; a bubble being opened gets back the one made for its hand.
+        cribPick = validPick(keepingInput ? cribPick : savedPick())
+        // Likewise a raised card, as long as it can still be played. One from before the extension closed comes back with the stash.
+        raisedCard = keepingInput ? raisedCard.flatMap(stillPlayable) : nil
+        unshownCount = savedCount()
+        //sortMode is a preference and deliberately survives (SPEC A14)
+    }
+
+    override func didPerform(_ decision: CribbageDecision, steps: [CribbageStep]) {
+        if case .discard = decision, let sessionID {
+            SessionRecords.remove(pickKey(sessionID)) //the pick itself stays raised until the discard step lands (SPEC A13)
+        }
+        for step in steps {
+            switch step.event {
+            case .showHand(let seat, _, let score) where seat == mySeat:
+                turnShowPoints = (turnShowPoints ?? 0) + score.total
+            case .showCrib(let dealer, _, let score) where dealer == mySeat:
+                turnShowPoints = (turnShowPoints ?? 0) + score.total
+            default:
+                break
+            }
+        }
+    }
+
+    override func willSend() {
+        moveSummary = summary(of: turnDecisions)
+        // MessagesViewController collapses the extension for assistive-tech users right after sending, before the
+        // steps still waiting have animated: say those now, on a line each so they are read apart (SPEC A12).
+        // Everything earlier in the turn was said as it landed. The next open shows the ones that never landed, and
+        // says each of them as it does.
+        spokenAtSend = UIAccessibility.isVoiceOverRunning ? pendingSteps.map(\.step) : []
+        Self.postAnnouncement(spokenAtSend.compactMap { announcement(for: $0.event) }.joined(separator: "\n"))
+        turnShowPoints = nil
+    }
+
+    // Everything the player holds that isn't played yet: a show counted earlier in a turn that is still open, a card
+    // raised to be played, and the cards picked for the crib.
+    override func stashExtra() -> Data? {
+        let notes = TurnNotes(showPoints: turnShowPoints, raisedCard: raisedCard.flatMap(stillPlayable), cribPick: validPick(cribPick))
+        guard notes.showPoints != nil || notes.raisedCard != nil || notes.cribPick != nil else { return nil }
+        return try? JSONEncoder().encode(notes)
+    }
+
+    override func restoreStashExtra(_ data: Data?) {
+        // The turn's earlier decisions have just been played again, and they may have dealt the hand a pick was made
+        // from (the seat that lays a hand's last card can be the first to discard): `didLoad` could not tell that
+        // pick to be good on the table the message came with. It is read from the record kept at every tap, not
+        // from the stash, which only lists it: the record is also what carries a pick made a turn early.
+        cribPick = validPick(savedPick())
+        guard let data, let notes = try? JSONDecoder().decode(TurnNotes.self, from: data) else { return }
+        if !turnDecisions.isEmpty { turnShowPoints = notes.showPoints } //the show belongs to the decisions that were stashed with it
+        raisedCard = notes.raisedCard.flatMap(stillPlayable)
+    }
+
+    /// Skip jumps over the announcements like everything else; what is left to say is how the game stands now.
+    override func skipPendingSteps() {
+        countWasShown() //skipping on from a panel is done with it, like those it jumps over
+        guard !pendingSteps.isEmpty else { return }
+        super.skipPendingSteps()
+        spokenAtSend = []
+        if raisedCardID == nil { raisedCard = nil } //its flight was among what was skipped
+        if displayIsGameOver, let winner = displayTable.winningTeam {
+            Self.postAnnouncement(winnerText(forTeam: winner))
+        }
+        turnPrompts.forEach(Self.postAnnouncement)
+    }
+
+    /// The game view has just come up. With nothing left to show, no step will land to say whose turn it is: say it now.
+    func announceTurnOnOpening() {
+        guard pendingSteps.isEmpty else { return } //the last step to land says it
+        turnPrompts.forEach(Self.postAnnouncement)
+    }
+
+    override var lastMoveSummary: String? { moveSummary }
+
+    private func summary(of decisions: [CribbageDecision]) -> String {
+        if let points = turnShowPoints {
+            return String(localized: "Scored \(points) in the show", comment: "Cribbage message summary after a hand is counted. %lld is the points the sender's hand (and crib, if they dealt) scored in the show")
+        }
+        if case .play(let card) = decisions.last {
+            return String(localized: "Played \(card.rank.localizedName) of \(card.suit.localizedName)", comment: "Cribbage message summary after laying a card during the play. The first %@ is the rank, the second the suit, e.g. Played Queen of Hearts")
+        }
+        return String(localized: "Discarded to the crib", comment: "Cribbage message summary after throwing cards into the crib (the dealer's bonus hand)")
+    }
 
     enum TurnPhase {
         case animationPhase // Steps are still animating
         case discardPhase   // Waiting for the user to pick cards for the crib
         case playPhase      // Waiting for the user to lay a card on the count
-        case idlePhase      // Someone else's decision, or watching / joining
+        case idlePhase      // Someone else's decision, or watching / joining / waiting for players
         case gameEndPhase   // The game is over and every step has been shown
     }
 
     var phase: TurnPhase {
-        guard mySeat != nil else { return .idlePhase } // watchers never get input or a win screen (SPEC A10)
-        if !pendingSteps.isEmpty { return .animationPhase }
-        if displayTable.phase == .gameOver { return .gameEndPhase }
-        guard !isJoiningPhase, !requiresUpdate, displayTable.actor == mySeat else { return .idlePhase }
-        return displayTable.phase == .discarding ? .discardPhase : .playPhase
-    }
-
-    var needsToJoin: Bool {
-        guard isJoiningPhase, let lpID = localParticipantID else { return false }
-        return !seats.contains(lpID)
+        switch moment {
+        case .idle: return .idlePhase
+        case .animating: return .animationPhase
+        case .over: return .gameEndPhase
+        case .deciding: return displayTable.phase == .discarding ? .discardPhase : .playPhase
+        }
     }
 
     // MARK: - Display state (views read only these)
 
-    /// The seat the table is drawn from. Watchers are anchored on seat 0 but get seat-neutral labels.
-    var viewerSeat: Int { mySeat ?? 0 }
     var playerCount: Int { displayTable.playerCount }
     var opponentSeats: [Int] { (1..<playerCount).map { (viewerSeat + $0) % playerCount } } // clockwise: left first
     var myTeam: Int { displayTable.team(ofSeat: viewerSeat) }
+    /// The viewer and one other player, whose hand is drawn as large as the viewer's own.
+    var facesOneOpponent: Bool { playerCount == 2 && mySeat != nil }
+
+    /// Whether a seat's hand has its name under it. An opponent's needs none: it is plain whose it is, and which side
+    /// they are on. A partner's says that this one is on the viewer's side. Someone watching has no side, so for them
+    /// every seat has its number.
+    func isNamed(_ seat: Int) -> Bool { mySeat == nil || (playerCount == 4 && seat != mySeat && team(ofSeat: seat) == myTeam) }
     var cardsToDiscard: Int { displayTable.cardsToDiscard }
+
+    /// Names the deal on screen. A fan is told its hand's cards apart from the last hand's by this, not by the cards:
+    /// a seat can be dealt a card it played in the hand before.
+    var dealKey: Int { displayTable.handNumber }
 
     func team(ofSeat seat: Int) -> Int { displayTable.team(ofSeat: seat) }
 
@@ -133,40 +267,39 @@ class CribbageManager: ObservableObject, GameEngine, GroupChatCapable {
         return Set(displayTable.legalPlays(forSeat: viewerSeat).map(\.id))
     }
 
+    /// The cards raised for the crib. They stay raised after the discard is confirmed, until its step lands.
+    var selectedForCrib: [Card] {
+        guard let pick = cribPick, let seat = mySeat, displayTable.phase == .discarding, displayTable.handNumber == pick.handNumber,
+              displayTable.keptHands.indices.contains(seat), displayTable.keptHands[seat].isEmpty else { return [] }
+        return pick.cards
+    }
+
     var canConfirmCribDiscard: Bool { phase == .discardPhase && selectedForCrib.count == cardsToDiscard }
+
+    /// The card raised to be played, while it is still in the hand on screen: it stays up through its own flight to the pile.
+    var raisedCardID: Int? {
+        guard let card = raisedCard, let seat = mySeat, displayTable.phase == .pegging,
+              displayTable.hands.indices.contains(seat), displayTable.hands[seat].contains(card) else { return nil }
+        return card.id
+    }
+
+    /// The raised card can be laid on the count now: what lights the Play button and the pile.
+    var canPlayRaisedCard: Bool { raisedCardID.map(playableCardIDs.contains) ?? false }
 
     /// Seated players may pick their crib cards before it's their turn, so the turn itself is a single confirm tap (SPEC A13).
     var canSelectCribCards: Bool {
-        guard let seat = mySeat, !isJoiningPhase, !requiresUpdate,
+        guard let seat = mySeat, lobbyIsFull, !isJoiningPhase, !requiresUpdate, !hasUndeliveredMove,
               displayTable.phase == .discarding, table.phase == .discarding,
-              displayTable.handNumber == table.handNumber else { return false }
+              displayTable.handNumber == table.handNumber, table.keptHands.indices.contains(seat) else { return false }
         return table.keptHands[seat].isEmpty
-    }
-
-    var displayIsGameOver: Bool { phase == .gameEndPhase }
-    var displayPlayerHasWon: Bool { displayIsGameOver && displayTable.winningTeam == myTeam }
-    var displayOpponentHasWon: Bool { displayIsGameOver && !displayPlayerHasWon }
-
-    /// Returns the card-back image name for a specific seat. The local player's own seat always shows their equipped back.
-    func cardBack(forSeat seat: Int) -> String {
-        if seat == mySeat { return CurrentTheme.shared.selectedName }
-        if is1v1 { return opponentCardBack }
-        return seatCardBacks.indices.contains(seat) ? seatCardBacks[seat] : "cardBackRed"
     }
 
     // MARK: - GameEngine (authoritative, for MessagesViewController's send-time captions only)
 
-    var playerHand: [Card] {
+    override var playerHand: [Card] {
         guard let seat = mySeat, table.hands.indices.contains(seat) else { return [] }
         return table.hands[seat]
     }
-    var discardPile: [Card] { [] } //cribbage has no discard pile
-    var isGameOver: Bool { table.phase == .gameOver }
-    var playerHasWon: Bool {
-        guard let seat = mySeat, let winner = table.winningTeam else { return false }
-        return table.team(ofSeat: seat) == winner
-    }
-    var opponentHasWon: Bool { isGameOver && !playerHasWon }
 
     // MARK: - Player actions
 
@@ -175,14 +308,16 @@ class CribbageManager: ObservableObject, GameEngine, GroupChatCapable {
             HapticManager.instance.playErrorFeedback()
             return
         }
-        if let index = selectedForCrib.firstIndex(of: card) {
-            selectedForCrib.remove(at: index)
+        var cards = selectedForCrib
+        if let index = cards.firstIndex(of: card) {
+            cards.remove(at: index)
         } else {
-            if selectedForCrib.count >= cardsToDiscard { selectedForCrib.removeFirst() } //a new pick replaces the oldest
-            selectedForCrib.append(card)
+            if cards.count >= cardsToDiscard { cards.removeFirst() } //a new pick replaces the oldest
+            cards.append(card)
         }
         HapticManager.instance.playCardReorder()
-        stashMidTurn()
+        cribPick = cards.isEmpty ? nil : CribPick(handNumber: table.handNumber, cards: cards)
+        savePick()
     }
 
     func confirmCribDiscard() {
@@ -190,7 +325,22 @@ class CribbageManager: ObservableObject, GameEngine, GroupChatCapable {
             HapticManager.instance.playErrorFeedback()
             return
         }
-        perform(.discard(selectedForCrib)) //the selection stays raised until the discard step lands (SPEC A13)
+        perform(.discard(selectedForCrib))
+    }
+
+    /// A first tap lifts a card (SPEC A17). Tapping it again, the Play button and the pile all play it.
+    func raise(_ card: Card) {
+        guard phase == .playPhase, playableCardIDs.contains(card.id) else {
+            HapticManager.instance.playErrorFeedback()
+            return
+        }
+        HapticManager.instance.playCardReorder()
+        raisedCard = card
+    }
+
+    func playRaisedCard() {
+        guard canPlayRaisedCard, let card = raisedCard else { return }
+        play(card)
     }
 
     func play(_ card: Card) {
@@ -198,6 +348,7 @@ class CribbageManager: ObservableObject, GameEngine, GroupChatCapable {
             HapticManager.instance.playErrorFeedback()
             return
         }
+        if raisedCard != card { raisedCard = nil } //assistive tech plays in one step, whatever else was raised; the card played stays up until it lands
         perform(.play(card))
     }
 
@@ -206,586 +357,73 @@ class CribbageManager: ObservableObject, GameEngine, GroupChatCapable {
         HapticManager.instance.playCardReorder()
     }
 
-    // MARK: - Step queue (SPEC A6)
+    // MARK: - A counted hand, until its panel has been up
 
-    /// Called by the view once `pendingSteps.first` has visibly happened. Does nothing unless `id` is still first in line.
-    func commitStep(id: Int) {
-        guard let pending = pendingSteps.first, pending.id == id else { return }
-        pendingSteps.removeFirst()
-        displayTable = pending.step.after
-
-        switch pending.step.event {
-        case .played, .discarded:
-            SoundManager.instance.playCardSlap()
-            HapticManager.instance.playCardSlap()
-        case .starterCut, .newDeal:
-            SoundManager.instance.playCardDeal()
-        default:
-            break
-        }
-        if case .discarded(let seat, _) = pending.step.event, seat == mySeat {
-            selectedForCrib = []
-        }
-        revealGameEndIfNeeded()
+    /// The counted hand the view puts up before anything newer: its step has just landed, or the extension closed while
+    /// its panel was up. Nil on a table that is still playing that hand, or that has yet to count it (the step is in
+    /// the queue): the step brings its panel along when it lands.
+    var owedCount: CountedHand? {
+        guard let counted = unshownCount, !pendingSteps.contains(where: { CountedHand($0.step) == counted }),
+              displayTable.handNumber > counted.handNumber || displayTable.hands.allSatisfy(\.isEmpty) else { return nil }
+        return counted
     }
 
-    /// Jumps straight to the end of the queue with no per-step sounds.
-    func skipPendingSteps() {
-        guard let last = pendingSteps.last else { return }
-        if pendingSteps.contains(where: { pending in
-            if case .discarded(let seat, _) = pending.step.event { return seat == mySeat }
-            return false
-        }) {
-            selectedForCrib = []
-        }
-        displayTable = last.step.after
-        pendingSteps = []
-        stepsGeneration += 1
-        stepsResetGeneration += 1
-        revealGameEndIfNeeded()
+    /// The panel had its time, or was tapped or skipped away.
+    func countWasShown() {
+        unshownCount = nil
+        if let sessionID { SessionRecords.remove(countKey(sessionID)) }
     }
 
-    /// Plays the result once per load, when the finished game is actually on screen.
-    func revealGameEndIfNeeded() {
-        guard pendingSteps.isEmpty, displayTable.phase == .gameOver, !hasRevealedGameEnd else { return }
-        hasRevealedGameEnd = true
-        guard mySeat != nil else { return } //watchers get no result sound (SPEC A10)
-        let didWin = displayTable.winningTeam == myTeam
-        SoundManager.instance.playGameEnd(didWin: didWin)
-        if didWin, let sessionID {
-            WinTracker.shared.recordWinOnce(for: "Cribbage", sessionID: sessionID)
-        }
+    private func countKey(_ sessionID: UUID) -> String { "cribbage_count_\(sessionID.uuidString)" }
+
+    private func keepCount(_ counted: CountedHand) {
+        unshownCount = counted
+        guard let sessionID, let encoded = try? JSONEncoder().encode(counted) else { return }
+        SessionRecords.set(encoded, forKey: countKey(sessionID))
     }
 
-    private func enqueue(_ steps: [CribbageStep]) {
-        guard !steps.isEmpty else { return }
-        pendingSteps += steps.map { step in
-            nextStepID += 1
-            return PendingStep(id: nextStepID, step: step)
+    /// The one on file, while its hand is the newest one counted. A seated player acts in every hand, and sees what
+    /// is owed before they can; someone watching, or a second device, can be hands behind, and then it is old news.
+    private func savedCount() -> CountedHand? {
+        guard let sessionID, let data = SessionRecords.data(forKey: countKey(sessionID)) else { return nil }
+        guard let counted = try? JSONDecoder().decode(CountedHand.self, from: data), table.handNumber <= counted.handNumber + 1 else {
+            SessionRecords.remove(countKey(sessionID))
+            return nil
         }
-        turnStepCount += steps.count
-        stepsGeneration += 1
+        return counted
     }
 
-    private func replaceQueue(displaying start: CribbageTable, with steps: [CribbageStep]) {
-        displayTable = start
-        pendingSteps = steps.map { step in
-            nextStepID += 1
-            return PendingStep(id: nextStepID, step: step)
-        }
-        turnStepCount = steps.count
-        stepsGeneration += 1
-        stepsResetGeneration += 1
-    }
+    // MARK: - The crib pick, kept across turns
 
-    // MARK: - Turns
+    // A pick can be made while waiting for the turn, and the message that brings the turn carries a new turn number,
+    // so it is kept under the session with its hand number rather than in the mid-turn stash (which is one turn's).
+    private func pickKey(_ sessionID: UUID) -> String { "cribbage_cribPick_\(sessionID.uuidString)" }
 
-    private func perform(_ decision: CribbageDecision) {
-        guard let seat = mySeat else { return }
-        var next = table
-        guard let steps = try? next.apply(decision, by: seat) else {
-            HapticManager.instance.playErrorFeedback()
-            return
-        }
-        if turnStartTable == nil { turnStartTable = table }
-        table = next
-        turnDecisions.append(decision)
-        localTurnSteps += steps
-        enqueue(steps)
-
-        // Send as soon as the turn passes rather than after the animation: conversation.send needs a recent touch,
-        // and the user may close the extension during a long show.
-        if next.actor != seat {
-            sendGameState()
+    private func savePick() {
+        guard let sessionID else { return }
+        if let pick = cribPick, let encoded = try? JSONEncoder().encode(pick) {
+            SessionRecords.set(encoded, forKey: pickKey(sessionID))
         } else {
-            stashMidTurn()
+            SessionRecords.remove(pickKey(sessionID))
         }
     }
 
-    private func sendGameState() {
-        guard let sessionID, let seat = mySeat else { return }
-        let myCardBack = CurrentTheme.shared.selectedName
-        let stateData: Data
-
-        if is1v1 {
-            let state = CribbageGameState(
-                schemaVersion: CribbageGameState.currentSchemaVersion,
-                sessionID: sessionID,
-                turnNumber: turnNumber + 1,
-                senderSeat: seat,
-                table: table,
-                turnStartTable: turnStartTable,
-                turnDecisions: turnDecisions,
-                senderCardBack: myCardBack,
-                receiverCardBack: opponentCardBack)
-            guard let data = try? JSONEncoder().encode(state) else {
-                print("Error: Failed to encode CribbageGameState into Data.")
-                return
-            }
-            stateData = data
-        } else {
-            var outgoingBacks = seatCardBacks
-            if outgoingBacks.count < seats.count {
-                outgoingBacks.append(contentsOf: Array(repeating: "cardBackRed", count: seats.count - outgoingBacks.count))
-            }
-            if outgoingBacks.indices.contains(seat) {
-                outgoingBacks[seat] = myCardBack
-            }
-            let state = CribbageV2GameState(
-                schemaVersion: CribbageGameState.currentSchemaVersion,
-                sessionID: sessionID,
-                turnNumber: turnNumber + 1,
-                seats: seats,
-                seatCardBacks: outgoingBacks,
-                table: table,
-                turnStartTable: turnStartTable,
-                turnDecisions: turnDecisions,
-                lastActorSeat: seat)
-            guard let data = try? JSONEncoder().encode(state) else {
-                print("Error: Failed to encode CribbageV2GameState into Data.")
-                return
-            }
-            stateData = data
-            seatCardBacks = outgoingBacks
-        }
-
-        lastMoveSummary = moveSummary()
-        announceTurnForAssistiveTech() //MVC collapses the extension for assistive-tech users right after sending (SPEC A12)
-        turnNumber += 1
-        turnStartTable = nil
-        turnDecisions = []
-        localTurnSteps = []
-        UserDefaults.standard.removeObject(forKey: stashKey(sessionID))
-        UserDefaults.standard.set(stateData, forKey: lastSentKey(sessionID))
-
-        // Deferred a tick, like Crazy 8s, so SwiftUI applies the queued steps before MVC can collapse the extension.
-        Task { @MainActor [weak self] in
-            self?.onTurnCompleted?(stateData, .cribbage)
-        }
+    private func savedPick() -> CribPick? {
+        guard let sessionID, let data = SessionRecords.data(forKey: pickKey(sessionID)) else { return nil }
+        return try? JSONDecoder().decode(CribPick.self, from: data)
     }
 
-    private func moveSummary() -> String {
-        if let seat = mySeat {
-            var showPoints = 0
-            var countedShow = false
-            for step in localTurnSteps {
-                switch step.event {
-                case .showHand(let shownSeat, _, let score) where shownSeat == seat:
-                    showPoints += score.total
-                    countedShow = true
-                case .showCrib(let dealer, _, let score) where dealer == seat:
-                    showPoints += score.total
-                    countedShow = true
-                default:
-                    break
-                }
-            }
-            if countedShow {
-                return String(localized: "Scored \(showPoints) in the show", comment: "Cribbage message summary after a hand is counted. %lld is the points the sender's hand (and crib, if they dealt) scored in the show")
-            }
-        }
-        if case .play(let card) = turnDecisions.last {
-            return String(localized: "Played \(card.rank.localizedName) of \(card.suit.localizedName)", comment: "Cribbage message summary after laying a card during the play. The first %@ is the rank, the second the suit, e.g. Played Queen of Hearts")
-        }
-        return String(localized: "Discarded to the crib", comment: "Cribbage message summary after throwing cards into the crib (the dealer's bonus hand)")
+    /// The card, if the local seat is the one to play and could lay it on the count as it stands.
+    private func stillPlayable(_ card: Card) -> Card? {
+        guard let seat = mySeat, table.actor == seat, table.legalPlays(forSeat: seat).contains(card) else { return nil }
+        return card
     }
 
-    private func announceTurnForAssistiveTech() {
-        guard UIAccessibility.isVoiceOverRunning else { return }
-        CribbageManager.postAnnouncement(localTurnSteps.compactMap { announcement(for: $0.event) }.joined(separator: " "))
-    }
-
-    // MARK: - Mid-turn stash (SPEC A13)
-
-    private func stashKey(_ sessionID: UUID) -> String { "midTurn_\(sessionID.uuidString)" }
-    private func lastSentKey(_ sessionID: UUID) -> String { "cribbage_lastSent_\(sessionID.uuidString)" }
-
-    private func stashMidTurn() {
-        guard let sessionID, mySeat != nil else { return }
-        let seenStepCount = max(0, turnStepCount - pendingSteps.count)
-        guard !turnDecisions.isEmpty || !selectedForCrib.isEmpty || seenStepCount > 0 else {
-            UserDefaults.standard.removeObject(forKey: stashKey(sessionID))
-            return
-        }
-        let stash = CribbageMidTurnStash(turnNumber: turnNumber, decisions: turnDecisions, selectedForCrib: selectedForCrib,
-                                         seenStepCount: seenStepCount, handNumber: table.handNumber)
-        if let encoded = try? JSONEncoder().encode(stash) {
-            UserDefaults.standard.set(encoded, forKey: stashKey(sessionID))
-        }
-    }
-
-    func saveMidTurnState(conversationID: String) {
-        stashMidTurn()
-    }
-
-    func clearMidTurnState(conversationID: String) {
-        guard let sID = sessionID else { return }
-        UserDefaults.standard.removeObject(forKey: stashKey(sID))
-    }
-
-    /// Rebuilds the turn's queue (incoming replay, then the stashed decisions' steps) and resumes where the user left off.
-    private func restoreMidTurnStash(replayStart: CribbageTable?, replaySteps: [CribbageStep]) {
-        guard let sessionID, let seat = mySeat,
-              let data = UserDefaults.standard.data(forKey: stashKey(sessionID)),
-              let stash = try? JSONDecoder().decode(CribbageMidTurnStash.self, from: data) else { return }
-
-        guard stash.turnNumber == turnNumber else {
-            if stash.decisions.isEmpty, stash.handNumber == table.handNumber {
-                restoreSelection(stash.selectedForCrib, seat: seat)
-            } else {
-                UserDefaults.standard.removeObject(forKey: stashKey(sessionID)) //stale: from an older turn
-            }
-            return
-        }
-
-        var rebuilt = replaySteps
-        if !stash.decisions.isEmpty, table.actor == seat {
-            var next = table
-            var applied: [CribbageDecision] = []
-            var steps: [CribbageStep] = []
-            for decision in stash.decisions {
-                guard let more = try? next.apply(decision, by: seat) else { break }
-                applied.append(decision)
-                steps += more
-            }
-            if !applied.isEmpty {
-                turnStartTable = table
-                table = next
-                turnDecisions = applied
-                localTurnSteps = steps
-                rebuilt += steps
-            }
-        }
-
-        let start = replayStart ?? turnStartTable ?? table
-        let seen = min(stash.seenStepCount, rebuilt.count)
-        replaceQueue(displaying: seen == 0 ? start : rebuilt[seen - 1].after, with: Array(rebuilt.dropFirst(seen)))
-        turnStepCount = rebuilt.count
-        restoreSelection(stash.selectedForCrib, seat: seat)
-    }
-
-    private func restoreSelection(_ cards: [Card], seat: Int) {
-        guard table.hands.indices.contains(seat), table.phase == .discarding, table.keptHands[seat].isEmpty else {
-            selectedForCrib = []
-            return
-        }
-        selectedForCrib = cards.filter { table.hands[seat].contains($0) }
-    }
-
-    // MARK: - Loading
-
-    func loadState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID = UUID(), is1v1: Bool = true, conversationID: String, isExplicitChange: Bool = false) {
-        let decoder = JSONDecoder()
-        if is1v1 == false, let v2State = try? decoder.decode(CribbageV2GameState.self, from: data) {
-            loadV2State(state: newestSent(v2State), localParticipantID: localParticipantID, isExplicitChange: isExplicitChange)
-        } else if let state = try? decoder.decode(CribbageGameState.self, from: data) {
-            let (resolved, playersTurn) = newestSent(state, isPlayersTurn: isPlayersTurn)
-            loadLegacyState(state: resolved, isPlayersTurn: playersTurn, isExplicitChange: isExplicitChange)
-        } else if let v2State = try? decoder.decode(CribbageV2GameState.self, from: data) { //a group payload that arrived flagged as 1v1
-            loadV2State(state: newestSent(v2State), localParticipantID: localParticipantID, isExplicitChange: isExplicitChange)
-        } else {
-            print("Error: Failed to decode CribbageGameState from data.")
-            resetToInit() //never leave another session's game on screen (SPEC A9)
-        }
-    }
-
-    /// If this device already sent a later turn of the same game, open that instead of the older bubble,
-    /// so reopening a stale message can't let the player replay a turn and fork the session.
-    private func newestSent(_ state: CribbageGameState, isPlayersTurn: Bool) -> (CribbageGameState, Bool) {
-        guard let data = UserDefaults.standard.data(forKey: lastSentKey(state.sessionID)),
-              let sent = try? JSONDecoder().decode(CribbageGameState.self, from: data),
-              sent.turnNumber > state.turnNumber else { return (state, isPlayersTurn) }
-        return (sent, false)
-    }
-
-    private func newestSent(_ state: CribbageV2GameState) -> CribbageV2GameState {
-        guard let data = UserDefaults.standard.data(forKey: lastSentKey(state.sessionID)),
-              let sent = try? JSONDecoder().decode(CribbageV2GameState.self, from: data),
-              sent.turnNumber > state.turnNumber else { return state }
-        return sent
-    }
-
-    private func loadLegacyState(state: CribbageGameState, isPlayersTurn: Bool, isExplicitChange: Bool) {
-        let isInitialLoad = (self.sessionID == nil) //is the game manager currently empty? (user is on main menu and hasnt tapped a bubble yet)
-        let isSameSession = (self.sessionID == state.sessionID) //is this the game we are already looking at?
-        let isNewTurn = state.turnNumber > self.turnNumber //is it a newer turn than what we have in memory?
-
-        guard isInitialLoad || (isSameSession && isNewTurn) || isExplicitChange else { return }
-        guard (0...1).contains(state.senderSeat), state.table.playerCount == 2 else {
-            print("Error: Invalid CribbageGameState.")
-            resetToInit()
-            return
-        }
-
-        if isExplicitChange {
-            resetToInit()
-        }
-        let inPlace = isSameSession && !isExplicitChange
-        let previousTable = table
-        let wasAnimating = !pendingSteps.isEmpty
-
-        self.is1v1 = true
-        self.sessionID = state.sessionID
-        self.turnNumber = state.turnNumber
-        self.seats = []
-        let seat = isPlayersTurn ? 1 - state.senderSeat : state.senderSeat
-        self.mySeat = seat
-        if isPlayersTurn {
-            if let sentBack = state.senderCardBack { self.opponentCardBack = sentBack }
-        } else if let knownBack = state.receiverCardBack {
-            self.opponentCardBack = knownBack
-        }
-        self.requiresUpdate = state.schemaVersion > CribbageGameState.currentSchemaVersion
-        self.table = state.table
-        self.turnStartTable = nil
-        self.turnDecisions = []
-        self.localTurnSteps = []
-
-        // Only the receiving player replays; the sender already watched their own turn.
-        var replayStart: CribbageTable? = nil
-        var replaySteps: [CribbageStep] = []
-        if isPlayersTurn, let start = state.turnStartTable,
-           let steps = CribbageTable.replay(from: start, decisions: state.turnDecisions, by: state.senderSeat, expecting: state.table),
-           !steps.isEmpty {
-            replayStart = start
-            replaySteps = steps
-        }
-        presentTurn(start: replayStart, steps: replaySteps, continuesShownTurn: inPlace && wasAnimating && replayStart == previousTable)
-        restoreSelection(inPlace ? selectedForCrib : [], seat: seat)
-        restoreMidTurnStash(replayStart: replayStart, replaySteps: replaySteps)
-    }
-
-    private func loadV2State(state: CribbageV2GameState, localParticipantID: UUID, isExplicitChange: Bool) {
-        let isInitialLoad = (self.sessionID == nil)
-        let isSameSession = (self.sessionID == state.sessionID)
-        let isNewTurn = state.turnNumber > self.turnNumber
-        let isConcurrentWinner = isSameSession &&
-                                    (state.turnNumber == self.turnNumber) &&
-                                    (state.seats.map { $0.uuidString }.joined() > self.seats.map { $0.uuidString }.joined())
-
-        guard isExplicitChange || isInitialLoad || (isSameSession && isNewTurn) || isConcurrentWinner else {
-            return
-        }
-        guard (3...4).contains(state.table.playerCount), state.seats.count == state.table.playerCount else {
-            print("Error: Invalid CribbageV2GameState.")
-            resetToInit()
-            return
-        }
-        if isExplicitChange { resetToInit() }
-        self.is1v1 = false //before any early return, so a join sent from this load is flagged as a group game (SPEC A9)
-
-        let seat = state.seats.firstIndex(of: localParticipantID)
-        self.mySeat = seat
-        self.localParticipantID = localParticipantID
-
-        let joinRecord = "cribbage_joined_\(state.sessionID.uuidString)"
-        if seat == nil, UserDefaults.standard.data(forKey: joinRecord) != nil { //the user is missing from seats but we have a record of them joining
-            if state.seats.contains(Self.unclaimedSeat) { //another player took the seat at the same moment: offer the join again
-                self.pendingJoinState = state
-                self.seats = state.seats
-                self.turnNumber = state.turnNumber
-                self.isJoiningPhase = true
-                self.joinWasOverwritten = true
-                return
-            }
-            UserDefaults.standard.removeObject(forKey: joinRecord) //the table filled without us: watch instead
-        }
-
-        let inPlace = isSameSession && !isExplicitChange
-        let previousTable = table
-        let wasAnimating = !pendingSteps.isEmpty
-
-        self.sessionID = state.sessionID
-        self.turnNumber = state.turnNumber
-        self.seats = state.seats
-        var incomingBacks = state.seatCardBacks ?? Array(repeating: "cardBackRed", count: state.seats.count)
-        if incomingBacks.count < state.seats.count {
-            incomingBacks.append(contentsOf: Array(repeating: "cardBackRed", count: state.seats.count - incomingBacks.count))
-        }
-        self.seatCardBacks = incomingBacks
-        self.requiresUpdate = state.schemaVersion > CribbageGameState.currentSchemaVersion
-        self.table = state.table
-        self.turnStartTable = nil
-        self.turnDecisions = []
-        self.localTurnSteps = []
-
-        // Joining phase: unclaimed seats remain
-        if state.seats.contains(Self.unclaimedSeat) {
-            self.isJoiningPhase = true
-            self.pendingJoinState = state
-            let emptySeatCount = state.seats.filter { $0 == Self.unclaimedSeat }.count
-            if seat == nil && emptySeatCount == 1 { // exactly one seat left: take it silently; the first move announces it
-                Task { @MainActor in
-                    self.joinGame(shouldBroadcast: false)
-                }
-                return
-            }
-            replaceQueue(displaying: table, with: [])
-            selectedForCrib = []
-            return
-        }
-
-        // The game has started!
-        self.isJoiningPhase = false
-        self.pendingJoinState = nil
-
-        // Everyone but the actor replays the turn: the next player and the watchers alike (SPEC A8).
-        var replayStart: CribbageTable? = nil
-        var replaySteps: [CribbageStep] = []
-        if let actor = state.lastActorSeat, actor != seat, let start = state.turnStartTable,
-           let steps = CribbageTable.replay(from: start, decisions: state.turnDecisions, by: actor, expecting: state.table),
-           !steps.isEmpty {
-            replayStart = start
-            replaySteps = steps
-        }
-        presentTurn(start: replayStart, steps: replaySteps, continuesShownTurn: inPlace && wasAnimating && replayStart == previousTable)
-
-        if let seat {
-            restoreSelection(inPlace ? selectedForCrib : [], seat: seat)
-            restoreMidTurnStash(replayStart: replayStart, replaySteps: replaySteps)
-        } else {
-            selectedForCrib = []
-        }
-    }
-
-    /// Queues the loaded turn's replay. A turn that picks up exactly where the one on screen ends is appended behind it.
-    private func presentTurn(start: CribbageTable?, steps: [CribbageStep], continuesShownTurn: Bool) {
-        guard let start, !steps.isEmpty else {
-            replaceQueue(displaying: table, with: []) //nothing to animate (or the replay didn't match): show the table as sent
-            return
-        }
-        if continuesShownTurn {
-            enqueue(steps)
-            turnStepCount = steps.count
-        } else {
-            replaceQueue(displaying: start, with: steps)
-        }
-    }
-
-    private func resetToInit() {
-        self.sessionID = nil
-        self.turnNumber = 0
-        self.seats = []
-        self.mySeat = nil
-        self.localParticipantID = nil
-        self.is1v1 = true
-        self.opponentCardBack = "cardBackRed"
-        self.seatCardBacks = []
-        self.isJoiningPhase = false
-        self.isSettlingAfterJoin = false
-        self.joinWasOverwritten = false
-        self.pendingJoinState = nil
-        self.table = Self.placeholderTable
-        self.displayTable = Self.placeholderTable
-        self.pendingSteps = []
-        self.stepsGeneration += 1
-        self.stepsResetGeneration += 1
-        self.turnStartTable = nil
-        self.turnDecisions = []
-        self.localTurnSteps = []
-        self.turnStepCount = 0
-        self.selectedForCrib = []
-        self.requiresUpdate = false
-        self.lastMoveSummary = nil
-        self.hasPerformedInitialLoad = false
-        self.hasRevealedGameEnd = false
-        //sortMode is a preference and deliberately survives (SPEC A14)
-    }
-
-    // MARK: - Creating and joining
-
-    func createNewGameState(seats: [UUID]) -> Data? {
-        let newSessionID = UUID()
-        let seed = UInt64.random(in: 0..<(1 << 53)) //JSON-number safe
-        let myCardBack = CurrentTheme.shared.selectedName
-
-        if seats.count <= 2 { //1v1 game mode, create legacy game state
-            let initialState = CribbageGameState(
-                schemaVersion: CribbageGameState.currentSchemaVersion,
-                sessionID: newSessionID,
-                turnNumber: 0,
-                senderSeat: 0,
-                table: .newGame(playerCount: 2, seed: seed),
-                turnStartTable: nil,
-                turnDecisions: [],
-                senderCardBack: myCardBack,
-                receiverCardBack: nil)
-            self.is1v1 = true
-            return try? JSONEncoder().encode(initialState)
-
-        } else { //we have a groupchat: 3 players, or 4 in partnerships. Anyone beyond the fourth watches.
-            let playerCount = min(seats.count, 4)
-            // Only seat 0 belongs to the creator; remaining seats are unclaimed until players join
-            var seatList = [seats[0]]
-            for _ in 1..<playerCount {
-                seatList.append(Self.unclaimedSeat)
-            }
-            var initialBacks = Array(repeating: "cardBackRed", count: playerCount)
-            initialBacks[0] = myCardBack
-
-            let initialState = CribbageV2GameState(
-                schemaVersion: CribbageGameState.currentSchemaVersion,
-                sessionID: newSessionID,
-                turnNumber: 0,
-                seats: seatList,
-                seatCardBacks: initialBacks,
-                table: .newGame(playerCount: playerCount, seed: seed),
-                turnStartTable: nil,
-                turnDecisions: [],
-                lastActorSeat: nil)
-            self.is1v1 = false
-            return try? JSONEncoder().encode(initialState)
-        }
-    }
-
-    func joinGame(shouldBroadcast: Bool = true) {
-        guard let state = pendingJoinState,
-              let lpID = localParticipantID,
-              let joinData = getJoinData(state: state, localParticipantID: lpID) else { return }
-
-        joinWasOverwritten = false
-        pendingJoinState = nil
-        UserDefaults.standard.set(joinData, forKey: "cribbage_joined_\(state.sessionID.uuidString)")
-        // Load first so is1v1 is already false when MessagesViewController builds the join message (SPEC A9).
-        loadState(from: joinData, isPlayersTurn: false, localParticipantID: lpID, is1v1: false, conversationID: "")
-        if shouldBroadcast {
-            onJoinCompleted?(joinData, .cribbage)
-        }
-
-        if isJoiningPhase {
-            isSettlingAfterJoin = true
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 2_000_000_000) // 2s
-                self.isSettlingAfterJoin = false
-            }
-        }
-    }
-
-    func getJoinData(state: CribbageV2GameState, localParticipantID: UUID) -> Data? {
-        guard !state.seats.contains(localParticipantID),
-              let openIndex = state.seats.firstIndex(of: Self.unclaimedSeat) else { return nil }
-
-        var updatedSeats = state.seats
-        updatedSeats[openIndex] = localParticipantID
-
-        var updatedBacks = state.seatCardBacks ?? Array(repeating: "cardBackRed", count: state.seats.count)
-        if updatedBacks.count < updatedSeats.count {
-            updatedBacks.append(contentsOf: Array(repeating: "cardBackRed", count: updatedSeats.count - updatedBacks.count))
-        }
-        updatedBacks[openIndex] = CurrentTheme.shared.selectedName
-
-        // Seats fill in order, so the last joiner always takes the last seat, which the engine makes the first to act.
-        let updatedState = CribbageV2GameState(
-            schemaVersion: CribbageGameState.currentSchemaVersion,
-            sessionID: state.sessionID,
-            turnNumber: state.turnNumber + 1,
-            seats: updatedSeats,
-            seatCardBacks: updatedBacks,
-            table: state.table,
-            turnStartTable: nil,
-            turnDecisions: [],
-            lastActorSeat: nil)
-
-        return try? JSONEncoder().encode(updatedState)
+    /// The pick, if it is still for cards the local seat holds and has yet to discard from.
+    private func validPick(_ pick: CribPick?) -> CribPick? {
+        guard let pick, let seat = mySeat, table.phase == .discarding, table.handNumber == pick.handNumber,
+              table.hands.indices.contains(seat), table.keptHands[seat].isEmpty else { return nil }
+        let cards = pick.cards.filter { table.hands[seat].contains($0) }
+        return cards.isEmpty ? nil : CribPick(handNumber: pick.handNumber, cards: Array(cards.prefix(table.cardsToDiscard)))
     }
 }

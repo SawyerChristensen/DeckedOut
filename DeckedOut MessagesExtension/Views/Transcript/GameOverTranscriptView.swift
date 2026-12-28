@@ -11,6 +11,7 @@ struct GameOverTranscriptView: View {
     let playerWon: Bool
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.isBubblePicture) private var isBubblePicture
     /// When the trophy's first glint comes: a second after the bubble comes up.
     @State private var glintsFrom: TimeInterval?
 
@@ -22,7 +23,7 @@ struct GameOverTranscriptView: View {
             GoldTrophy.image(size: 80, displayScale: displayScale)
                 .shadow(color: .black.opacity(0.3), radius: 6, x: 3, y: 4)
                 .overlay {
-                    if let glintsFrom {
+                    if let glintsFrom, !isBubblePicture {
                         GoldTrophyGlint(size: 80, start: glintsFrom)
                     }
                 }

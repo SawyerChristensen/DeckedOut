@@ -11,16 +11,19 @@ struct YanivTranscriptInvite: View {
     var gameState: YanivV2GameState? = nil
     var onHeightChange: ((CGFloat) -> Void)? = nil
 
-    private var joinedPlayerCount: Int { gameState?.seats.filter { $0 != YanivManager.unclaimedSeat }.count ?? 0 }
+    private var joinedPlayerCount: Int { gameState?.claimedSeatCount ?? 0 }
     private var totalPlayerCount: Int { gameState?.seats.count ?? 0 }
     private var isWaitingForPlayers: Bool {
         guard gameState != nil else { return false }
         return joinedPlayerCount < totalPlayerCount
     }
-    private var inviterCardBack: String? {
-        guard let backs = gameState?.seatCardBacks, joinedPlayerCount > 0 else { return nil }
-        let idx = joinedPlayerCount - 1
-        return backs.indices.contains(idx) ? backs[idx] : nil
+    private var inviterCardBack: String? { gameState?.senderCardBack } //the creator's, or the newest joiner's
+
+    /// What VoiceOver reads after the game's name: the invitation, and how full the lobby is.
+    private var spokenValue: String {
+        let invitation = String(localized: "Let's Play Yaniv!", comment: "Yaniv invite caption/summary")
+        guard isWaitingForPlayers else { return invitation }
+        return YanivManager.listed([invitation, String(localized: "Joined: \(joinedPlayerCount) / \(totalPlayerCount)")])
     }
 
     var body: some View {
@@ -34,7 +37,11 @@ struct YanivTranscriptInvite: View {
                         Text("Joined: \(joinedPlayerCount) / \(totalPlayerCount)")
                             .font(.system(.headline, design: .serif, weight: .semibold))
                             .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility1) //it stands over the cards, in the room they leave
                             .padding(.top)
+                            .padding(.horizontal, 8)
                     }
                 }
 
@@ -56,6 +63,7 @@ struct YanivTranscriptInvite: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(Text("Yaniv", comment: "VoiceOver accessibility label for the Yaniv game invite transcript bubble"))
+        .accessibilityValue(Text(verbatim: spokenValue))
         .accessibilityInputLabels([
             Text("Yaniv", comment: "Voice Control input label – Yaniv game transcript bubble"),
             Text("Card Game", comment: "Voice Control input label – generic phrase for a card game"),

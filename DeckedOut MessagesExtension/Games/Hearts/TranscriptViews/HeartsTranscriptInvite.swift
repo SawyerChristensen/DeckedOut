@@ -11,17 +11,13 @@ struct HeartsTranscriptInvite: View {
     var gameState: HeartsV2GameState? = nil
     var onHeightChange: ((CGFloat) -> Void)? = nil
 
-    private var joinedPlayerCount: Int { gameState?.seats.filter { $0 != HeartsManager.unclaimedSeat }.count ?? 0 }
+    private var joinedPlayerCount: Int { gameState?.claimedSeatCount ?? 0 }
     private var totalPlayerCount: Int { gameState?.seats.count ?? 0 }
     private var isWaitingForPlayers: Bool {
         guard gameState != nil else { return false }
         return joinedPlayerCount < totalPlayerCount
     }
-    private var inviterCardBack: String? {
-        guard let backs = gameState?.seatCardBacks, joinedPlayerCount > 0 else { return nil }
-        let idx = joinedPlayerCount - 1
-        return backs.indices.contains(idx) ? backs[idx] : nil
-    }
+    private var inviterCardBack: String? { gameState?.senderCardBack } //the creator's, or the newest joiner's
 
     var body: some View {
         VStack() {
@@ -34,6 +30,10 @@ struct HeartsTranscriptInvite: View {
                         Text("Joined: \(joinedPlayerCount) / \(totalPlayerCount)")
                             .font(.system(.headline, design: .serif, weight: .semibold))
                             .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility1) //the one line there is above the cards
+                            .padding(.horizontal, 8)
                             .padding(.top)
                     }
                 }
@@ -55,9 +55,10 @@ struct HeartsTranscriptInvite: View {
         .background(FeltBackgroundView())
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(Text("Hearts", comment: "VoiceOver accessibility label for the Hearts game invite transcript bubble"))
+        .accessibilityLabel(Text("Hearts Game Invite", comment: "VoiceOver accessibility label for the Hearts game invite transcript bubble: the game, not the suit"))
+        .accessibilityValue(isWaitingForPlayers ? Text("Joined: \(joinedPlayerCount) / \(totalPlayerCount)") : Text(verbatim: ""))
         .accessibilityInputLabels([
-            Text("Hearts", comment: "Voice Control input label – Hearts game transcript bubble"),
+            Text(verbatim: HeartsManager.gameName),
             Text("Card Game", comment: "Voice Control input label – generic phrase for a card game"),
             Text("Hearts game", comment: "Voice Control input label – Hearts game transcript bubble"),
             Text("Hearts Invite", comment: "Voice Control input label – Hearts game invite transcript bubble"),

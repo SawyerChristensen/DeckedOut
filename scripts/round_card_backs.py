@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Rounds the card backs' corners to match the fronts: cuts `CardFace`'s outline (a continuous
 rounded rectangle, its corners 10% of the width) into the alpha of every PNG under
-`DeckedOut MessagesExtension/Assets.xcassets/cardBacks`, the `…Base` backs and countries included.
+`DeckedOut MessagesExtension/Assets.xcassets/cardBacks`, the `…Base` backs and countries included,
+and under `Unreleased.xcassets/cardBacks`, the decks held back.
 The backs are PocketPoker's, which rounds its own with the same script.
 
 With the corners in the art, every back is card-shaped wherever it's drawn — the tables, the fans,
@@ -16,7 +17,8 @@ import argparse, glob, os, subprocess, tempfile
 from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CATALOG = os.path.join(HERE, "..", "DeckedOut MessagesExtension", "Assets.xcassets", "cardBacks")
+EXTENSION = os.path.join(HERE, "..", "DeckedOut MessagesExtension")
+CATALOGS = [os.path.join(EXTENSION, name, "cardBacks") for name in ("Assets.xcassets", "Unreleased.xcassets")]
 
 
 def outline_mask(size, cache, workdir):
@@ -37,7 +39,7 @@ def main():
     masks = {}
     changed = 0
     with tempfile.TemporaryDirectory() as workdir:
-        for path in sorted(glob.glob(os.path.join(CATALOG, "**", "*.png"), recursive=True)):
+        for path in sorted(path for catalog in CATALOGS for path in glob.glob(os.path.join(catalog, "**", "*.png"), recursive=True)):
             back = Image.open(path)
             icc = back.info.get("icc_profile")
             rgba = back.convert("RGBA")
@@ -46,7 +48,7 @@ def main():
             if rounded.tobytes() == alpha.tobytes():
                 continue
             changed += 1
-            print(os.path.relpath(path, CATALOG))
+            print(os.path.relpath(path, EXTENSION))
             if not args.dry_run:
                 rgba.putalpha(rounded)
                 rgba.save(path, optimize=True, **({"icc_profile": icc} if icc else {}))

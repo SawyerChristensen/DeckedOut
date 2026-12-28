@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import Combine
 
 struct GolfTranscriptPlayerHand: View {
     let cards: [Card]
@@ -14,7 +13,8 @@ struct GolfTranscriptPlayerHand: View {
     
     @State private var cardFlipTrigger: Bool = false
     
-    let timer = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
+    /// Whether the cards are in the bubble yet.
+    @State private var isDealt = false
     
     // Constants tuned for the small iMessage bubble
     private let cardWidth: CGFloat = 77 //110 * 0.7
@@ -42,10 +42,13 @@ struct GolfTranscriptPlayerHand: View {
                         .frame(width: cardWidth, height: cardHeight)
                         .background { CardShadow(cardHeight: cardHeight, turn: currentRotation(for: cardIndex), isInBubble: true) }
                         .animation(.spring(response: 0.6, dampingFraction: 0.8), value: cardFlipTrigger)
+                        .dealtIn(isDealt, index: cardIndex, count: rows * columns, fromMiddle: CGFloat(col - 1) * (cardWidth + horizontalSpacing))
                     }
                 }
             }
         }
+        .environment(\.layoutDirection, .leftToRight) // the cards lie where the table has them: mirrored, the left column would be on the right
+        .dealsIn($isDealt, count: rows * columns)
         //.onReceive(timer) { _ in
         //    cardFlipTrigger.toggle()
         //}

@@ -18,8 +18,10 @@ struct HeartsHandResultsContent: Identifiable, Equatable {
     }
 
     let id: Int
+    let result: HeartsHandResult // the scored hand the panel is for
     let headline: String?       // "You shot the moon!" when someone did
     let subheadline: String?    // "Everyone else +26"
+    let note: String?           // why another hand follows a reached target: the lowest total is shared
     let rows: [Row]
 }
 
@@ -27,6 +29,7 @@ struct HeartsHandResultsContent: Identifiable, Equatable {
 struct HeartsHandResultsOverlay: View {
     let content: HeartsHandResultsContent
     let waitsForNext: Bool
+    let isModal: Bool // VoiceOver stays in the panel while it is up; not under a notice, which is modal itself
     let onAdvance: () -> Void
 
     @AccessibilityFocusState private var focusedRow: Int?
@@ -38,6 +41,7 @@ struct HeartsHandResultsOverlay: View {
                     Text(verbatim: headline)
                         .font(.title3.weight(.heavy))
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let subheadline = content.subheadline {
                         Text(verbatim: subheadline)
                             .font(.subheadline.weight(.semibold))
@@ -54,6 +58,14 @@ struct HeartsHandResultsOverlay: View {
                     .accessibilityFocused($focusedRow, equals: row.id)
             }
 
+            if let note = content.note {
+                Text(verbatim: note)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.winYellow)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if waitsForNext {
                 Button(action: onAdvance) {
                     Text("Next", comment: "Hearts hand-results panel button (shown with VoiceOver) that moves on to the next hand")
@@ -61,8 +73,11 @@ struct HeartsHandResultsOverlay: View {
                         .padding(.horizontal, 24)
                         .padding(.vertical, 8)
                         .background(Capsule().fill(Color.white.opacity(0.2)))
+                        .padding(.vertical, 4) //answers a tap over 44 pt; the padding is taken back outside
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, -4)
             }
         }
         .foregroundStyle(.white)
@@ -76,9 +91,12 @@ struct HeartsHandResultsOverlay: View {
         )
         .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
         .environment(\.colorScheme, .dark)
+        .environment(\.layoutDirection, .ofAppLanguage) //read, not part of the table's diagram
         .contentShape(Rectangle())
         .onTapGesture { onAdvance() }
         .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(isModal ? .isModal : [])
+        .accessibilityAction(.escape) { onAdvance() } //the two-finger scrub, as on the win screen
         .onAppear { if waitsForNext { focusedRow = content.rows.first?.id } }
         .onChange(of: content.id) { _, _ in if waitsForNext { focusedRow = content.rows.first?.id } }
     }
@@ -91,19 +109,21 @@ struct HeartsHandResultsOverlay: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: row.label)
                     .font(.headline.weight(.bold))
-                    .lineLimit(1)
+                    .lineLimit(row.label.contains(" ") ? 2 : 1) //a long name takes a second line before it gets smaller
                     .minimumScaleFactor(0.7)
                 Text(verbatim: row.taken)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.7))
             }
             Spacer(minLength: 4)
-            Text(verbatim: row.delta > 0 ? "+\(row.delta)" : "\(row.delta)")
+            Text(verbatim: row.delta.formatted(.number.sign(strategy: .always(includingZero: false))))
                 .font(.title3.weight(.heavy))
                 .monospacedDigit()
-            Text(verbatim: "\(row.total)")
+                .fixedSize() //the name gives way, never a number
+            Text(verbatim: row.total.formatted())
                 .font(.headline.weight(.bold))
                 .monospacedDigit()
+                .fixedSize()
                 .foregroundStyle(.white.opacity(0.85))
                 .frame(minWidth: 40, alignment: .trailing)
         }

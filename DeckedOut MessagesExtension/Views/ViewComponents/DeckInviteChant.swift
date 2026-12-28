@@ -137,7 +137,7 @@ enum DeckInviteChant {
         var yaniv   = ["YANIV"]         // 5 wide, matches the common Latin lead width; non-Latin locales sized below (ru/ja/ko/zh)
     }
 
-    private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"], spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"], euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"], whot: ["WHOT"], yaniv: ["YANIV"])
+    private static let english = ChantForm(lead: ["LETS", "PLAY"], golf: ["GOLF"], gin: ["GIN!"], cribbage: ["CRIB", "BAGE"], spades: [" SPA", "DES!"], hearts: [" HEA", "RTS!"], euchre: [" EUC", "HRE!"], idiot: [" IDI", "OT!!"], scopa: [" SCO", "PA!!"], whot: ["WHOT"], yaniv: [" YAN", "IV!!"])
 
     // Latin-script leads are two pages of 4–5 unaccented characters. Several read as
     // the local idiom for "join in / play along" rather than a literal "let's play",
@@ -163,7 +163,7 @@ enum DeckInviteChant {
         "sv": ChantForm(lead: ["SPELA", " MED "], crazy8s: ["VAND", "ATTA"], spades: ["SPADER"], hearts: ["HJAR", " TER"]), // "Vändåtta" ("vänd" + "åtta"), unaccented, split 4,4
         "fi": ChantForm(lead: ["PELAA", " NYT "], spades: [" PATA"], hearts: ["HERTTA"]), // "Pelaa nyt" — play now
         "es": ChantForm(lead: ["TOCA",  "JUGAR"], crazy8s: ["OCHOS", "LOCOS"], spades: ["PICAS"], hearts: ["CORA", "ZONES"]), // "Ochos Locos"; "Corazones" split 4,5
-        "pt": ChantForm(lead: ["VAMOS", "JOGAR"], spades: ["ESPA", "DAS"], hearts: ["COPAS"]), // "Vamos jogar"; "Oito Maluco" (4,6) won't split even, keep CRAZY/EIGHT; "Espadas" split 4,3
+        "pt": ChantForm(lead: ["VAMOS", "JOGAR"], spades: [" ESPA", " DAS "], hearts: ["COPAS"]), // "Vamos jogar"; "Oito Maluco" (4,6) won't split even, keep CRAZY/EIGHT; "Espadas" split 4,3, each centred in the 5-wide fan
         "fr": ChantForm(lead: ["ALLEZ", "JOUEZ"], spades: ["PIQUE"], hearts: ["COEURS"]), // "Allez, jouez"; "8 américain" needs an accent, keep CRAZY/EIGHT
         "it": ChantForm(lead: ["FORZA", "GIOCA"], crazy8s: ["OTTO"], spades: ["PICCHE"], hearts: ["CUORI"]), // "Otto Americano" → "OTTO" (4)
         "pl": ChantForm(lead: ["GRAMY", "RAZEM"], spades: [" PIK "], hearts: ["KIERKI"]), // "Gramy razem" — we play together
@@ -183,7 +183,7 @@ enum DeckInviteChant {
         "ru": ChantForm(lead: ["ДАВАЙ", "ИГРАЙ"],
                         golf: ["ГОЛЬФ"], gin: ["ДЖИН"], crazy8s: ["ВОСЬ", "МЁРКИ"], // "Восьмёрки" split 4,5
                         cribbage: [" КРИБ", " БИДЖ"],                              // "Криббидж" split 4,4, centred in the 5-wide fan
-                        spades: [" ПИКИ"], hearts: ["ЧЕРВЫ"], idiot: ["ИДИОТ"], scopa: ["СКОПА"], whot: [" ВОТ "], yaniv: [" ЯНИВ"]),  // "Скопа" transliterated, 5 wide; "Вот" (phonetic, W→V as in "Ватт") centred in the 5-wide fan; "Янив" transliterated, 4 wide, centred with a leading space
+                        spades: [" ПИКИ"], hearts: ["ЧЕРВЫ"], euchre: [" ЮКЕР"], idiot: ["ИДИОТ"], scopa: ["СКОПА"], whot: [" ВОТ "], yaniv: [" ЯНИВ"]),  // "Скопа" transliterated, 5 wide; "Вот" (phonetic, W→V as in "Ватт") centred in the 5-wide fan; "Янив" transliterated, 4 wide, centred with a leading space
         "ja": ChantForm(lead: ["みんなで", "あそぼう"],
                         golf: ["ゴルフ"], gin: ["ジンラミー"], crazy8s: ["クレイジー", " エイト"], // " エイト" centres in the 5-wide fan
                         cribbage: ["クリベッジ"], spades: ["スペード"], hearts: ["ハート"], euchre: ["ユーカー"], idiot: ["イディ", "オット"], scopa: ["スコーパ"], whot: ["ウォット"], yaniv: ["ヤニヴ"]),  // "イディオット" split 3,3; "スコーパ" transliterated, 4 wide; "ウォット" transliterated, 4 wide; "ヤニヴ" transliterated, 3 wide (within 1 of the 4-wide lead)

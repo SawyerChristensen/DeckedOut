@@ -66,15 +66,17 @@ struct UpdateNoticeView: View {
     }
 
     private var screen: some View {
-        ViewThatFits(in: .vertical) {
-            screen(cardHeight: 160)
-            screen(cardHeight: 110) //a sheet that isn't at its full height
+        GeometryReader { proxy in
+            ViewThatFits(in: .vertical) {
+                screen(cardHeight: 160)
+                screen(cardHeight: 110) //a sheet that isn't at its full height, or half of an iPhone Duo's
+            }
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .padding(.horizontal, 24)
+            .frame(width: proxy.size.width, height: proxy.crease?.minY ?? proxy.size.height)
         }
-        .foregroundStyle(.white)
-        .multilineTextAlignment(.center)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .padding(.horizontal, 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func screen(cardHeight: CGFloat) -> some View {

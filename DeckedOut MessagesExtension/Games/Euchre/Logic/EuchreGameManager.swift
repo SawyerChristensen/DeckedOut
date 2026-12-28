@@ -6,66 +6,180 @@
 import Foundation
 import UIKit
 
-/// Progress through the local turn, saved so collapsing the extension doesn't lose it. Local only, never sent.
-private struct EuchreMidTurnStash: Codable {
-    let turnNumber: Int
-    let decisions: [EuchreDecision]
-    let seenStepCount: Int  // how many steps of this turn's queue (incoming replay + local steps) had already animated
-}
-
 // MARK: The Game Engine
-/// Thin shell around `EuchreTable`: loads and sends payloads, owns the animation queue, and exposes display state.
-/// The rules live entirely in the engine; this class never scores anything itself.
-class EuchreManager: ObservableObject, GameEngine, GroupChatCapable {
+/// Euchre on top of `TableSession`, which loads and sends the payloads, runs the lobby and owns the animation queue.
+/// This class adds what only Euchre knows: what its views display and what the player can tap.
+/// The rules live entirely in `EuchreTable`; nothing here scores anything itself.
+final class EuchreManager: TableSession<EuchreTable> {
     static let shared = EuchreManager()
-    static let unclaimedSeat = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
-    private static let placeholderTable = EuchreTable.newGame(seed: 0)
 
-    /// One engine step waiting to be animated. The id pairs each animation with the exact step it animates, so a skip,
-    /// a reload or a rebuilt view can never commit the wrong step.
-    struct PendingStep: Identifiable, Equatable {
-        let id: Int
-        let step: EuchreStep
-    }
-
-    @Published var extensionWidth: CGFloat = 375
-    @Published var sessionID: UUID? = nil
-    @Published var turnNumber: Int = 0
-    @Published var mySeat: Int? = nil //nil while watching a game without a seat
-    var seats: [UUID] = []
-    var localParticipantID: UUID? = nil
-    var hasPerformedInitialLoad: Bool = false //stays local. this is just for the 0.5 delay in game view when you open a message
-    let is1v1: Bool = false //Euchre always needs four players, so there is never a 1v1 game
-
-    @Published var seatCardBacks: [String] = [] //parallel to `seats`; updated each turn
-
-    // Multiplayer join flow
-    @Published var isJoiningPhase: Bool = false
-    @Published var isSettlingAfterJoin: Bool = false
-    @Published var joinWasOverwritten: Bool = false
-    var pendingJoinState: EuchreV2GameState? = nil
-
-    // The game. Views render `displayTable`; `table` is authoritative and only MessagesViewController reads it.
-    @Published private(set) var table: EuchreTable = EuchreManager.placeholderTable
-    @Published private(set) var displayTable: EuchreTable = EuchreManager.placeholderTable
-    @Published private(set) var pendingSteps: [PendingStep] = []
-    @Published private(set) var stepsGeneration: Int = 0      // bumped on every append, replace, skip and reset
-    @Published private(set) var stepsResetGeneration: Int = 0 // bumped only when the queue is replaced, skipped or reset: the view restarts its driver on these
     @Published var pendingAlone: Bool = false //the "Go alone" toggle on the bid bar; sent with the next call, then cleared
     @Published var pendingDiscard: Card? = nil //the card picked on the discard bar, not sent until confirmed
-    @Published private(set) var requiresUpdate: Bool = false  // the payload came from a newer app version
+    @Published private(set) var showsFollowSuitHint: Bool = false //the player tapped a card the trick doesn't allow: the status line says why for a moment
+    @Published private(set) var refusedPlayCount: Int = 0 //bumped on every refused card, so the same hint can be timed afresh
 
-    private var turnStartTable: EuchreTable? = nil
-    private var turnDecisions: [EuchreDecision] = []
-    private var nextStepID: Int = 0
-    private var turnStepCount: Int = 0 //steps queued for the loaded turn: its replay plus the local steps
-    private var hasRevealedGameEnd: Bool = false
+    private var lastPerformedSteps: [EuchreStep] = [] //what the newest local decision did: the move summary reads it
+    private var moveSummary: String? = nil
+    /// What the player's own taps have queued and the table has still to show, oldest first, and the queue they
+    /// were put in. A step of the player's own seat that isn't among them has come back from a message: the
+    /// extension closed before their move had played out, and the next open shows what was left of it, which
+    /// can begin anywhere in the turn (at the trick it took, at the deal that followed, at the dealer's pickup).
+    private var tappedSteps: [EuchreStep] = []
+    private var tappedStepsQueue: Int = 0
 
-    private init() {} // values are already initialized here ^
+    /// The last scored hand, until its results panel has had its time on screen. The panel stays up long after the
+    /// step that scored the hand has landed, and a step that has landed doesn't come back: a player who closes with
+    /// the panel up, or skips past the step, would never be told who made it or who was euchred. So it is kept on
+    /// file too, from the moment the step lands until the view calls `handResultWasShown(_:)`.
+    @Published private(set) var unshownHandResult: EuchreHandResult? = nil
 
-    // The View Controller will listen to these to know when to send the message
-    var onTurnCompleted: ((Data, GameType) -> Void)?
-    var onJoinCompleted: ((Data, GameType) -> Void)?
+    /// The scored hand whose panel goes up before anything newer is shown. Every scored hand changes the score, so
+    /// the score on the table says whether it is still the last one: a newer hand has a panel of its own, and a
+    /// table from before this hand was scored has yet to get there. A finished game has the win screen.
+    var owedHandResult: EuchreHandResult? {
+        guard let result = unshownHandResult, !displayTable.isOver, displayTable.scores == result.scoresAfter else { return nil }
+        return result
+    }
+
+    private init() {
+        super.init(placeholder: EuchreTable.newGame(seed: 0))
+    }
+
+    // MARK: - What the session asks of the game
+
+    override var gameType: GameType { .euchre }
+
+    /// Exactly four seats in two partnerships, so it takes a conversation of at least four people.
+    override func seatCount(forChatOf people: Int) -> Int? { people >= 4 ? 4 : nil }
+    override func newTable(seatCount: Int, seed: UInt64) -> EuchreTable { .newGame(seed: seed) }
+    override func seatWon(_ seat: Int, in table: EuchreTable) -> Bool { table.winningTeam == table.team(of: seat) }
+
+    override func recordWin(sessionID: UUID) {
+        WinTracker.shared.recordWinOnce(for: "Euchre", sessionID: sessionID)
+        GameCenterManager.shared.reportWin(firstWin: .firstWinEuchre)
+    }
+
+    override func didRevealGameEnd(didWin: Bool) {
+        SoundManager.instance.playGameEnd(didWin: didWin)
+    }
+
+    override func didCommit(_ step: EuchreStep) {
+        var felt = false
+        switch step.event {
+        case .played:
+            SoundManager.instance.playCardSlap()
+            HapticManager.instance.playCardSlap()
+            felt = true
+        case .pickedUp, .discarded:
+            SoundManager.instance.playCardSlap() //a card changed places here too
+        case .trickWon:
+            HapticManager.instance.playCardReorder()
+            felt = true
+        case .handScored(let result):
+            keepHandResult(result)
+        case .newDeal:
+            SoundManager.instance.playCardDeal()
+        default:
+            break
+        }
+        // A tick the moment the table turns to the player (the queue has emptied onto their bid, discard or play),
+        // unless the step that brought it was felt already.
+        if !felt, pendingSteps.isEmpty, moment == .deciding { HapticManager.instance.playCardReorder() }
+
+        // A tap landing as it was made isn't read back to whoever made it. The same step shown again on a later
+        // open is: by then it is news of the table like any other seat's, and it is where the account picks up.
+        let wasJustTapped = tappedStepsQueue == stepsResetGeneration && tappedSteps.first == step
+        if wasJustTapped { tappedSteps.removeFirst() }
+        announcements(for: step, justTapped: wasJustTapped).forEach(Self.postAnnouncement)
+    }
+
+    override func didLoad(keepingInput: Bool) {
+        pendingAlone = false
+        pendingDiscard = nil
+        showsFollowSuitHint = false
+        lastPerformedSteps = []
+        guard !keepingInput else { return }
+        moveSummary = nil //another message is on screen now: a move sent again from it has only the standard caption
+        unshownHandResult = savedHandResult()
+    }
+
+    override func didPerform(_ decision: EuchreDecision, steps: [EuchreStep]) {
+        lastPerformedSteps = steps
+        if tappedStepsQueue != stepsResetGeneration { //the queue was replaced or skipped since: nothing tapped is left in it
+            tappedSteps = []
+            tappedStepsQueue = stepsResetGeneration
+        }
+        tappedSteps += steps
+        forgetHandResult() //the player has moved on to the next hand
+    }
+
+    /// Skip jumps over a results panel like everything else, but the new totals alone don't say who made the hand or
+    /// who was euchred: the last hand skipped is still owed its panel. The end of the game has the win screen instead.
+    override func skipPendingSteps() {
+        if let last = pendingSteps.last?.step.after {
+            for pending in pendingSteps {
+                if case .handScored(let result) = pending.step.event { keepHandResult(result) }
+            }
+            if last.isOver { forgetHandResult() }
+        }
+        super.skipPendingSteps()
+    }
+
+    // MARK: - A scored hand's results
+
+    private func handResultKey(_ sessionID: UUID) -> String { "euchre_handResult_\(sessionID.uuidString)" }
+
+    private func savedHandResult() -> EuchreHandResult? {
+        sessionID.flatMap { SessionRecords.data(forKey: handResultKey($0)) }.flatMap { try? JSONDecoder().decode(EuchreHandResult.self, from: $0) }
+    }
+
+    private func keepHandResult(_ result: EuchreHandResult) {
+        unshownHandResult = result
+        guard let sessionID, let data = try? JSONEncoder().encode(result) else { return }
+        SessionRecords.set(data, forKey: handResultKey(sessionID))
+    }
+
+    private func forgetHandResult() {
+        guard unshownHandResult != nil else { return }
+        unshownHandResult = nil
+        if let sessionID { SessionRecords.remove(handResultKey(sessionID)) }
+    }
+
+    /// The panel for `result` has had its time on screen, or the player sent it away.
+    func handResultWasShown(_ result: EuchreHandResult) {
+        guard unshownHandResult == result else { return }
+        forgetHandResult()
+    }
+
+    override func willSend() {
+        moveSummary = Self.moveSummary(of: turnDecisions, lastSteps: lastPerformedSteps)
+    }
+
+    override var lastMoveSummary: String? { moveSummary }
+
+    // The bid bar's toggle and a discard picked but not confirmed survive closing the extension.
+    private struct PendingInput: Codable {
+        let alone: Bool
+        let discard: Card?
+    }
+
+    override func stashExtra() -> Data? {
+        guard pendingAlone || pendingDiscard != nil else { return nil }
+        return try? JSONEncoder().encode(PendingInput(alone: pendingAlone, discard: pendingDiscard))
+    }
+
+    override func restoreStashExtra(_ data: Data?) {
+        guard let data, let input = try? JSONDecoder().decode(PendingInput.self, from: data),
+              let seat = mySeat, table.actor == seat, table.hands.indices.contains(seat) else { return }
+        switch table.phase {
+        case .biddingRound1, .biddingRound2:
+            pendingAlone = input.alone
+        case .dealerDiscard:
+            if let card = input.discard, table.hands[seat].contains(card) { pendingDiscard = card }
+        case .playing, .gameOver:
+            break
+        }
+    }
 
     enum TurnPhase {
         case animationPhase // Steps are still animating
@@ -77,31 +191,22 @@ class EuchreManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     var phase: TurnPhase {
-        guard mySeat != nil else { return .idlePhase } // watchers never get input or a win screen
-        if !pendingSteps.isEmpty { return .animationPhase }
-        if displayTable.phase == .gameOver { return .gameEndPhase }
-        // Bidding never opens while a seat is empty, even if the engine says it's the first seat's turn to bid.
-        guard lobbyIsFull, !isJoiningPhase, !requiresUpdate, displayTable.actor == mySeat else { return .idlePhase }
-        switch displayTable.phase {
-        case .biddingRound1, .biddingRound2: return .biddingPhase
-        case .dealerDiscard:                 return .discardPhase
-        case .playing:                       return .playPhase
-        case .gameOver:                      return .gameEndPhase
+        switch moment {
+        case .idle: return .idlePhase
+        case .animating: return .animationPhase
+        case .over: return .gameEndPhase
+        case .deciding:
+            switch displayTable.phase {
+            case .biddingRound1, .biddingRound2: return .biddingPhase
+            case .dealerDiscard:                 return .discardPhase
+            case .playing:                       return .playPhase
+            case .gameOver:                      return .gameEndPhase
+            }
         }
     }
 
-    var needsToJoin: Bool {
-        guard isJoiningPhase, let lpID = localParticipantID else { return false }
-        return !seats.contains(lpID)
-    }
-
-    var lobbyIsFull: Bool { !seats.contains(Self.unclaimedSeat) }
-    var waitingForPlayers: Bool { !lobbyIsFull }
-
     // MARK: - Display state (views read only these)
 
-    /// The seat the table is drawn from. Watchers are anchored on seat 0.
-    var viewerSeat: Int { mySeat ?? 0 }
     var leftOpponentSeat: Int { (viewerSeat + 1) % 4 }
     var acrossOpponentSeat: Int { (viewerSeat + 2) % 4 }
     var rightOpponentSeat: Int { (viewerSeat + 3) % 4 }
@@ -109,7 +214,9 @@ class EuchreManager: ObservableObject, GameEngine, GroupChatCapable {
     var myTeam: Int { viewerSeat % 2 }
     var partnerSeat: Int { (viewerSeat + 2) % 4 }
 
-    var isDealer: Bool { displayTable.dealer == viewerSeat }
+    var isDealer: Bool { mySeat != nil && displayTable.dealer == viewerSeat }
+    /// The table is waiting on this seat: its plate is ringed. Nobody is to act while a seat is still open.
+    func isToAct(_ seat: Int) -> Bool { lobbyIsFull && displayTable.actor == seat }
     var trumpSuit: Suit? { displayTable.trump }
     var makerSeat: Int? { displayTable.maker }
     /// True while the viewer's partner is playing alone: this hand they only watch.
@@ -124,6 +231,10 @@ class EuchreManager: ObservableObject, GameEngine, GroupChatCapable {
     /// and the left bower sorts with it (right bower, left bower, then A K Q 10 9), so the hand reads the way it plays.
     var displayedPlayerHand: [Card] {
         guard let seat = mySeat, displayTable.hands.indices.contains(seat) else { return [] }
+        return sortedForDisplay(displayTable.hands[seat])
+    }
+
+    private func sortedForDisplay(_ cards: [Card]) -> [Card] {
         let table = displayTable
         func suitOrder(_ card: Card) -> Int {
             let suit = table.effectiveSuit(of: card)
@@ -135,34 +246,33 @@ class EuchreManager: ObservableObject, GameEngine, GroupChatCapable {
             if EuchreTable.isLeftBower(card, trump: trump) { return 99 }
             return EuchreTable.euchreStrength(card.rank)
         }
-        return table.hands[seat].sorted { (suitOrder($0), strength($1)) < (suitOrder($1), strength($0)) }
+        return cards.sorted { (suitOrder($0), strength($1)) < (suitOrder($1), strength($0)) }
     }
+
+    /// Where `card` will sit in the shown hand once it has joined it, counted from the left. The hand is always
+    /// sorted, so the up-card the dealer takes has its place before it lands, and its flight ends there.
+    func placeInDisplayedHand(of card: Card) -> Int {
+        let hand = displayedPlayerHand
+        return sortedForDisplay(hand + [card]).firstIndex(of: card) ?? hand.count
+    }
+
+    /// Names the deal on screen, and the seat it is seen from. It changes with every new hand, and the fans deal
+    /// their cards in again when it does. The cards alone can't say so: a seat that sat a lone hand out still
+    /// holds its five, everyone holds theirs when a hand is thrown in, and any of them may be dealt to the same
+    /// seat again. (Hand numbers stay under `EuchreTable.handLimit`.)
+    var dealKey: Int { displayTable.handNumber * 4 + viewerSeat }
 
     var playableCardIDs: Set<Int> {
         guard phase == .playPhase else { return [] }
         return Set(displayTable.legalPlays(forSeat: viewerSeat).map(\.id))
     }
 
-    var displayIsGameOver: Bool { phase == .gameEndPhase }
-    var displayPlayerHasWon: Bool { displayIsGameOver && mySeat != nil && displayTable.winningTeam == myTeam }
-    var displayOpponentHasWon: Bool { displayIsGameOver && !displayPlayerHasWon }
-
-    /// Returns the card-back image name for a specific seat. The local player's own seat always shows their equipped back.
-    func cardBack(forSeat seat: Int) -> String {
-        if seat == mySeat { return CurrentTheme.shared.selectedName }
-        return seatCardBacks.indices.contains(seat) ? seatCardBacks[seat] : "cardBackRed"
-    }
-
     // MARK: - GameEngine (authoritative, for MessagesViewController's send-time captions only)
 
-    var playerHand: [Card] {
+    override var playerHand: [Card] {
         guard let seat = mySeat, table.hands.indices.contains(seat) else { return [] }
         return table.hands[seat]
     }
-    var discardPile: [Card] { [] } //euchre has no discard pile
-    var isGameOver: Bool { table.phase == .gameOver }
-    var playerHasWon: Bool { mySeat != nil && table.winningTeam == myTeam }
-    var opponentHasWon: Bool { isGameOver && !playerHasWon }
 
     // MARK: - Player actions
 
@@ -186,6 +296,16 @@ class EuchreManager: ObservableObject, GameEngine, GroupChatCapable {
         perform(.call(suit: suit, alone: alone))
     }
 
+    /// Switches the bid bar's "Go alone" on or off; it rides with whichever call is made next.
+    func toggleAlone() {
+        guard phase == .biddingPhase else {
+            HapticManager.instance.playErrorFeedback()
+            return
+        }
+        pendingAlone.toggle()
+        HapticManager.instance.playCardReorder()
+    }
+
     /// Picks the card to discard after the pickup, or takes the pick back.
     func selectDiscard(_ card: Card) {
         guard phase == .discardPhase else {
@@ -206,418 +326,25 @@ class EuchreManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     func play(_ card: Card) {
-        guard phase == .playPhase, playableCardIDs.contains(card.id) else {
+        guard phase == .playPhase else {
             HapticManager.instance.playErrorFeedback()
             return
         }
+        guard playableCardIDs.contains(card.id) else {
+            // The only cards a player holds and can't play are those off the suit led while they hold it. With the
+            // left bower counting as trump that isn't always the suit printed on the card, so say so.
+            HapticManager.instance.playErrorFeedback()
+            showsFollowSuitHint = true
+            refusedPlayCount += 1
+            Self.postAnnouncement(Self.followSuitHint)
+            return
+        }
+        showsFollowSuitHint = false
         perform(.play(card))
     }
 
-    // MARK: - Step queue
-
-    /// Called by the view once `pendingSteps.first` has visibly happened. Does nothing unless `id` is still first in line.
-    func commitStep(id: Int) {
-        guard let pending = pendingSteps.first, pending.id == id else { return }
-        pendingSteps.removeFirst()
-        displayTable = pending.step.after
-
-        switch pending.step.event {
-        case .played:
-            SoundManager.instance.playCardSlap()
-            HapticManager.instance.playCardSlap()
-        case .newDeal:
-            SoundManager.instance.playCardDeal()
-        default:
-            break
-        }
-        revealGameEndIfNeeded()
-    }
-
-    /// Jumps straight to the end of the queue with no per-step sounds.
-    func skipPendingSteps() {
-        guard let last = pendingSteps.last else { return }
-        displayTable = last.step.after
-        pendingSteps = []
-        stepsGeneration += 1
-        stepsResetGeneration += 1
-        revealGameEndIfNeeded()
-    }
-
-    /// Plays the result once per load, when the finished game is actually on screen.
-    func revealGameEndIfNeeded() {
-        guard pendingSteps.isEmpty, displayTable.phase == .gameOver, !hasRevealedGameEnd else { return }
-        hasRevealedGameEnd = true
-        guard mySeat != nil else { return } //watchers get no result sound
-        let didWin = displayTable.winningTeam == myTeam
-        SoundManager.instance.playGameEnd(didWin: didWin)
-        if didWin, let sessionID {
-            WinTracker.shared.recordWinOnce(for: "Euchre", sessionID: sessionID)
-            GameCenterManager.shared.reportWin(firstWin: .firstWinEuchre)
-        }
-    }
-
-    private func enqueue(_ steps: [EuchreStep]) {
-        guard !steps.isEmpty else { return }
-        pendingSteps += steps.map { step in
-            nextStepID += 1
-            return PendingStep(id: nextStepID, step: step)
-        }
-        turnStepCount += steps.count
-        stepsGeneration += 1
-    }
-
-    private func replaceQueue(displaying start: EuchreTable, with steps: [EuchreStep]) {
-        displayTable = start
-        pendingSteps = steps.map { step in
-            nextStepID += 1
-            return PendingStep(id: nextStepID, step: step)
-        }
-        turnStepCount = steps.count
-        stepsGeneration += 1
-        stepsResetGeneration += 1
-    }
-
-    // MARK: - Turns
-
-    private func perform(_ decision: EuchreDecision) {
-        guard let seat = mySeat, lobbyIsFull else { return }
-        var next = table
-        guard let steps = try? next.apply(decision, by: seat) else {
-            HapticManager.instance.playErrorFeedback()
-            return
-        }
-        if turnStartTable == nil { turnStartTable = table }
-        table = next
-        turnDecisions.append(decision)
-        enqueue(steps)
-
-        // Send as soon as the turn passes rather than after the animation: conversation.send needs a recent touch,
-        // and the user may close the extension mid-animation. A trick's winner leads the next one, so they keep acting.
-        if next.actor != seat {
-            sendGameState()
-        } else {
-            stashMidTurn()
-        }
-    }
-
-    private func sendGameState() {
-        guard let sessionID, let seat = mySeat else { return }
-        var outgoingBacks = seatCardBacks
-        if outgoingBacks.count < seats.count {
-            outgoingBacks.append(contentsOf: Array(repeating: "cardBackRed", count: seats.count - outgoingBacks.count))
-        }
-        if outgoingBacks.indices.contains(seat) {
-            outgoingBacks[seat] = CurrentTheme.shared.selectedName
-        }
-        let state = EuchreV2GameState(
-            schemaVersion: EuchreV2GameState.currentSchemaVersion,
-            sessionID: sessionID,
-            turnNumber: turnNumber + 1,
-            seats: seats,
-            seatCardBacks: outgoingBacks,
-            table: table,
-            turnStartTable: turnStartTable,
-            turnDecisions: turnDecisions,
-            lastActorSeat: seat)
-        guard let stateData = try? JSONEncoder().encode(state) else {
-            print("Error: Failed to encode EuchreV2GameState into Data.")
-            return
-        }
-
-        seatCardBacks = outgoingBacks
-        turnNumber += 1
-        turnStartTable = nil
-        turnDecisions = []
-        UserDefaults.standard.removeObject(forKey: stashKey(sessionID))
-        UserDefaults.standard.set(stateData, forKey: lastSentKey(sessionID))
-
-        // Deferred a tick, like Crazy 8s, so SwiftUI applies the queued steps before MVC can collapse the extension.
-        Task { @MainActor [weak self] in
-            self?.onTurnCompleted?(stateData, .euchre)
-        }
-    }
-
-    // MARK: - Mid-turn stash
-
-    private func stashKey(_ sessionID: UUID) -> String { "midTurn_\(sessionID.uuidString)" }
-    private func lastSentKey(_ sessionID: UUID) -> String { "euchre_lastSent_\(sessionID.uuidString)" }
-
-    private func stashMidTurn() {
-        guard let sessionID, mySeat != nil else { return }
-        let seenStepCount = max(0, turnStepCount - pendingSteps.count)
-        guard !turnDecisions.isEmpty || seenStepCount > 0 else {
-            UserDefaults.standard.removeObject(forKey: stashKey(sessionID))
-            return
-        }
-        let stash = EuchreMidTurnStash(turnNumber: turnNumber, decisions: turnDecisions, seenStepCount: seenStepCount)
-        if let encoded = try? JSONEncoder().encode(stash) {
-            UserDefaults.standard.set(encoded, forKey: stashKey(sessionID))
-        }
-    }
-
-    func saveMidTurnState(conversationID: String) {
-        stashMidTurn()
-    }
-
-    func clearMidTurnState(conversationID: String) {
-        guard let sID = sessionID else { return }
-        UserDefaults.standard.removeObject(forKey: stashKey(sID))
-    }
-
-    /// Rebuilds the turn's queue (incoming replay, then the stashed decisions' steps) and resumes where the user left off.
-    private func restoreMidTurnStash(replayStart: EuchreTable?, replaySteps: [EuchreStep]) {
-        guard let sessionID, let seat = mySeat,
-              let data = UserDefaults.standard.data(forKey: stashKey(sessionID)),
-              let stash = try? JSONDecoder().decode(EuchreMidTurnStash.self, from: data) else { return }
-
-        guard stash.turnNumber == turnNumber else {
-            UserDefaults.standard.removeObject(forKey: stashKey(sessionID)) //stale: from an older turn
-            return
-        }
-
-        var rebuilt = replaySteps
-        if !stash.decisions.isEmpty, table.actor == seat {
-            var next = table
-            var applied: [EuchreDecision] = []
-            var steps: [EuchreStep] = []
-            for decision in stash.decisions {
-                guard let more = try? next.apply(decision, by: seat) else { break }
-                applied.append(decision)
-                steps += more
-            }
-            if !applied.isEmpty {
-                turnStartTable = table
-                table = next
-                turnDecisions = applied
-                rebuilt += steps
-            }
-        }
-
-        let start = replayStart ?? turnStartTable ?? table
-        let seen = min(stash.seenStepCount, rebuilt.count)
-        replaceQueue(displaying: seen == 0 ? start : rebuilt[seen - 1].after, with: Array(rebuilt.dropFirst(seen)))
-        turnStepCount = rebuilt.count
-    }
-
-    // MARK: - Loading
-
-    func loadState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID = UUID(), is1v1: Bool = false, conversationID: String, isExplicitChange: Bool = false) {
-        guard let state = try? JSONDecoder().decode(EuchreV2GameState.self, from: data) else {
-            print("Error: Failed to decode EuchreV2GameState from data.")
-            resetToInit() //never leave another session's game on screen
-            return
-        }
-        loadV2State(state: newestSent(state), localParticipantID: localParticipantID, isExplicitChange: isExplicitChange)
-    }
-
-    /// If this device already sent a later turn of the same game, open that instead of the older bubble,
-    /// so reopening a stale message can't let the player replay a turn and fork the session.
-    private func newestSent(_ state: EuchreV2GameState) -> EuchreV2GameState {
-        guard let data = UserDefaults.standard.data(forKey: lastSentKey(state.sessionID)),
-              let sent = try? JSONDecoder().decode(EuchreV2GameState.self, from: data),
-              sent.turnNumber > state.turnNumber else { return state }
-        return sent
-    }
-
-    private func loadV2State(state: EuchreV2GameState, localParticipantID: UUID, isExplicitChange: Bool) {
-        let isInitialLoad = (self.sessionID == nil) //is the game manager currently empty? (user is on main menu and hasnt tapped a bubble yet)
-        let isSameSession = (self.sessionID == state.sessionID) //is this the game we are already looking at?
-        let isNewTurn = state.turnNumber > self.turnNumber //is it a newer turn than what we have in memory?
-        let isConcurrentWinner = isSameSession &&
-                                    (state.turnNumber == self.turnNumber) &&
-                                    (state.seats.map { $0.uuidString }.joined() > self.seats.map { $0.uuidString }.joined())
-
-        guard isExplicitChange || isInitialLoad || (isSameSession && isNewTurn) || isConcurrentWinner else {
-            return
-        }
-        guard state.seats.count == 4 else {
-            print("Error: Invalid EuchreV2GameState.")
-            resetToInit()
-            return
-        }
-        if isExplicitChange { resetToInit() }
-
-        let seat = state.seats.firstIndex(of: localParticipantID)
-        self.mySeat = seat
-        self.localParticipantID = localParticipantID
-
-        let joinRecord = "euchre_joined_\(state.sessionID.uuidString)"
-        if seat == nil, UserDefaults.standard.data(forKey: joinRecord) != nil { //the user is missing from seats but we have a record of them joining
-            if state.seats.contains(Self.unclaimedSeat) { //another player took the seat at the same moment: offer the join again
-                self.pendingJoinState = state
-                self.seats = state.seats
-                self.turnNumber = state.turnNumber
-                self.isJoiningPhase = true
-                self.joinWasOverwritten = true
-                return
-            }
-            UserDefaults.standard.removeObject(forKey: joinRecord) //the table filled without us: watch instead
-        }
-
-        let inPlace = isSameSession && !isExplicitChange
-        let previousTable = table
-        let wasAnimating = !pendingSteps.isEmpty
-
-        self.sessionID = state.sessionID
-        self.turnNumber = state.turnNumber
-        self.seats = state.seats
-        var incomingBacks = state.seatCardBacks ?? Array(repeating: "cardBackRed", count: state.seats.count)
-        if incomingBacks.count < state.seats.count {
-            incomingBacks.append(contentsOf: Array(repeating: "cardBackRed", count: state.seats.count - incomingBacks.count))
-        }
-        self.seatCardBacks = incomingBacks
-        self.requiresUpdate = state.schemaVersion > EuchreV2GameState.currentSchemaVersion
-        self.table = state.table
-        self.turnStartTable = nil
-        self.turnDecisions = []
-        self.pendingAlone = false
-        self.pendingDiscard = nil
-
-        // Joining phase: unclaimed seats remain
-        if state.seats.contains(Self.unclaimedSeat) {
-            self.isJoiningPhase = true
-            self.pendingJoinState = state
-            let emptySeatCount = state.seats.filter { $0 == Self.unclaimedSeat }.count
-            if seat == nil && emptySeatCount == 1 { // exactly one seat left: take it silently; the first move announces it
-                Task { @MainActor in
-                    self.joinGame(shouldBroadcast: false)
-                }
-                return
-            }
-            replaceQueue(displaying: table, with: [])
-            return
-        }
-
-        // The game has started!
-        self.isJoiningPhase = false
-        self.pendingJoinState = nil
-
-        // Everyone but the actor replays the turn: the next player and the watchers alike.
-        var replayStart: EuchreTable? = nil
-        var replaySteps: [EuchreStep] = []
-        if let actor = state.lastActorSeat, actor != seat, let start = state.turnStartTable,
-           let steps = EuchreTable.replay(from: start, decisions: state.turnDecisions, by: actor, expecting: state.table),
-           !steps.isEmpty {
-            replayStart = start
-            replaySteps = steps
-        }
-        presentTurn(start: replayStart, steps: replaySteps, continuesShownTurn: inPlace && wasAnimating && replayStart == previousTable)
-
-        if seat != nil {
-            restoreMidTurnStash(replayStart: replayStart, replaySteps: replaySteps)
-        }
-    }
-
-    /// Queues the loaded turn's replay. A turn that picks up exactly where the one on screen ends is appended behind it.
-    private func presentTurn(start: EuchreTable?, steps: [EuchreStep], continuesShownTurn: Bool) {
-        guard let start, !steps.isEmpty else {
-            replaceQueue(displaying: table, with: []) //nothing to animate (or the replay didn't match): show the table as sent
-            return
-        }
-        if continuesShownTurn {
-            enqueue(steps)
-            turnStepCount = steps.count
-        } else {
-            replaceQueue(displaying: start, with: steps)
-        }
-    }
-
-    private func resetToInit() {
-        self.sessionID = nil
-        self.turnNumber = 0
-        self.seats = []
-        self.mySeat = nil
-        self.localParticipantID = nil
-        self.seatCardBacks = []
-        self.isJoiningPhase = false
-        self.isSettlingAfterJoin = false
-        self.joinWasOverwritten = false
-        self.pendingJoinState = nil
-        self.table = Self.placeholderTable
-        self.displayTable = Self.placeholderTable
-        self.pendingSteps = []
-        self.stepsGeneration += 1
-        self.stepsResetGeneration += 1
-        self.turnStartTable = nil
-        self.turnDecisions = []
-        self.turnStepCount = 0
-        self.pendingAlone = false
-        self.pendingDiscard = nil
-        self.requiresUpdate = false
-        self.hasPerformedInitialLoad = false
-        self.hasRevealedGameEnd = false
-    }
-
-    // MARK: - Creating and joining
-
-    /// Always a four-seat lobby, however many people are in the conversation: the creator takes seat 0 and everyone
-    /// else (or nobody yet, in a 1v1 chat) claims a seat by joining. Bidding stays closed until every seat is taken.
-    func createNewGameState(seats: [UUID]) -> Data? {
-        guard let creator = seats.first else { return nil }
-        let seed = UInt64.random(in: 0..<(1 << 53)) //JSON-number safe
-        var initialBacks = Array(repeating: "cardBackRed", count: 4)
-        initialBacks[0] = CurrentTheme.shared.selectedName
-
-        let initialState = EuchreV2GameState(
-            schemaVersion: EuchreV2GameState.currentSchemaVersion,
-            sessionID: UUID(),
-            turnNumber: 0,
-            seats: [creator] + Array(repeating: Self.unclaimedSeat, count: 3),
-            seatCardBacks: initialBacks,
-            table: .newGame(seed: seed),
-            turnStartTable: nil,
-            turnDecisions: [],
-            lastActorSeat: nil)
-        return try? JSONEncoder().encode(initialState)
-    }
-
-    func joinGame(shouldBroadcast: Bool = true) {
-        guard let state = pendingJoinState,
-              let lpID = localParticipantID,
-              let joinData = getJoinData(state: state, localParticipantID: lpID) else { return }
-
-        joinWasOverwritten = false
-        pendingJoinState = nil
-        UserDefaults.standard.set(joinData, forKey: "euchre_joined_\(state.sessionID.uuidString)")
-        loadState(from: joinData, isPlayersTurn: false, localParticipantID: lpID, is1v1: false, conversationID: "")
-        if shouldBroadcast {
-            onJoinCompleted?(joinData, .euchre)
-        }
-
-        if isJoiningPhase {
-            isSettlingAfterJoin = true
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 2_000_000_000) // 2s
-                self.isSettlingAfterJoin = false
-            }
-        }
-    }
-
-    func getJoinData(state: EuchreV2GameState, localParticipantID: UUID) -> Data? {
-        guard !state.seats.contains(localParticipantID),
-              let openIndex = state.seats.firstIndex(of: Self.unclaimedSeat) else { return nil }
-
-        var updatedSeats = state.seats
-        updatedSeats[openIndex] = localParticipantID
-
-        var updatedBacks = state.seatCardBacks ?? Array(repeating: "cardBackRed", count: state.seats.count)
-        if updatedBacks.count < updatedSeats.count {
-            updatedBacks.append(contentsOf: Array(repeating: "cardBackRed", count: updatedSeats.count - updatedBacks.count))
-        }
-        updatedBacks[openIndex] = CurrentTheme.shared.selectedName
-
-        // No decision is made by joining: once the last seat fills, the engine's own actor (left of the dealer) bids first.
-        let updatedState = EuchreV2GameState(
-            schemaVersion: EuchreV2GameState.currentSchemaVersion,
-            sessionID: state.sessionID,
-            turnNumber: state.turnNumber + 1,
-            seats: updatedSeats,
-            seatCardBacks: updatedBacks,
-            table: state.table,
-            turnStartTable: nil,
-            turnDecisions: [],
-            lastActorSeat: nil)
-
-        return try? JSONEncoder().encode(updatedState)
+    /// The hint for a refused card has been up long enough.
+    func clearFollowSuitHint() {
+        showsFollowSuitHint = false
     }
 }

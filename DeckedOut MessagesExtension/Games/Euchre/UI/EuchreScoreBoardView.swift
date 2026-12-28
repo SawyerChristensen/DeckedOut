@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// Two lanes to 10, the viewer's team first: the score with a fill toward the target and the tricks taken this hand (SPEC §5).
+/// Two lanes to the game's target (10), the viewer's team first: the score with a fill toward the target and the tricks taken this hand (SPEC §5).
 struct EuchreScoreBoardView: View {
     struct Lane: Identifiable, Equatable {
         let id: Int          // team index relative to the viewer: drives colour and glyph
@@ -17,14 +17,17 @@ struct EuchreScoreBoardView: View {
     }
 
     let lanes: [Lane]
+    let target: Int          // the score this game is played to
     let onAnchor: (EuchreFrameSlot, CribbageCardAnchor) -> Void
 
     @ScaledMetric(relativeTo: .caption) private var laneHeight: CGFloat = 20
+    /// As tall as a lane gets at large text sizes; the game view's layout sums count on it.
+    static let laneHeightLimit: CGFloat = 30
 
     var body: some View {
         VStack(spacing: 5) {
             ForEach(lanes) { lane in
-                EuchreScoreLane(lane: lane, height: min(laneHeight, 30), onAnchor: onAnchor)
+                EuchreScoreLane(lane: lane, target: target, height: min(laneHeight, Self.laneHeightLimit), onAnchor: onAnchor)
             }
         }
         .padding(.horizontal, 12)
@@ -40,10 +43,10 @@ struct EuchreScoreBoardView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Score", comment: "Euchre VoiceOver label for the score board"))
         .accessibilityValue(Text(verbatim: lanes.map { lane in
-            let target = String(localized: "\(lane.score) of \(EuchreTable.winningScore)", comment: "Euchre VoiceOver: a team's score out of the points needed to win. First %lld is the score, second the target")
-            guard let tricks = lane.tricks else { return EuchreManager.labeled(lane.label, target) }
+            let progress = String(localized: "\(lane.score) of \(target)", comment: "Euchre VoiceOver: a team's score out of the points needed to win. First %lld is the score, second the target")
+            guard let tricks = lane.tricks else { return EuchreManager.labeled(lane.label, progress) }
             let taken = String(localized: "Tricks: \(tricks)", comment: "Euchre VoiceOver: how many tricks a team has won this hand")
-            return EuchreManager.labeled(lane.label, "\(target), \(taken)")
+            return EuchreManager.labeled(lane.label, "\(progress), \(taken)")
         }.joined(separator: ". ")))
         .accessibilityAddTraits(.updatesFrequently)
     }
@@ -51,6 +54,7 @@ struct EuchreScoreBoardView: View {
 
 private struct EuchreScoreLane: View {
     let lane: EuchreScoreBoardView.Lane
+    let target: Int
     let height: CGFloat
     let onAnchor: (EuchreFrameSlot, CribbageCardAnchor) -> Void
 
@@ -61,7 +65,7 @@ private struct EuchreScoreLane: View {
 
     private var color: Color { CribbageSeatStyle.color(forRelativeTeam: lane.id) }
     private var glyph: String { CribbageSeatStyle.glyph(forRelativeTeam: lane.id) }
-    private var progress: CGFloat { min(1, CGFloat(lane.score) / CGFloat(EuchreTable.winningScore)) }
+    private var progress: CGFloat { min(1, CGFloat(lane.score) / CGFloat(max(target, 1))) }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -73,7 +77,15 @@ private struct EuchreScoreLane: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Spacer(minLength: 2)
-            if let tricks = lane.tricks {
+            if let gain { //what the hand was worth, in the place of the tricks that earned it: in its own lane, clear of the other team's score
+                Text(verbatim: "+\(gain)")
+                    .font(.callout.weight(.heavy))
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+                    .shadow(color: .black.opacity(0.6), radius: 1)
+                    .fixedSize()
+                    .transition(.opacity)
+            } else if let tricks = lane.tricks {
                 Text(verbatim: "\(tricks)")
                     .monospacedDigit()
                     .padding(.horizontal, 6)
@@ -81,23 +93,12 @@ private struct EuchreScoreLane: View {
                     .foregroundStyle(.white.opacity(0.75))
                     .transition(.opacity)
             }
-            ZStack(alignment: .trailing) {
-                Text(verbatim: "\(lane.score)")
-                    .font(.callout.weight(.heavy))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                if let gain {
-                    Text(verbatim: "+\(gain)")
-                        .font(.system(size: height * 0.6, weight: .heavy, design: .rounded))
-                        .foregroundStyle(color)
-                        .shadow(color: .black.opacity(0.6), radius: 1)
-                        .fixedSize()
-                        .offset(y: -height * 0.85)
-                        .transition(.opacity)
-                }
-            }
-            .frame(minWidth: 28, alignment: .trailing)
+            Text(verbatim: "\(lane.score)")
+                .font(.callout.weight(.heavy))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(minWidth: 28, alignment: .trailing)
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(.white)

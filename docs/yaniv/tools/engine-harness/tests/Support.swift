@@ -66,9 +66,9 @@ func expectEvents(_ steps: [YanivStep], _ expected: [String], _ context: String)
 /// A table built directly from the memberwise init. Hand strings are per seat ("" = empty/eliminated). Scenarios
 /// only check events and rules, not card conservation across the full 54-card deck (that's the fuzz's job).
 func yanivTable(hands: [String], active: [Bool]? = nil, stock: String = "", discard: String, lastPlayCount: Int = 1,
-                scores: [Int]? = nil, current: Int = 0, round: Int = 0, seed: UInt64 = 1) -> YanivTable {
+                scores: [Int]? = nil, current: Int = 0, round: Int = 0, seed: UInt64 = 1, rules: YanivRules = .standard) -> YanivTable {
     let n = hands.count
-    return YanivTable(seed: seed, playerCount: n, activeSeats: active ?? Array(repeating: true, count: n),
+    return YanivTable(seed: seed, rules: rules, playerCount: n, activeSeats: active ?? Array(repeating: true, count: n),
                       scores: scores ?? Array(repeating: 0, count: n), roundNumber: round, phase: .playing,
                       hands: hands.map(ycs), stock: ycs(stock), discardPile: ycs(discard), lastPlayCount: lastPlayCount,
                       currentSeat: current, winningSeat: nil)
@@ -126,6 +126,8 @@ func checkInvariants(_ t: YanivTable, _ context: String, final: Bool) {
         // their own Asaf penalty — newRound() hasn't run yet to pick the next round's starter. Only the fully-
         // settled (`final`) snapshot must have an active actor.
         if final {
+            // The stock never rests empty while cards lie buried under the current play.
+            check(!t.stock.isEmpty || t.discardPile.count == t.lastPlayCount, "\(context): the stock rests empty with \(t.discardPile.count - t.lastPlayCount) buried cards")
             check(t.activeSeats[t.currentSeat], "\(context): currentSeat \(t.currentSeat) isn't active")
             if let actor = t.actor, let lowest = t.hands[actor].min(by: { $0.pointValue < $1.pointValue }) {
                 check(!t.hands[actor].isEmpty, "\(context): actor \(actor) has no cards")
@@ -138,6 +140,8 @@ func checkInvariants(_ t: YanivTable, _ context: String, final: Bool) {
         check(survivors.count <= 1, "\(context): game over with \(survivors.count) active seats")
         check(t.winningSeat == survivors.first, "\(context): winningSeat \(String(describing: t.winningSeat)) vs survivors \(survivors)")
     }
+    // A table at rest is one the payload's own check accepts: one that isn't could never be sent on.
+    if final { check(t.isWellFormed, "\(context): a resting table isn't well formed") }
 }
 
 /// Small, fast, well-mixed PRNG (Steele, Lea & Flood), local to the harness — separate from `YanivEngine.swift`'s

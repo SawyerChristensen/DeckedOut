@@ -8,15 +8,22 @@ func runScenarios() {
     setsWithJokers()
     runs()
     runsWithJokers()
+    runsLieInRankOrder()
+    setsLieAsPicked()
     illegalCombos()
     pickupEnds()
     stockExhaustionReshuffle()
+    stockNeverRestsEmpty()
     successfulYanivCall()
     asafOneBeater()
     asafThreeWayTie()
     nextStarterTieBreak()
     scoreThresholds()
+    halvingNeedsPointsThisRound()
     noWinnerEdgeCase()
+    lowestBustWinsVariant()
+    rulesTravelInTheTable()
+    roundsShuffleIndependently()
     fullRoundEachPlayerCount()
     illegalDecisions()
     print("scenarios done (\(failures) failures so far)")
@@ -54,16 +61,16 @@ private func plainSingleCardDiscard() {
 
 private func sameRankSets() {
     let ctx = "same-rank sets"
-    var t = yanivTable(hands: ["7H 7C 2D 3S 4H", "AH 2H 3H 4H 5C"], stock: "9C", discard: "KD", current: 0)
+    var t = yanivTable(hands: ["7H 7C 2D 3S 4H", "AH 2H 3H 4H 5C"], stock: "8S 9C", discard: "KD", current: 0)
     var steps = apply(&t, discardAndDraw("7H 7C", .stock), by: 0, ctx)
     expectEvents(steps, ["discarded(0:7H 7C)", "drew(0:stock 9C)"], ctx)
     check(t.lastPlayCount == 2, "\(ctx): 2-set lastPlayCount")
 
-    t = yanivTable(hands: ["7H 7C 7D 3S 4H", "AH 2H 3H 4H 5C"], stock: "9C", discard: "KD", current: 0)
+    t = yanivTable(hands: ["7H 7C 7D 3S 4H", "AH 2H 3H 4H 5C"], stock: "8S 9C", discard: "KD", current: 0)
     steps = apply(&t, discardAndDraw("7H 7C 7D", .stock), by: 0, ctx)
     check(steps.first.map { kind($0.event) } == "discarded" && t.lastPlayCount == 3, "\(ctx): 3-set")
 
-    t = yanivTable(hands: ["7H 7C 7D 7S 4H", "AH 2H 3H 4H 5C"], stock: "9C", discard: "KD", current: 0)
+    t = yanivTable(hands: ["7H 7C 7D 7S 4H", "AH 2H 3H 4H 5C"], stock: "8S 9C", discard: "KD", current: 0)
     steps = apply(&t, discardAndDraw("7H 7C 7D 7S", .stock), by: 0, ctx)
     check(t.lastPlayCount == 4, "\(ctx): 4-set lastPlayCount")
 
@@ -79,7 +86,7 @@ private func setsWithJokers() {
     check(YanivTable.isValidCombo(ycs("7H 7C") + [yc("X1"), yc("X2")]), "\(ctx): 2 real + 2 jokers")
     check(YanivTable.isValidCombo(ycs("7H 7C 7D 7S") + [yc("X1"), yc("X2")]), "\(ctx): all 4 + 2 jokers")
 
-    var t = yanivTable(hands: ["7H \(name(yc("X1"))) 2D 3S 4H", "AH 2H 3H 4H 5C"], stock: "9C", discard: "KD", current: 0)
+    var t = yanivTable(hands: ["7H \(name(yc("X1"))) 2D 3S 4H", "AH 2H 3H 4H 5C"], stock: "8S 9C", discard: "KD", current: 0)
     let steps = apply(&t, .discardAndDraw(discard: [yc("7H"), yc("X1")], source: .stock), by: 0, ctx)
     expectEvents(steps, ["discarded(0:7H X1)", "drew(0:stock 9C)"], ctx)
     check(t.lastPlayCount == 2, "\(ctx): set-with-joker lastPlayCount")
@@ -90,7 +97,7 @@ private func runs() {
     check(YanivTable.isValidCombo(ycs("3H 4H 5H")), "\(ctx): 3-run")
     check(YanivTable.isValidCombo(ycs("3H 4H 5H 6H 7H")), "\(ctx): 5-run")
     check(!YanivTable.isValidCombo(ycs("3H 4H")), "\(ctx): a 2-card run isn't valid (min 3)")
-    var t = yanivTable(hands: ["3H 4H 5H 2D 6C", "AH 2H 3S 4S 5C"], stock: "9C", discard: "KD", current: 0)
+    var t = yanivTable(hands: ["3H 4H 5H 2D 6C", "AH 2H 3S 4S 5C"], stock: "8S 9C", discard: "KD", current: 0)
     let steps = apply(&t, discardAndDraw("3H 4H 5H", .stock), by: 0, ctx)
     expectEvents(steps, ["discarded(0:3H 4H 5H)", "drew(0:stock 9C)"], ctx)
     check(t.lastPlayCount == 3, "\(ctx): run lastPlayCount")
@@ -100,7 +107,7 @@ private func runsWithJokers() {
     let ctx = "runs with jokers"
     // Interior gap: 3H _ 5H, a joker filling 4H.
     check(YanivTable.isValidCombo([yc("3H"), yc("X1"), yc("5H")]), "\(ctx): joker fills interior gap")
-    var t = yanivTable(hands: ["3H \(name(yc("X1"))) 5H 2D 6C", "AH 2H 3S 4S 5C"], stock: "9C", discard: "KD", current: 0)
+    var t = yanivTable(hands: ["3H \(name(yc("X1"))) 5H 2D 6C", "AH 2H 3S 4S 5C"], stock: "8S 9C", discard: "KD", current: 0)
     let steps = apply(&t, .discardAndDraw(discard: [yc("3H"), yc("X1"), yc("5H")], source: .stock), by: 0, ctx)
     check(steps.first.map { kind($0.event) } == "discarded" && t.lastPlayCount == 3, "\(ctx): interior gap applied")
 
@@ -113,6 +120,58 @@ private func runsWithJokers() {
     // A span too wide for the card count, even with every joker used, is invalid.
     check(!YanivTable.isValidCombo(ycs("3H 8H")), "\(ctx): span 6 can't fit in a 2-card combo")
     check(!YanivTable.isValidCombo([yc("3H"), yc("8H"), yc("X1")]), "\(ctx): span 6 can't fit even with 1 joker (needs 6)")
+}
+
+/// A run is laid in rank order whatever order its cards were picked in, with jokers where they stand in the run:
+/// the next player may take its lowest or its highest card and nothing between.
+private func runsLieInRankOrder() {
+    let ctx = "runs lie in rank order"
+    func laid(_ text: String) -> String { names(YanivTable.laidOrder(of: ycs(text))) }
+    check(laid("2H AH 3H") == "AH 2H 3H", "\(ctx): picked 2, A, 3 → \(laid("2H AH 3H"))")
+    check(laid("7H 5H 6H") == "5H 6H 7H", "\(ctx): picked 7, 5, 6 → \(laid("7H 5H 6H"))")
+    check(laid("5H 7H X1") == "5H X1 7H", "\(ctx): a joker fills the gap → \(laid("5H 7H X1"))")
+    check(laid("X1 4H 3H") == "3H 4H X1", "\(ctx): a spare joker goes above the highest card → \(laid("X1 4H 3H"))")
+    check(laid("KH X1 QH") == "X1 QH KH", "\(ctx): nothing lies above a King → \(laid("KH X1 QH"))")
+    check(laid("X2 QH X1 JH") == "X2 JH QH X1", "\(ctx): one joker above the Queen, the other below the Jack → \(laid("X2 QH X1 JH"))")
+    check(laid("8H X2 5H X1") == "5H X1 X2 8H", "\(ctx): two jokers fill a gap of two → \(laid("8H X2 5H X1"))")
+    check(laid("X2 3H X1 AH") == "AH X1 3H X2", "\(ctx): a gap, then a spare → \(laid("X2 3H X1 AH"))")
+    check(laid("9H 7H 8H 6H 5H") == "5H 6H 7H 8H 9H", "\(ctx): five cards → \(laid("9H 7H 8H 6H 5H"))")
+    check(laid("4H") == "4H" && laid("4H 3H") == "4H 3H", "\(ctx): one card, and two that are no combo, are left alone")
+
+    // The pile, the event and the next player's pickups all follow the laid order.
+    var t = yanivTable(hands: ["2H AH 3H 9D KC", "7C 8D 9S 10H JC"], stock: "2S 4S", discard: "QD", current: 0)
+    var steps = apply(&t, discardAndDraw("2H AH 3H", .stock), by: 0, ctx)
+    expectEvents(steps, ["discarded(0:AH 2H 3H)", "drew(0:stock 4S)"], ctx)
+    check(names(t.lastPlay) == "AH 2H 3H", "\(ctx): the pile holds \(names(t.lastPlay))")
+    var first = t, last = t
+    steps = apply(&first, discardAndDraw("7C", .pickupFirst), by: 1, ctx)
+    expectEvents(steps, ["discarded(1:7C)", "drew(1:pickupFirst AH)"], "\(ctx), first")
+    steps = apply(&last, discardAndDraw("7C", .pickupLast), by: 1, ctx)
+    expectEvents(steps, ["discarded(1:7C)", "drew(1:pickupLast 3H)"], "\(ctx), last")
+
+    // A joker picked last (where the sorted hand shows it) still lies in the gap it fills: it can't be taken.
+    t = yanivTable(hands: ["5H 7H X1 9D KC", "7C 8D 9S 10H JC"], stock: "2S 4S", discard: "QD", current: 0)
+    _ = apply(&t, discardAndDraw("5H 7H X1", .stock), by: 0, ctx)
+    check(names(t.lastPlay) == "5H X1 7H", "\(ctx): joker run on the pile \(names(t.lastPlay))")
+    steps = apply(&t, discardAndDraw("7C", .pickupLast), by: 1, ctx)
+    expectEvents(steps, ["discarded(1:7C)", "drew(1:pickupLast 7H)"], "\(ctx), joker run")
+}
+
+/// A set has no order of its own: it lies as its player picked it, and that decides its two ends.
+private func setsLieAsPicked() {
+    let ctx = "sets lie as picked"
+    func laid(_ text: String) -> String { names(YanivTable.laidOrder(of: ycs(text))) }
+    check(laid("7C 7H 7D") == "7C 7H 7D" && laid("7D 7C 7H") == "7D 7C 7H", "\(ctx): three of a rank")
+    check(laid("X1 7H X2") == "X1 7H X2", "\(ctx): one card and two jokers is a set, not a run → \(laid("X1 7H X2"))")
+    check(laid("7H X1 7C") == "7H X1 7C", "\(ctx): a joker in a set stays where it was put")
+    check(YanivTable.isSet(ycs("7C 7H")) && YanivTable.isSet(ycs("7H X1")) && !YanivTable.isSet(ycs("5H 6H 7H")) && !YanivTable.isSet(ycs("7H")),
+          "\(ctx): isSet")
+
+    var t = yanivTable(hands: ["7D 7C 7H 9D KC", "AC 8D 9S 10H JC"], stock: "2S 4S", discard: "QD", current: 0)
+    _ = apply(&t, discardAndDraw("7D 7C 7H", .stock), by: 0, ctx)
+    check(names(t.lastPlay) == "7D 7C 7H", "\(ctx): the pile holds \(names(t.lastPlay))")
+    let steps = apply(&t, discardAndDraw("AC", .pickupFirst), by: 1, ctx)
+    expectEvents(steps, ["discarded(1:AC)", "drew(1:pickupFirst 7D)"], ctx)
 }
 
 private func illegalCombos() {
@@ -159,6 +218,27 @@ private func stockExhaustionReshuffle() {
     check(t.hands[0].count == 5, "\(ctx): drew exactly one")
     let reshuffledPool = Set(ycs("6D 3H 4H").map(\.id))
     check(reshuffledPool.isSubset(of: Set(t.stock.map(\.id) + t.hands[0].map(\.id))), "\(ctx): reshuffled cards ended up in the stock or the drawing hand")
+}
+
+/// The buried cards go back into the stock as soon as its last card is drawn, not when the next player finds it empty.
+private func stockNeverRestsEmpty() {
+    let ctx = "stock never rests empty"
+    var t = yanivTable(hands: ["7C 8D 9S 10H JC", "AH 2C 3D 4S 5C"], stock: "KS", discard: "6D 3H 4H", lastPlayCount: 2, current: 0)
+    var steps = apply(&t, discardAndDraw("7C", .stock), by: 0, ctx)
+    check(steps.map { kind($0.event) } == ["discarded", "drew", "stockReshuffled"], "\(ctx): events \(steps.map { describe($0.event) })")
+    check(t.hands[0].contains(yc("KS")), "\(ctx): drew the last stock card")
+    check(t.discardPile == ycs("7C") && sameCards(t.stock, ycs("6D 3H 4H")), "\(ctx): pile \(names(t.discardPile)), stock \(names(t.stock))")
+    check(steps.last?.after == t && t.currentSeat == 1, "\(ctx): the last step carries the final table")
+
+    // Taking a card from the pile leaves the stock as it was: nothing to reshuffle.
+    t = yanivTable(hands: ["7C 8D 9S 10H JC", "AH 2C 3D 4S 5C"], stock: "KS", discard: "6D 3H 4H", lastPlayCount: 2, current: 0)
+    steps = apply(&t, discardAndDraw("7C", .pickupLast), by: 0, ctx)
+    check(steps.map { kind($0.event) } == ["discarded", "drew"] && t.stock == ycs("KS"), "\(ctx): a pickup: \(steps.map { describe($0.event) })")
+
+    // With nothing buried there is nothing to shuffle, and the turn still ends.
+    t = yanivTable(hands: ["7C 8D 9S 10H JC", "AH 2C 3D 4S 5C"], stock: "KS", discard: "6D", lastPlayCount: 1, current: 0)
+    steps = apply(&t, discardAndDraw("7C", .pickupFirst), by: 0, ctx)
+    check(steps.map { kind($0.event) } == ["discarded", "drew"], "\(ctx): nothing buried: \(steps.map { describe($0.event) })")
 }
 
 private func successfulYanivCall() {
@@ -229,13 +309,123 @@ private func scoreThresholds() {
     check(over == (201, true), "\(ctx): over 200 eliminates and freezes the score, got \(over)")
 }
 
+/// A score is halved by the points that land it there, never again while it rests there (200 became 100, then a round won).
+private func halvingNeedsPointsThisRound() {
+    let ctx = "halving needs points this round"
+    var t = yanivTable(hands: ["AH 2C", "KH QD 5S", "7C 8D 9S"], discard: "6D", scores: [100, 40, 78], current: 0)
+    var steps = apply(&t, .callYaniv, by: 0, ctx)
+    guard case .roundScored(let resting) = steps[0].event else { check(false, "\(ctx): no roundScored"); return }
+    check(resting.deltas[0] == 0 && resting.scoresAfter == [100, 65, 102] && resting.halved.isEmpty,
+          "\(ctx): a caller resting on 100 stays there, got \(resting.scoresAfter) halved \(resting.halved)")
+
+    // A hand of jokers adds nothing either.
+    t = yanivTable(hands: ["AH", "X1 X2", "7C 8D 9S"], discard: "6D", scores: [10, 100, 76], current: 0)
+    steps = apply(&t, .callYaniv, by: 0, ctx)
+    guard case .roundScored(let jokers) = steps[0].event else { check(false, "\(ctx): no roundScored"); return }
+    check(jokers.isAsaf && jokers.deltas[1] == 0 && jokers.scoresAfter[1] == 100 && jokers.scoresAfter[2] == 50 && jokers.halved == [2],
+          "\(ctx): an all-joker hand on 100 stays there, got \(jokers.scoresAfter) halved \(jokers.halved)")
+
+    // Landing there with points is halved, and says so.
+    t = yanivTable(hands: ["AH", "5H", "10C"], discard: "6D", scores: [0, 95, 190], current: 0)
+    steps = apply(&t, .callYaniv, by: 0, ctx)
+    guard case .roundScored(let landing) = steps[0].event else { check(false, "\(ctx): no roundScored"); return }
+    check(landing.scoresAfter == [0, 50, 100] && landing.halved == [1, 2] && landing.newlyEliminated.isEmpty,
+          "\(ctx): 95 + 5 and 190 + 10 are halved, got \(landing.scoresAfter) halved \(landing.halved)")
+}
+
+/// Rules without `lowestBustWins`: a call that takes everyone left over the limit ends the game with no winner.
 private func noWinnerEdgeCase() {
     let ctx = "no-winner edge case (both eliminated at once)"
-    var t = yanivTable(hands: ["3H", "5H"], discard: "6D", scores: [198, 180], current: 1)
+    let rules = YanivRules(callLimit: 5, eliminationScore: 200, lowestBustWins: false)
+    var t = yanivTable(hands: ["3H", "5H"], discard: "6D", scores: [198, 180], current: 1, rules: rules)
     let steps = apply(&t, .callYaniv, by: 1, ctx)
     check(steps.map { kind($0.event) } == ["roundScored", "gameOver"], "\(ctx): events \(steps.map { describe($0.event) })")
     check(t.phase == .gameOver && t.winningSeat == nil, "\(ctx): phase \(t.phase) winner \(String(describing: t.winningSeat))")
     check(t.activeSeats == [false, false], "\(ctx): both eliminated")
+}
+
+/// The same ending under the standard rules: the seat that went over by least wins.
+private func lowestBustWinsVariant() {
+    let ctx = "lowest bust wins"
+    let rules = YanivRules.standard
+    var t = yanivTable(hands: ["3H", "5H"], discard: "6D", scores: [198, 180], current: 1, rules: rules)
+    var steps = apply(&t, .callYaniv, by: 1, ctx)
+    check(steps.map { kind($0.event) } == ["roundScored", "gameOver"], "\(ctx): events \(steps.map { describe($0.event) })")
+    guard case .roundScored(let two) = steps[0].event else { check(false, "\(ctx): no roundScored"); return }
+    check(two.scoresAfter == [201, 215] && two.newlyEliminated == [1], "\(ctx): scores \(two.scoresAfter), out \(two.newlyEliminated)")
+    check(t.phase == .gameOver && t.winningSeat == 0 && t.activeSeats == [true, false], "\(ctx): winner \(String(describing: t.winningSeat))")
+
+    // Three seats going over together, two of them level: the lower hand takes it.
+    t = yanivTable(hands: ["4H", "2H", "4C"], discard: "6D", scores: [199, 201 - 2, 197], current: 0, rules: rules)
+    steps = apply(&t, .callYaniv, by: 0, ctx)
+    guard case .roundScored(let three) = steps[0].event else { check(false, "\(ctx): no roundScored"); return }
+    check(three.isAsaf && three.scoresAfter == [233, 201, 201], "\(ctx): three seats \(three.scoresAfter)")
+    check(t.winningSeat == 1 && three.newlyEliminated == [0, 2], "\(ctx): level on 201, the lower hand wins, got \(String(describing: t.winningSeat))")
+
+    // Level on score and on hand: the first of them clockwise from the caller's left.
+    t = yanivTable(hands: ["4H", "4D", "4C"], discard: "6D", scores: [199, 197, 197], current: 0, rules: rules)
+    steps = apply(&t, .callYaniv, by: 0, ctx)
+    check(t.winningSeat == 1, "\(ctx): level on everything, first from the caller's left, got \(String(describing: t.winningSeat))")
+    t = yanivTable(hands: ["4H", "4D", "4C"], discard: "6D", scores: [197, 197, 199], current: 2, rules: rules)
+    steps = apply(&t, .callYaniv, by: 2, ctx)
+    check(t.winningSeat == 0, "\(ctx): caller 2, first from its left is seat 0, got \(String(describing: t.winningSeat))")
+
+    // One seat left standing is an ordinary win under either rule.
+    t = yanivTable(hands: ["3H", "KH"], discard: "6D", scores: [10, 195], current: 0, rules: rules)
+    steps = apply(&t, .callYaniv, by: 0, ctx)
+    check(t.winningSeat == 0 && t.activeSeats == [true, false], "\(ctx): an ordinary win")
+}
+
+/// The call limit and the elimination score are the table's own, so a game keeps the ones it began with.
+private func rulesTravelInTheTable() {
+    let ctx = "rules travel in the table"
+    let standard = YanivTable.newGame(playerCount: 3, seed: 5)
+    check(standard.rules == .standard && standard.rules.callLimit == 5 && standard.rules.eliminationScore == 200 && standard.rules.lowestBustWins,
+          "\(ctx): a new game takes the standard rules")
+    check(standard.rules.halvingScores == [100, 200], "\(ctx): halving scores \(standard.rules.halvingScores)")
+
+    let short = YanivRules(callLimit: 7, eliminationScore: 100, lowestBustWins: false)
+    check(YanivTable.newGame(playerCount: 3, seed: 5, rules: short).rules == short, "\(ctx): a new game keeps the rules it is given")
+    var t = yanivTable(hands: ["4H 3C", "KH", "10C", "KD QD"], discard: "6D", scores: [0, 40, 90, 85], current: 0, rules: short)
+    check(t.canCallYaniv(forSeat: 0), "\(ctx): 7 may call at a limit of 7")
+    check(!yanivTable(hands: ["4H 3C", "KH"], discard: "6D", current: 0).canCallYaniv(forSeat: 0), "\(ctx): and not at 5")
+    let steps = apply(&t, .callYaniv, by: 0, ctx)
+    guard case .roundScored(let result) = steps[0].event else { check(false, "\(ctx): no roundScored"); return }
+    check(result.scoresAfter == [0, 25, 50, 105] && result.halved == [1, 2] && result.newlyEliminated == [3],
+          "\(ctx): to 100: 50 and 100 are halved, 105 is out, got \(result.scoresAfter) halved \(result.halved) out \(result.newlyEliminated)")
+    if let data = try? JSONEncoder().encode(t), let decoded = try? JSONDecoder().decode(YanivTable.self, from: data) {
+        check(decoded.rules == short && decoded == t, "\(ctx): the rules survive a round trip")
+    } else {
+        check(false, "\(ctx): round trip failed")
+    }
+}
+
+/// One round's shuffle says nothing about a later one's. (Stepping the seed along the generator's own stride made
+/// each round's deck the one before it drawn one number late: a card turned up in the same hand rounds apart
+/// three to eight times as often as chance.)
+private func roundsShuffleIndependently() {
+    let ctx = "rounds shuffle independently"
+    let seeds = 20_000, window = 10
+    var worst = 0.0, worstCase = ""
+    for lag in 1...10 {
+        var hits = Array(repeating: 0, count: window * window)
+        for seed in 0..<seeds {
+            let early = YanivTable.shuffledDeck(seed: UInt64(seed) &* 7_919 &+ 11, round: 2)
+            let late = YanivTable.shuffledDeck(seed: UInt64(seed) &* 7_919 &+ 11, round: 2 + lag)
+            for i in 0..<window {
+                for j in 0..<window where early[53 - i].id == late[53 - j].id { hits[i * window + j] += 1 }
+            }
+        }
+        for (index, count) in hits.enumerated() {
+            let rate = Double(count) / Double(seeds)
+            if rate > worst { worst = rate; worstCase = "lag \(lag), card \(index / window) against card \(index % window)" }
+        }
+    }
+    // Chance is 1 in 54 (1.85%); over a thousand pairs of positions the largest sits a little above it.
+    check(worst < 0.026, "\(ctx): a dealt card repeats \(String(format: "%.2f", worst * 100))% of the time (\(worstCase)); chance is 1.85%")
+    check(YanivTable.shuffledDeck(seed: 9, round: 0) != YanivTable.shuffledDeck(seed: 9, round: 1), "\(ctx): two rounds, two decks")
+    check(Set(YanivTable.shuffledDeck(seed: 9, round: 3).map(\.id)) == Set(0..<54), "\(ctx): a whole deck")
+    print(String(format: "shuffle: the most a dealt card repeats in a later round is %.2f%% (chance 1.85%%)", worst * 100))
 }
 
 private func fullRoundEachPlayerCount() {

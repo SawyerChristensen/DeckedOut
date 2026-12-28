@@ -4,8 +4,11 @@ import Foundation
 /// JSON round trip of `YanivTable`, replay equality for every turn, and rejection of random illegal decisions. Two
 /// styles: uniformly random legal decisions, and a greedy strategy that sheds the biggest/costliest combo each turn
 /// and calls Yaniv the moment it's legal, so calls (and eliminations) actually occur rather than just endless
-/// discard-and-draw.
+/// discard-and-draw. Every fourth game is played to other rules (a call at 7, out over 100, and nobody winning
+/// when everyone goes over together), so the rules a table carries are exercised and not only the standard ones.
 func runFuzz(gamesPerCount: Int) {
+    let variant = YanivRules(callLimit: 7, eliminationScore: 100, lowestBustWins: false)
+    var allBustGames = 0, noWinnerGames = 0, halvings = 0
     var eventCounts: [String: Int] = [:]
     var totals: [String: (games: Int, rounds: Int, decisions: Int, maxRounds: Int, calls: Int, asafs: Int)] = [:]
     var illegalTried = 0
@@ -18,7 +21,8 @@ func runFuzz(gamesPerCount: Int) {
             for game in 0..<gamesPerCount {
                 let seed = UInt64(game) &* 2_654_435_761 &+ UInt64(players) &* 1_000_003 &+ (greedy ? 77 : 0) // < 2^53, JSON-safe
                 var rng = HarnessRNG(state: seed ^ 0xC0FFEE)
-                var table = YanivTable.newGame(playerCount: players, seed: seed)
+                let rules = game % 4 == 3 ? variant : YanivRules.standard
+                var table = YanivTable.newGame(playerCount: players, seed: seed, rules: rules)
                 let ctx = "fuzz \(label) seed=\(seed)"
                 checkInvariants(table, "\(ctx) deal", final: true)
 
@@ -48,7 +52,9 @@ func runFuzz(gamesPerCount: Int) {
                         switch step.event {
                         case .discarded(let seat, let cards):
                             check(seat == actor && sameCards(cards, choice.discard), "\(ctx): discarded event mismatch")
+                            check(cards == YanivTable.laidOrder(of: choice.discard) && step.after.lastPlay == cards, "\(ctx): the pile holds \(names(step.after.lastPlay)) for a discard of \(names(choice.discard))")
                             check(step.after.hands[seat].count == before.hands[seat].count - cards.count, "\(ctx): discard bookkeeping")
+                            check(step.after.lastPlaySeat == seat, "\(ctx): the play on the pile is credited to seat \(String(describing: step.after.lastPlaySeat))")
                         case .drew(let seat, let source, _):
                             check(seat == actor && source == choice.source, "\(ctx): drew event mismatch")
                             check(step.after.hands[seat].count == before.hands[seat].count + 1, "\(ctx): draw bookkeeping")
@@ -57,12 +63,13 @@ func runFuzz(gamesPerCount: Int) {
                         case .roundScored(let result):
                             calls += 1
                             if result.isAsaf { asafs += 1 }
+                            halvings += result.halved.count
                             checkRoundScoring(result, before: before, after: step.after, ctx)
                         case .roundBegan(let round, let seat):
                             check(round == step.after.roundNumber && seat == step.after.currentSeat, "\(ctx): roundBegan bookkeeping")
                             check(step.after.hands.indices.allSatisfy { step.after.activeSeats[$0] ? step.after.hands[$0].count == 5 : step.after.hands[$0].isEmpty },
                                   "\(ctx): fresh deal sizes \(step.after.hands.map(\.count))")
-                            check(step.after.discardPile.count == 1 && step.after.lastPlayCount == 1, "\(ctx): fresh discard pile")
+                            check(step.after.discardPile.count == 1 && step.after.lastPlayCount == 1 && step.after.lastPlaySeat == nil, "\(ctx): fresh discard pile")
                         case .gameOver(let winner):
                             check(step.after.winningSeat == winner && step.after.phase == .gameOver, "\(ctx): gameOver bookkeeping")
                         }
@@ -84,7 +91,10 @@ func runFuzz(gamesPerCount: Int) {
                 let capped = table.phase != .gameOver
                 check(!capped, "\(ctx): game did not finish within \(roundCap) rounds")
                 if !capped {
-                    var again = YanivTable.newGame(playerCount: players, seed: seed)
+                    if table.activeSeats.allSatisfy({ !$0 }) || table.scores.allSatisfy({ $0 > rules.eliminationScore }) { allBustGames += 1 }
+                    check(rules.lowestBustWins ? table.winningSeat != nil : true, "\(ctx): no winner although the lowest score wins")
+                    if table.winningSeat == nil { noWinnerGames += 1 }
+                    var again = YanivTable.newGame(playerCount: players, seed: seed, rules: rules)
                     var againSteps: [YanivStep] = []
                     for (choice, seat) in history { againSteps += (try? again.apply(choice, by: seat)) ?? [] }
                     check(again == table && againSteps == allSteps, "\(ctx): not deterministic")
@@ -109,6 +119,8 @@ func runFuzz(gamesPerCount: Int) {
                      label, t.games, Double(t.rounds) / Double(t.games), t.maxRounds, Double(t.decisions) / Double(t.games),
                      Double(t.calls) / Double(t.games), Double(t.asafs) / Double(t.games)))
     }
+    print("fuzz: \(halvings) scores halved, \(allBustGames) games ended with every seat over the limit, \(noWinnerGames) of them without a winner (the other rules)")
+    check(halvings > 0, "fuzz never halved a score")
     print("fuzz event coverage: \(eventCounts.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")); \(illegalTried) illegal decisions rejected")
     for required in ["discarded", "drew", "roundScored", "roundBegan", "gameOver", "stockReshuffled"] {
         check((eventCounts[required] ?? 0) > 0, "fuzz never produced \(required)")
@@ -123,13 +135,24 @@ private func checkRoundScoring(_ result: YanivRoundResult, before: YanivTable, a
     check(result.deltas.indices.allSatisfy { i in activeBefore.contains(i) == (result.deltas[i] != nil) },
           "\(ctx): deltas active/inactive mismatch")
     check(result.scoresAfter == after.scores, "\(ctx): scoresAfter vs after.scores")
+    let rules = before.rules
     for i in activeBefore {
-        check(before.scores[i] + result.deltas[i]! == result.scoresAfter[i] ||
-              (result.scoresAfter[i] == 50 && before.scores[i] + result.deltas[i]! == 100) ||
-              (result.scoresAfter[i] == 100 && before.scores[i] + result.deltas[i]! == 200) ||
-              (result.newlyEliminated.contains(i) && before.scores[i] + result.deltas[i]! == result.scoresAfter[i]),
-              "\(ctx): running total for seat \(i) doesn't reconcile")
+        // A score is halved only by points that land it exactly on a halving score, and a seat is out only over the limit.
+        let delta = result.deltas[i] ?? 0
+        let raw = before.scores[i] + delta
+        let isHalved = delta > 0 && rules.halvingScores.contains(raw)
+        check(result.halved.contains(i) == isHalved, "\(ctx): seat \(i) halved \(result.halved.contains(i)) at \(before.scores[i]) + \(delta)")
+        check(result.scoresAfter[i] == (isHalved ? raw / 2 : raw), "\(ctx): running total for seat \(i) doesn't reconcile: \(before.scores[i]) + \(delta) → \(result.scoresAfter[i])")
+        let wentOver = !isHalved && raw > rules.eliminationScore
+        if wentOver && after.activeSeats[i] {
+            check(rules.lowestBustWins && activeBefore.allSatisfy { $0 == i || !after.activeSeats[$0] }, "\(ctx): seat \(i) is over the limit and still in")
+            check(!result.newlyEliminated.contains(i), "\(ctx): the seat that won on the lowest score is listed as eliminated")
+        } else {
+            check(result.newlyEliminated.contains(i) == wentOver, "\(ctx): seat \(i) eliminated \(result.newlyEliminated.contains(i)) at \(raw)")
+            check(after.activeSeats[i] == !wentOver, "\(ctx): seat \(i) active \(after.activeSeats[i]) at \(raw)")
+        }
     }
+    check(result.halved == result.halved.sorted() && result.newlyEliminated == result.newlyEliminated.sorted(), "\(ctx): seats out of order")
     let callerBeatsEveryone = activeBefore.allSatisfy { $0 == result.callerSeat || result.handTotals[$0]! > result.handTotals[result.callerSeat]! }
     check(result.isAsaf == !callerBeatsEveryone, "\(ctx): isAsaf \(result.isAsaf) vs computed \(!callerBeatsEveryone)")
     for i in activeBefore where i != result.callerSeat {
@@ -171,7 +194,8 @@ private func pickDecision(_ table: YanivTable, seat: Int, greedy: Bool, rng: ino
             return lv.0 != rv.0 ? lv.0 < rv.0 : lv.1 < rv.1
         }!
     } else {
-        combo = combos.randomElement(using: &rng)!
+        // Picked in any order, as a player taps them: a run still lies in rank order, a set as picked.
+        combo = combos.randomElement(using: &rng)!.shuffled(using: &rng)
     }
     let previousPlay = table.lastPlay
     let source: YanivDrawSource

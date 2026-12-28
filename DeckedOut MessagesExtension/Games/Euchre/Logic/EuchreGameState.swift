@@ -5,47 +5,68 @@
 
 import Foundation
 
-// The message payload. Foundation-only (like EuchreEngine) so the engine harness can size-check real payloads.
+// The message payload is the one every table game sends (`SeatedEnvelope`, Utility/SeatedTable.swift), holding a
+// `EuchreTable`. Euchre needs exactly 4 players, so it is only ever made in a conversation of four or more.
+// Foundation-only (like EuchreEngine), so the engine harness can check real payloads.
 //
-// Euchre needs exactly 4 players, so there is no V1 (1v1) payload: even a 1v1 chat starts a lobby that fills as
-// people join. Rules for changing this: bump `currentSchemaVersion` when older apps can no longer play a payload
-// correctly, and make every new field Optional so older payloads still decode.
+// Rules for changing it: bump `schemaVersion` when older apps can no longer play a payload correctly, and make
+// every new field of the table or a decision Optional so older payloads still decode.
 
-struct EuchreV2GameState: Codable, V2GameState {
-    static let currentSchemaVersion = 1
+typealias EuchreV2GameState = SeatedEnvelope<EuchreTable>
 
-    let schemaVersion: Int
-    let sessionID: UUID
-    let turnNumber: Int
-    let seats: [UUID]                      // always 4 slots; unfilled ones are EuchreManager.unclaimedSeat
-    let seatCardBacks: [String]?           // parallel to seats
-    let table: EuchreTable                 // authoritative, after the sender's turn
-    let turnStartTable: EuchreTable?       // the table when the sender's turn began; nil on invite/join messages
-    let turnDecisions: [EuchreDecision]    // what the sender chose this turn, in order; [] on invite/join messages
-    let lastActorSeat: Int?                // seat that made turnDecisions; nil for invite/join messages
+extension EuchreStep: SeatedStep {}
 
-    var deck: [Card] { [] }                // Euchre has no draw pile: the kitty is dead and only the up-card is public (in `table.upCard`)
-    var discardPile: [Card] { [] }         // keeps MVC's generic summary-caption fallback (no "Discarded X of Y")
-    var hands: [[Card]] { table.hands }
-    var currentSeatIndex: Int { table.actor ?? 0 }
+extension EuchreTable: SeatedTable {
+    static var schemaVersion: Int { 1 }
+    var seatCount: Int { 4 }
+    var isOver: Bool { phase == .gameOver }
 
-    enum CodingKeys: String, CodingKey {
-        case schemaVersion, sessionID, turnNumber, seats, seatCardBacks, table, turnStartTable, turnDecisions, lastActorSeat
-    }
-}
+    // Far past anything a real game reaches; it keeps a hand-edited payload from overflowing the engine's arithmetic.
+    // (The hand number's own limit is the engine's, `handLimit`: the count starts over there.)
+    private static let targetLimit = 1_000
 
-extension EuchreV2GameState {
-    // Tolerant decoding: a decision or start table this version can't read only costs the animation, never the game.
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        schemaVersion = (try? c.decodeIfPresent(Int.self, forKey: .schemaVersion)) ?? 1
-        sessionID = try c.decode(UUID.self, forKey: .sessionID)
-        turnNumber = try c.decode(Int.self, forKey: .turnNumber)
-        seats = try c.decode([UUID].self, forKey: .seats)
-        seatCardBacks = try? c.decodeIfPresent([String].self, forKey: .seatCardBacks)
-        table = try c.decode(EuchreTable.self, forKey: .table)
-        turnStartTable = (try? c.decodeIfPresent(EuchreTable.self, forKey: .turnStartTable)) ?? nil
-        turnDecisions = (try? c.decode([EuchreDecision].self, forKey: .turnDecisions)) ?? []
-        lastActorSeat = try? c.decodeIfPresent(Int.self, forKey: .lastActorSeat)
+    /// A table between two turns, as a payload carries it: every array the engine and the views index has its
+    /// length, every seat and counter is in range, no card is there twice, and the phase has the cards and the
+    /// facts it needs to be played on from. A payload is plain JSON that anyone in the chat can alter, and the
+    /// engine force-unwraps what a real game always has; nothing that passes here can make it trap.
+    var isWellFormed: Bool {
+        let seats = 0..<4
+        guard hands.count == 4, currentTrick.count == 4, tricksWon.count == 4, scores.count == 2 else { return false }
+        guard (0..<Self.handLimit).contains(handNumber), seats.contains(dealer), seats.contains(trickLeader),
+              (0...3).contains(passesThisRound), (3...4).contains(kitty.count), hands.allSatisfy({ $0.count <= 6 }) else { return false }
+        guard maker.map(seats.contains) ?? true, tricksWon.allSatisfy({ (0...5).contains($0) }), trickNumber <= 5 else { return false }
+        guard (1...Self.targetLimit).contains(targetScore), scores.allSatisfy({ $0 >= 0 }) else { return false }
+
+        let played = currentTrick.compactMap { $0 }
+        let live = hands.joined() + kitty + played + [upCard].compactMap { $0 }
+        guard Set(live.map(\.id)).count == live.count,
+              (live + [pickedUp].compactMap { $0 }).allSatisfy({ Self.euchreStrength($0.rank) >= 9 }) else { return false }
+
+        // A game still going has nobody at the target; a finished one has only its winner there, by at most a lone march.
+        if phase == .gameOver {
+            guard let winner = winningTeam, (0...1).contains(winner), played.isEmpty else { return false }
+            return (targetScore..<targetScore + 4).contains(scores[winner]) && scores[1 - winner] < targetScore
+        }
+        guard winningTeam == nil, scores.allSatisfy({ $0 < targetScore }) else { return false }
+
+        switch phase {
+        case .biddingRound1, .biddingRound2:
+            return upCard != nil && trump == nil && maker == nil && !alone && trickNumber == 0 && played.isEmpty
+                && kitty.count == 3 && hands.allSatisfy { $0.count == 5 }
+        case .dealerDiscard:
+            return trump != nil && maker != nil && sitOut != dealer && upCard == nil && trickNumber == 0 && played.isEmpty
+                && kitty.count == 3 && seats.allSatisfy { hands[$0].count == ($0 == dealer ? 6 : 5) }
+        case .playing:
+            // A trick under way has its leader's card and never a sitting-out seat's, and a finished one is
+            // never left lying: the engine resolves it in the turn that completes it.
+            guard trump != nil, maker != nil, trickNumber < 5, trickLeader != sitOut, played.count < trickSize,
+                  played.isEmpty || currentTrick[trickLeader] != nil else { return false }
+            return seats.allSatisfy { seat in
+                if seat == sitOut { return currentTrick[seat] == nil }
+                return hands[seat].count == 5 - trickNumber - (currentTrick[seat] == nil ? 0 : 1)
+            }
+        case .gameOver:
+            return false // answered above
+        }
     }
 }

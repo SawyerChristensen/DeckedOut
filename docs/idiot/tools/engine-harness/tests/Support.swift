@@ -123,8 +123,10 @@ func checkInvariants(_ t: IdiotTable, burned: [Card], _ context: String, final: 
     check(t.faceDown.allSatisfy { $0.count == 3 } && t.faceUp.allSatisfy { $0.count <= 3 }, "\(context): zone sizes")
 
     // At rest (the last step of a decision) the pile never holds a 10 or four of a kind on top; mid-decision
-    // snapshots legitimately show the card that is about to burn it.
+    // snapshots legitimately show the card that is about to burn it. A table at rest is also what a message
+    // carries, so it must pass the payload's own check.
     if final {
+        check(t.isWellFormed, "\(context): a table at rest isn't well formed")
         check(!t.pile.contains { $0.rank == .ten }, "\(context): a 10 rests on the pile")
         if t.pile.count >= 4, let top = t.pile.last?.rank {
             check(!t.pile.suffix(4).allSatisfy { $0.rank == top }, "\(context): four of a kind rests on the pile")

@@ -89,7 +89,9 @@ private struct TiltedFoil: View {
     /// Who this foil is to `CardTilt`, which listens to the phone while any foil is on screen.
     @State private var watcher = UUID()
 
-    @Environment(\.cardFoilHidden) private var hidden
+    @Environment(\.cardFoilHidden) private var foilHidden
+    @Environment(\.isBubblePicture) private var isBubblePicture
+    private var hidden: Bool { foilHidden || isBubblePicture }
 
     var body: some View {
         // Hidden, it doesn't follow the phone: read here, every reading would draw it again, eased
@@ -101,7 +103,7 @@ private struct TiltedFoil: View {
                       lean: CGPoint(x: phone.x + lean.x, y: phone.y + lean.y))
             .opacity(hidden ? 0 : 1)
             .transaction(value: hidden) { $0.animation = nil }
-            .onAppear { CardTilt.shared.watch(watcher) }
+            .onAppear { if !isBubblePicture { CardTilt.shared.watch(watcher) } }
             .onDisappear { CardTilt.shared.unwatch(watcher) }
     }
 }

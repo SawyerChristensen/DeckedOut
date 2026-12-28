@@ -8,6 +8,9 @@ func runScenarios() {
     nilMadeAndNilBroken()
     sandbagPenalty()
     gameEndingHand()
+    bothTeamsReachTheTarget()
+    tiedAtTheTarget()
+    tableOwnTargetScore()
     spadesCannotLeadUntilBroken()
     allSpadesHandForcedLead()
     trumpBeatsLedSuit()
@@ -78,9 +81,15 @@ private func sandbagPenalty() {
     expectEvents(play(&t, "3C", by: 2, ctx), ["play(2:3C)"], ctx)
     expectEvents(play(&t, "5C", by: 3, ctx), ["play(3:5C)"], ctx)
     expectEvents(play(&t, "KC", by: 0, ctx), ["play(0:KC)"], ctx)
-    expectEvents(play(&t, "7C", by: 1, ctx), ["play(1:7C)", "trickWon(0)", "handScored", "newDeal(3)"], ctx)
+    let steps = play(&t, "7C", by: 1, ctx)
+    expectEvents(steps, ["play(1:7C)", "trickWon(0)", "handScored", "newDeal(3)"], ctx)
     check(t.scores == [-77, 80], "\(ctx): scores \(t.scores) (team0: made 5 for 2, +3 bags = 11 -> -100 penalty; team1: made 8 for 8 exactly)")
     check(t.bags == [1, 0], "\(ctx): bags \(t.bags) (11 - 10 = 1)")
+    // The result says so itself, so the hand's panel needn't work the penalty out from the bag counts.
+    guard case .handScored(let results)? = steps.dropLast().last?.event else { return check(false, "\(ctx): no hand result") }
+    check(results.map(\.sandbagPenalty) == [-100, 0], "\(ctx): penalties in the results \(results.map(\.sandbagPenalty))")
+    check(results.map(\.total) == [-77, 80], "\(ctx): result totals \(results.map(\.total))")
+    check(results.map(\.bagsAfter) == [1, 0], "\(ctx): bags in the results \(results.map(\.bagsAfter))")
 }
 
 /// A hand that ends with team0 landing exactly on 500 wins the game; no new deal follows.
@@ -96,6 +105,72 @@ private func gameEndingHand() {
     check(t.scores == [500, 300], "\(ctx): scores \(t.scores)")
     check(t.phase == .gameOver && t.winningTeam == 0 && t.actor == nil, "\(ctx): final state")
     expectThrow("\(ctx): play after game over", .wrongPhase) { var copy = t; _ = try copy.apply(.play(c("3H")), by: 1) }
+}
+
+/// Both teams pass 500 in the same hand: the higher score wins, whichever team got there by taking the last trick.
+private func bothTeamsReachTheTarget() {
+    let ctx = "both teams reach the target"
+    var t = spadesTable(dealer: 3, hands: ["AH", "KH", "QH", "JH"],
+                        bids: [.tricks(3), .tricks(3), .tricks(3), .tricks(3)], tricksWon: [3, 3, 3, 3],
+                        trickLeader: 0, scores: [440, 445])
+    expectEvents(play(&t, "AH", by: 0, ctx), ["play(0:AH)"], ctx)
+    expectEvents(play(&t, "KH", by: 1, ctx), ["play(1:KH)"], ctx)
+    expectEvents(play(&t, "QH", by: 2, ctx), ["play(2:QH)"], ctx)
+    expectEvents(play(&t, "JH", by: 3, ctx), ["play(3:JH)", "trickWon(0)", "handScored", "gameWon(1)"], ctx)
+    check(t.scores == [501, 505], "\(ctx): scores \(t.scores) (team0: made 6 with a bag, +61; team1: made 6 exactly, +60)")
+    check(t.phase == .gameOver && t.winningTeam == 1 && t.actor == nil, "\(ctx): the higher score wins: phase \(t.phase), winner \(String(describing: t.winningTeam))")
+}
+
+/// Both teams pass 500 level: nobody has won, and another hand is dealt. The hand after it settles the game.
+private func tiedAtTheTarget() {
+    let ctx = "tied at the target"
+    var t = spadesTable(handNumber: 3, dealer: 3, hands: ["AH", "KH", "QH", "JH"],
+                        bids: [.tricks(3), .tricks(3), .tricks(3), .tricks(3)], tricksWon: [3, 3, 3, 3],
+                        trickLeader: 0, scores: [440, 441])
+    _ = play(&t, "AH", by: 0, ctx)
+    _ = play(&t, "KH", by: 1, ctx)
+    _ = play(&t, "QH", by: 2, ctx)
+    expectEvents(play(&t, "JH", by: 3, ctx), ["play(3:JH)", "trickWon(0)", "handScored", "newDeal(0)"], ctx)
+    check(t.scores == [501, 501], "\(ctx): scores \(t.scores)")
+    check(t.phase == .bidding && t.winningTeam == nil, "\(ctx): no winner on a tie: phase \(t.phase), winner \(String(describing: t.winningTeam))")
+    check(t.handNumber == 4 && t.dealer == 0 && t.actor == 1 && t.hands.allSatisfy { $0.count == 13 }, "\(ctx): another hand is dealt: hand \(t.handNumber), dealer \(t.dealer), actor \(String(describing: t.actor))")
+
+    // The hand after the tie settles it only if someone is still at the target when it ends: both teams set, and
+    // the game goes on; one team making its bid, and that team has won.
+    let handsAfter: [(bids: [SpadesBid?], scores: [Int], last: String)] = [
+        ([.tricks(5), .tricks(4), .tricks(5), .tricks(4)], [401, 421], "newDeal(1)"),
+        ([.tricks(3), .tricks(4), .tricks(3), .tricks(4)], [562, 421], "gameWon(0)"),
+    ]
+    for after in handsAfter {
+        var next = spadesTable(handNumber: 4, dealer: 0, hands: ["AH", "KH", "QH", "JH"], bids: after.bids,
+                               tricksWon: [3, 3, 3, 3], trickLeader: 0, scores: [501, 501])
+        _ = play(&next, "AH", by: 0, ctx)
+        _ = play(&next, "KH", by: 1, ctx)
+        _ = play(&next, "QH", by: 2, ctx)
+        expectEvents(play(&next, "JH", by: 3, ctx), ["play(3:JH)", "trickWon(0)", "handScored", after.last], "\(ctx), the hand after")
+        check(next.scores == after.scores, "\(ctx), the hand after: scores \(next.scores), expected \(after.scores)")
+        check((next.phase == .gameOver) == (after.last == "gameWon(0)"), "\(ctx), the hand after: phase \(next.phase)")
+    }
+}
+
+/// The score that wins belongs to the table: the same hand ends a game to 200 and not the standard one to 500,
+/// and a new game is to 500 unless it says otherwise.
+private func tableOwnTargetScore() {
+    let ctx = "target score"
+    check(SpadesTable.newGame(seed: 7).targetScore == 500, "\(ctx): a new game's target")
+    check(SpadesTable.newGame(seed: 7, targetScore: 200).targetScore == 200, "\(ctx): a new game's chosen target")
+    for (target, ends) in [(200, true), (500, false)] {
+        var t = spadesTable(dealer: 3, hands: ["KH", "3H", "5H", "9H"],
+                            bids: [.tricks(2), .tricks(5), .tricks(1), .tricks(5)], tricksWon: [1, 5, 1, 5],
+                            trickLeader: 1, scores: [170, 50], targetScore: target)
+        _ = play(&t, "3H", by: 1, ctx)
+        _ = play(&t, "5H", by: 2, ctx)
+        _ = play(&t, "9H", by: 3, ctx)
+        let steps = play(&t, "KH", by: 0, ctx)
+        expectEvents(steps, ["play(0:KH)", "trickWon(0)", "handScored", ends ? "gameWon(0)" : "newDeal(0)"], "\(ctx) \(target)")
+        check(t.scores == [200, 150], "\(ctx) \(target): scores \(t.scores) (team0: made 3, +30; team1: made 10, +100)")
+        check((t.phase == .gameOver) == ends && t.targetScore == target, "\(ctx) \(target): phase \(t.phase), target \(t.targetScore)")
+    }
 }
 
 /// Spades can't be led while unbroken; the same seat may lead one once a spade's already been broken.

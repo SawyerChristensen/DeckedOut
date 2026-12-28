@@ -8,8 +8,10 @@
 import SwiftUI
 
 /// Centre-table dressing while trump is being decided (SPEC §5): the kitty as a small face-down stack with the up-card face up
-/// on top. When round 1 ends the up-card flips face down and slides aside. Once the dealer has picked it up (or trump is named)
-/// it disappears; the game view flies the pickup and discard cards itself and sets `hidesUpCard` while the up-card is in flight. Laid over `EuchreTrickView`, so it shares that view's centre.
+/// on top. When round 1 ends the up-card is turned down: it slides aside and darkens, but stays readable, because everyone saw
+/// it and its suit is the one that can no longer be named. Once the dealer has picked it up (or trump is named) it disappears;
+/// the game view flies the pickup and discard cards itself and sets `hidesUpCard` while the up-card is in flight. Laid over
+/// `EuchreTrickView`, so it shares that view's centre.
 struct EuchreUpCardView: View {
     @EnvironmentObject var game: EuchreManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -18,6 +20,8 @@ struct EuchreUpCardView: View {
     let cardHeight: CGFloat
     let hidesUpCard: Bool
     let onAnchor: (EuchreFrameSlot, CribbageCardAnchor) -> Void
+
+    @State private var hasAppeared = false //an up-card turned from here on has only now come up; one already there is simply shown
 
     private var cardWidth: CGFloat { cardHeight * 0.7 }
     private var table: EuchreTable { game.displayTable }
@@ -55,8 +59,9 @@ struct EuchreUpCardView: View {
         .animation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed), value: showsKitty)
         .animation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed), value: upCard?.id)
         .animation(.spring(response: 0.5, dampingFraction: 0.75).speed(motionSpeed), value: isTurnedDown)
+        .onAppear { hasAppeared = true }
         .accessibilityElement(children: .ignore)
-        .accessibilityHidden(!showsKitty)
+        .accessibilityHidden(upCard == nil) //the kitty alone (the dealer has taken the card and is discarding) has nothing to read
         .accessibilityLabel(Text("Up-card", comment: "Euchre VoiceOver label for the face-up card the dealer may pick up during the first bidding round"))
         .accessibilityValue(Text(verbatim: accessibilityValue))
         .allowsHitTesting(false)
@@ -77,29 +82,35 @@ struct EuchreUpCardView: View {
 
     private func upCardView(_ card: Card) -> some View {
         let down = isTurnedDown
-        return CardView(frontImage: card.imageName, backImageName: backName, cardHeight: cardHeight * 0.9, rotation: down ? 180 : 0)
+        //Turned up from another seat's deck, it dissolves into the viewer's, so its suit can be read before bidding on it.
+        return LandedCardView(frontImage: card.imageName, ownerBack: table.dealer == game.mySeat ? nil : backName, cardHeight: cardHeight * 0.9, justLanded: hasAppeared)
+            .id(card.id)
             .frame(width: cardWidth * 0.9, height: cardHeight * 0.9)
+            .brightness(down ? -0.35 : 0) //turned down: out of the bidding, still on record
             .shadow(color: .black.opacity(0.35), radius: 5)
             .rotationEffect(.degrees(down ? 14 : 5))
-            .offset(x: down ? cardWidth * 0.55 : 6, y: down ? cardHeight * 0.08 : -4)
-            .reportsCribbageAnchor(offset: CGSize(width: down ? cardWidth * 0.55 : 6, height: down ? cardHeight * 0.08 : -4), height: cardHeight * 0.9) { onAnchor(.upCard, $0) }
+            .offset(x: down ? cardWidth * 0.55 : 6, y: down ? -cardHeight * 0.08 : -4) //aside and a little up: the bid prompt and the "Go alone" toggle lie along the bottom
+            .reportsCribbageAnchor(offset: CGSize(width: down ? cardWidth * 0.55 : 6, height: down ? -cardHeight * 0.08 : -4), height: cardHeight * 0.9) { onAnchor(.upCard, $0) }
     }
 
     private var accessibilityValue: String {
         guard let upCard else { return "" }
         return isTurnedDown
-            ? String(localized: "Turned down", comment: "Euchre VoiceOver value for the up-card once every seat passed on it in the first bidding round")
+            ? "\(EuchreManager.cardName(upCard)), \(EuchreManager.turnedDownText)"
             : EuchreManager.cardName(upCard)
     }
 }
 
-/// The trump suit and who named it, in the corner of the trick area once trump is set. It stays for the whole hand.
+/// The trump suit and who named it, beside the trick once trump is set. It stays for the whole hand, and goes when
+/// the game ends: the win card would cover all of it but an edge.
 struct EuchreTrumpBadge: View {
     @EnvironmentObject var game: EuchreManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
 
     var body: some View {
         Group {
-            if let trump = game.trumpSuit, let maker = game.makerSeat {
+            if let trump = game.trumpSuit, let maker = game.makerSeat, !game.displayIsGameOver {
                 HStack(spacing: 3) {
                     Image(systemName: trump.sfSymbolName)
                         .foregroundStyle(trump == .hearts || trump == .diamonds ? Color.lossRed : Color.black)
@@ -108,7 +119,7 @@ struct EuchreTrumpBadge: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                 }
-                .font(.system(size: 10, weight: .semibold))
+                .font(.caption2.weight(.semibold))
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(Capsule().fill(.white.opacity(0.9)))
@@ -117,6 +128,60 @@ struct EuchreTrumpBadge: View {
                 .accessibilityLabel(Text(verbatim: EuchreManager.labeled(game.seatName(maker), game.callText(forSeat: maker) ?? "")))
             }
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.75), value: game.trumpSuit)
+        .animation(.spring(response: 0.45, dampingFraction: 0.75).speed(motionSpeed), value: game.trumpSuit)
+    }
+}
+
+/// The up-card the dealer took into their hand, kept in sight for the rest of the hand: everyone saw it go, and
+/// which trump the dealer holds is something a player who opens the game later is entitled to know too.
+struct EuchrePickedUpChip: View {
+    @EnvironmentObject var game: EuchreManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
+
+    @ScaledMetric(relativeTo: .caption2) private var plusSize: CGFloat = 7
+
+    private var card: Card? {
+        switch game.displayTable.phase {
+        case .dealerDiscard, .playing: return game.displayTable.pickedUp
+        case .biddingRound1, .biddingRound2, .gameOver: return nil
+        }
+    }
+
+    var body: some View {
+        Group {
+            if let card {
+                HStack(spacing: 2) {
+                    Image(systemName: "d.circle.fill") //the dealer's mark, as on the seat plates
+                        .foregroundStyle(.black.opacity(0.6))
+                    Image(systemName: "plus")
+                        .font(.system(size: plusSize, weight: .bold))
+                        .foregroundStyle(.black.opacity(0.5))
+                    Text(verbatim: Self.index(of: card.rank))
+                        .foregroundStyle(.black.opacity(0.85))
+                    Image(systemName: card.suit.sfSymbolName)
+                        .foregroundStyle(card.suit == .hearts || card.suit == .diamonds ? Color.lossRed : Color.black)
+                }
+                .font(.caption2.weight(.semibold))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(.white.opacity(0.9)))
+                .transition(.scale.combined(with: .opacity))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: EuchreManager.labeled(game.seatName(game.displayTable.dealer), EuchreManager.pickedUpText(card))))
+            }
+        }
+        .animation(.spring(response: 0.45, dampingFraction: 0.75).speed(motionSpeed), value: card?.id)
+    }
+
+    /// The index printed in a card's corner, which is the same in every language.
+    private static func index(of rank: Rank) -> String {
+        switch rank {
+        case .ace:   return "A"
+        case .jack:  return "J"
+        case .queen: return "Q"
+        case .king:  return "K"
+        default:     return String(rank.rawValue + 1)
+        }
     }
 }

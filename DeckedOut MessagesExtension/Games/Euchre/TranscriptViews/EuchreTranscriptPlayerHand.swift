@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// The viewer's remaining cards in a transcript bubble: face up and sorted like the game view's fan.
+/// The cards in a transcript bubble, face up: the viewer's remaining hand, sorted like the game view's fan, or for
+/// someone with none to play the cards lying on the table (`EuchreTranscriptV2.shownCards`).
 struct EuchreTranscriptPlayerHand: View {
     let cards: [Card]
 
@@ -21,6 +22,9 @@ struct EuchreTranscriptPlayerHand: View {
     }
     private let fanningAngle: Double = 5.0
 
+    /// Whether the cards are in the bubble yet.
+    @State private var isDealt = false
+
     var body: some View {
         HStack(spacing: spacing) {
             ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
@@ -32,8 +36,11 @@ struct EuchreTranscriptPlayerHand: View {
                     .rotationEffect(.degrees(multiplier * fanningAngle))
                     .offset(y: CGFloat(abs(multiplier * 5.0)))
                     .shadow(color: .black.opacity(0.15), radius: 10)
+                    .dealtIn(isDealt, index: index, count: cards.count, fromMiddle: multiplier * (cardWidth + spacing), lean: multiplier * fanningAngle)
             }
         }
+        .environment(\.layoutDirection, .leftToRight) // a fan overlaps left to right so every card's corner shows; mirrored, each card would cover the next one's
+        .dealsIn($isDealt, count: cards.count)
     }
 
     /// One seat's hand in the order the game view shows it (matches `EuchreManager.displayedPlayerHand`): suit, then rank

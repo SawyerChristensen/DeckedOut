@@ -68,8 +68,9 @@ func expectEvents(_ steps: [SpadesStep], _ expected: [String], _ context: String
 func spadesTable(seed: UInt64 = 1, handNumber: Int = 0, dealer: Int, phase: SpadesTable.Phase = .playing,
                  hands: [String], bids: [SpadesBid?] = [nil, nil, nil, nil], tricksWon: [Int] = [0, 0, 0, 0],
                  currentTrick: [Card?] = [nil, nil, nil, nil], trickLeader: Int, spadesBroken: Bool = false,
-                 scores: [Int] = [0, 0], bags: [Int] = [0, 0], winningTeam: Int? = nil) -> SpadesTable {
-    SpadesTable(seed: seed, handNumber: handNumber, dealer: dealer, phase: phase, hands: hands.map(cs), bids: bids,
+                 scores: [Int] = [0, 0], bags: [Int] = [0, 0], winningTeam: Int? = nil,
+                 targetScore: Int = SpadesTable.standardTargetScore) -> SpadesTable {
+    SpadesTable(seed: seed, targetScore: targetScore, handNumber: handNumber, dealer: dealer, phase: phase, hands: hands.map(cs), bids: bids,
                 tricksWon: tricksWon, currentTrick: currentTrick, trickLeader: trickLeader, spadesBroken: spadesBroken,
                 scores: scores, bags: bags, winningTeam: winningTeam)
 }
@@ -135,7 +136,8 @@ func checkInvariants(_ t: SpadesTable, _ context: String, event: SpadesEvent? = 
 
     if t.phase == .gameOver {
         guard let winner = t.winningTeam else { check(false, "\(context): game over without a winner"); return }
-        check(t.scores[winner] >= SpadesTable.winningScore, "\(context): winning team under 500")
+        check(t.scores[winner] >= t.targetScore, "\(context): winning team under its target of \(t.targetScore)")
+        check(t.scores[winner] > t.scores[1 - winner], "\(context): the winning team doesn't have the higher score")
         check(t.actor == nil, "\(context): actor set after game over")
     } else {
         check(t.winningTeam == nil, "\(context): winningTeam set without game over")

@@ -267,7 +267,7 @@
         {
           "description" : "En hel kortstokk med dyr på for- og baksiden",
           "displayName" : "Fortryllet tema",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Cała talia ze zwierzętami na awersie i rewersie",
@@ -457,7 +457,7 @@
         {
           "description" : "En gyllen sol over en regnbuepyramide.",
           "displayName" : "Hilma-tema",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Złote słońce nad tęczową piramidą.",
@@ -692,7 +692,7 @@
         {
           "description" : "En vakker kortbakside med koikarper.",
           "displayName" : "Koikarpetema",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Piękny rewers karty we wzór karpi koi.",
@@ -822,7 +822,7 @@
         {
           "description" : "Låser opp alle andre kjøp i appen for alltid!",
           "displayName" : "Lås opp alt",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Trwale odblokowuje wszystkie inne zakupy w aplikacji!",
@@ -907,7 +907,7 @@
         {
           "description" : "Norges nasjonalflagg!",
           "displayName" : "Det Rene Flagg",
-          "locale" : "no"
+          "locale" : "nb"
         }
       ],
       "productID" : "Sawyer.DeckedOut.Theme.NorwegianFlag",
@@ -997,7 +997,7 @@
         {
           "description" : "En kjølig kortbakside i havets fargetoner.",
           "displayName" : "Havtema",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Chłodny rewers z gradientem w barwach oceanu.",
@@ -1152,7 +1152,7 @@
         {
           "description" : "Et prisme deler en lysstråle i en regnbue.",
           "displayName" : "Prismetema",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Pryzmat rozszczepia promień światła w tęczę.",
@@ -1327,7 +1327,7 @@
         {
           "description" : "En varm kortbakside i solnedgangens fargetoner.",
           "displayName" : "Solnedgangstema",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Ciepły rewers z gradientem w barwach zachodu słońca.",
@@ -1512,7 +1512,7 @@
         {
           "description" : "En engel heller vann mellom to beger, i en krans.",
           "displayName" : "Tarottema",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Anioł przelewa wodę między dwoma kielichami, w wieńcu.",
@@ -1657,7 +1657,7 @@
         {
           "description" : "En psykedelisk collage i sekstitallets ånd.",
           "displayName" : "Tema: Testen",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Psychodeliczny kolaż w duchu lat sześćdziesiątych.",
@@ -1862,7 +1862,7 @@
         {
           "description" : "En skummel kortbakside med edderkoppnett.",
           "displayName" : "Edderkoppnett-tema",
-          "locale" : "no"
+          "locale" : "nb"
         },
         {
           "description" : "Upiorny rewers karty z pajęczyną.",

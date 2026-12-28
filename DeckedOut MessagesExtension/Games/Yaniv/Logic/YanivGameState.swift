@@ -5,52 +5,72 @@
 
 import Foundation
 
-// The message payload. Foundation-only (like YanivEngine) so the engine harness can size-check real payloads.
+// The message payload is the one every table game sends (`SeatedEnvelope`, Utility/SeatedTable.swift), holding a
+// `YanivTable`: two fixed seats and no lobby in a two-person conversation, a lobby of 3 to 5 seats in a group.
 //
-// Yaniv has no V1 (1v1) payload: even a 1v1 chat starts a two-seat lobby that fills when the other player joins.
-// Rules for changing this: bump `currentSchemaVersion` when older apps can no longer play a payload correctly,
-// and make every new field Optional so older payloads still decode.
+// Rules for changing it: bump `schemaVersion` when older apps can no longer play a payload correctly, and make
+// every new field of the table or a decision Optional so older payloads still decode.
 
-struct YanivV2GameState: Codable, V2GameState {
-    static let currentSchemaVersion = 1
+typealias YanivV2GameState = SeatedEnvelope<YanivTable>
 
-    let schemaVersion: Int
-    let sessionID: UUID
-    let turnNumber: Int
-    let seats: [UUID]                      // 2...5 slots; unfilled ones are YanivManager.unclaimedSeat
-    let seatCardBacks: [String]?           // parallel to seats
-    let table: YanivTable                  // authoritative, after the sender's turn
-    let turnStartTable: YanivTable?        // the table when the sender's turn began; nil on invite/join messages
-    let turnDecisions: [YanivDecision]     // what the sender chose this turn, in order; [] on invite/join messages
-    let lastActorSeat: Int?                // seat that made turnDecisions; nil for invite/join messages
+extension YanivStep: SeatedStep {}
 
-    // `V2GameState`/`BasicGameState` (MessagesViewController.swift) declare `deck`/`discardPile`/`hands` as
-    // `[Card]`/`[[Card]]` exactly, not generic over the card type. `YanivTable`'s stock/discard/hands are all
-    // `[YanivCard]`, not `[Card]`, so these exist only to satisfy the protocol and MVC's generic caption/summary
-    // fallbacks — Yaniv never exercises them (real captions are wired in MessagesViewController.swift), same
-    // workaround as Whot's `WhotV2GameState`.
-    var deck: [Card] { [] }
-    var discardPile: [Card] { [] }
-    var hands: [[Card]] { [] }
-    var currentSeatIndex: Int { table.actor ?? 0 }
+extension YanivTable: SeatedTable {
+    static var schemaVersion: Int { 1 }
+    var seatCount: Int { playerCount }
+    var isOver: Bool { phase == .gameOver }
 
-    enum CodingKeys: String, CodingKey {
-        case schemaVersion, sessionID, turnNumber, seats, seatCardBacks, table, turnStartTable, turnDecisions, lastActorSeat
+    /// More rounds than any game lasts (random play ends within a few hundred), and few enough that the counter can't overflow.
+    static let roundLimit = 100_000
+    /// The rules a table may carry: anything a game could sensibly be played to, and nothing a total could overflow on.
+    static let callLimitRange = 0...50
+    static let eliminationScoreRange = 20...1000
+
+    /// The most one round can add to a seat: a hand of five tens, or a failed call (a hand within the call limit, plus 30).
+    var maxRoundPoints: Int { max(50, rules.callLimit + 30) }
+
+    /// A table the engine could have left between two decisions, and nothing else: the views, the bubble and
+    /// `apply` index it by seat and count on its cards and counters adding up.
+    var isWellFormed: Bool {
+        guard (2...5).contains(playerCount), activeSeats.count == playerCount, scores.count == playerCount, hands.count == playerCount else { return false }
+        let seats = 0..<playerCount
+        guard Self.callLimitRange.contains(rules.callLimit), Self.eliminationScoreRange.contains(rules.eliminationScore) else { return false }
+        guard (0...Self.roundLimit).contains(roundNumber), seats.contains(currentSeat), lastPlaySeat.map({ seats.contains($0) }) ?? true else { return false }
+
+        // Every one of the deck's 54 cards is in exactly one place, nobody holds more than the five they were dealt,
+        // and the play on top of the pile is one that a hand could have made.
+        let cards = hands.joined().map(\.id) + stock.map(\.id) + discardPile.map(\.id)
+        guard cards.count == 54, Set(cards) == Set(0..<54), hands.allSatisfy({ $0.count <= 5 }) else { return false }
+        guard lastPlayCount >= 1, lastPlayCount <= min(discardPile.count, 5) else { return false }
+        guard scores.allSatisfy({ (0...rules.eliminationScore + maxRoundPoints).contains($0) }) else { return false }
+
+        let stillIn = seats.filter { activeSeats[$0] }
+        switch phase {
+        case .playing:
+            // Two or more seats are still in, one of them to act; each holds cards and is under the limit, and
+            // every seat that is out went over it and holds nothing.
+            guard winningSeat == nil, stillIn.count >= 2, activeSeats[currentSeat] else { return false }
+            return seats.allSatisfy { seat in
+                activeSeats[seat] ? !hands[seat].isEmpty && scores[seat] < rules.eliminationScore
+                                  : hands[seat].isEmpty && scores[seat] > rules.eliminationScore
+            }
+        case .gameOver:
+            // The one seat left won. A game with nobody left and no winner is only how rules without `lowestBustWins` end.
+            guard stillIn.count <= 1, winningSeat == stillIn.first else { return false }
+            return !stillIn.isEmpty || !rules.lowestBustWins
+        }
     }
 }
 
-extension YanivV2GameState {
-    // Tolerant decoding: a decision or start table this version can't read only costs the animation, never the game.
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        schemaVersion = (try? c.decodeIfPresent(Int.self, forKey: .schemaVersion)) ?? 1
-        sessionID = try c.decode(UUID.self, forKey: .sessionID)
-        turnNumber = try c.decode(Int.self, forKey: .turnNumber)
-        seats = try c.decode([UUID].self, forKey: .seats)
-        seatCardBacks = try? c.decodeIfPresent([String].self, forKey: .seatCardBacks)
-        table = try c.decode(YanivTable.self, forKey: .table)
-        turnStartTable = (try? c.decodeIfPresent(YanivTable.self, forKey: .turnStartTable)) ?? nil
-        turnDecisions = (try? c.decode([YanivDecision].self, forKey: .turnDecisions)) ?? []
-        lastActorSeat = try? c.decodeIfPresent(Int.self, forKey: .lastActorSeat)
+extension SeatedEnvelope where Table == YanivTable {
+    /// The seat whose Yaniv call ended a round in the turn this message carries, while the game goes on.
+    ///
+    /// The bubble reads this straight off the payload. The envelope's own check refuses a recorded turn that names
+    /// a seat outside the table; this keeps its own bound all the same, so whatever reaches a bubble, a seat that
+    /// isn't at the table is no caller and there is never a number there for the bubble to do arithmetic on.
+    var roundCaller: Int? {
+        guard !table.isOver, let turn = turns.last, (0..<table.playerCount).contains(turn.seat),
+              turn.decisions.contains(where: \.isYanivCall) else { return nil }
+        return turn.seat
     }
 }

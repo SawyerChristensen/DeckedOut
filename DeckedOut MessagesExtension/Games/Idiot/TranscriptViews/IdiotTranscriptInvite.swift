@@ -11,7 +11,7 @@ struct IdiotTranscriptInvite: View {
     var gameState: IdiotV2GameState? = nil
     var onHeightChange: ((CGFloat) -> Void)? = nil
 
-    private var joinedPlayerCount: Int { gameState?.seats.filter { $0 != IdiotManager.unclaimedSeat }.count ?? 0 }
+    private var joinedPlayerCount: Int { gameState?.claimedSeatCount ?? 0 }
     private var totalPlayerCount: Int { gameState?.seats.count ?? 0 }
     private var isWaitingForPlayers: Bool {
         guard gameState != nil else { return false }
@@ -19,24 +19,27 @@ struct IdiotTranscriptInvite: View {
     }
     /// Name and chant follow the payload's rules, so every participant sees the creator's game.
     private var variant: IdiotVariant { gameState?.table.rules ?? .idiot }
-    private var inviterCardBack: String? {
-        guard let backs = gameState?.seatCardBacks, joinedPlayerCount > 0 else { return nil }
-        let idx = joinedPlayerCount - 1
-        return backs.indices.contains(idx) ? backs[idx] : nil
-    }
+    private var inviterCardBack: String? { gameState?.senderCardBack } //the creator's, or the newest joiner's
 
     var body: some View {
         VStack() {
 
-            IdiotTranscriptInviteHand(cardBackName: inviterCardBack, variant: variant)
-                .offset(y: 40)
+            Color.clear
                 .frame(height: 150)
+                .overlay { //a word of five letters makes a fan wider than the bubble: here it can't widen the line over it past the bubble's sides
+                    IdiotTranscriptInviteHand(cardBackName: inviterCardBack, variant: variant)
+                        .offset(y: 40)
+                }
                 .overlay(alignment: .top) {
                     if isWaitingForPlayers {
                         Text("Joined: \(joinedPlayerCount) / \(totalPlayerCount)")
                             .font(.system(.headline, design: .serif, weight: .semibold))
                             .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility1) // it stands over the cards, in the room they leave
                             .padding(.top)
+                            .padding(.horizontal, 8)
                     }
                 }
 
@@ -58,6 +61,7 @@ struct IdiotTranscriptInvite: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(Text(verbatim: variant.displayName))
+        .accessibilityValue(isWaitingForPlayers ? Text("Joined: \(joinedPlayerCount) / \(totalPlayerCount)") : Text(verbatim: ""))
         .accessibilityInputLabels([
             Text("Idiot", comment: "Voice Control input label – Idiot game transcript bubble"),
             Text("Card Game", comment: "Voice Control input label – generic phrase for a card game"),

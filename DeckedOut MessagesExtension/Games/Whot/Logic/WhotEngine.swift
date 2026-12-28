@@ -5,10 +5,10 @@
 
 import Foundation
 
-/// A choice a player makes. Everything else — the deal, special-card effects, market reshuffles, going out — is
-/// automatic, resolved inside `apply(_:by:)`.
+/// A choice a player makes. Everything else — the deal, special-card effects, turning the market over, going out,
+/// the count when the market runs dry — is automatic, resolved inside `apply(_:by:)`.
 enum WhotDecision: Codable, Equatable {
-    case play(card: WhotCard, calledSuit: WhotSuit?)   // calledSuit required iff card.isWhot
+    case play(card: WhotCard, calledSuit: WhotSuit?)   // calledSuit is required for a Whot, unless it is the player's last card
     case draw
 }
 
@@ -26,10 +26,11 @@ struct WhotPenalty: Codable, Equatable {
 enum WhotEvent: Equatable {
     case dealt                                              // initial deal; snapshot has full hands + stock
     case played(seat: Int, card: WhotCard, calledSuit: WhotSuit?)
-    case skipped(seats: [Int])                              // Suspension(8)/Star-8's victims, in order
-    case generalMarketDrawn(seats: [Int])                   // 14's effect: who drew, in order
-    case drew(seat: Int, count: Int)                        // a no-legal-play draw or a pick-penalty payoff
-    case marketReshuffled                                   // stock ran out; emitted just before the step that needed it
+    case skipped(seats: [Int])                              // an 8's victims, in order; never the seat that played it
+    case generalMarketDrawn(seats: [Int])                   // 14's effect: the seats that each took a card, in order
+    case drew(seat: Int, count: Int)                        // a no-legal-play draw or a pick-penalty payoff; count is at least 1
+    case marketReshuffled                                   // the market ran out and the played cards were turned over; emitted just before the draw that needed it
+    case marketRanOut                                       // a card was owed and the market had none left to give: the game ends on the count
     case gameOver(winningSeat: Int)
 }
 
@@ -41,23 +42,29 @@ struct WhotStep: Equatable {
 /// The whole game as plain data: seat-indexed, deterministic, and free of UI.
 ///
 /// The one shuffle comes from `seed`, so any device can re-simulate a turn from the table it started on plus the
-/// decisions that were made. 2 to 5 seats, everyone for themselves. Single round: the game ends the instant a
-/// player empties their hand (SPEC §0), so there's no finish order to track beyond the winner.
+/// decisions that were made. 2 to 5 seats, everyone for themselves. Single round, and it always ends: the instant a
+/// player empties their hand, or, once the market has been turned over as often as the game allows, the moment it
+/// can't supply a card somebody has to draw. Then the lowest hand total wins.
 ///
 /// Any field added to this type later must be Optional so older payloads still decode.
 struct WhotTable: Codable, Equatable {
     enum Phase: String, Codable { case playing, gameOver }
 
+    /// How many times a game turns its played cards over into a new market. Without a limit a game need never
+    /// end: every Pick Two, Pick Three and General Market hands the played cards straight back out.
+    static let marketRefills = 1
+
     let seed: UInt64
     let playerCount: Int              // 2...5
     var phase: Phase
     var hands: [[WhotCard]]           // per seat, 6 at deal
-    var stock: [WhotCard]             // draw from the end
+    var stock: [WhotCard]             // the market; draw from the end
     var discard: [WhotCard]           // played-card history, last element is the top card; empty before the first play
-    var calledSuit: WhotSuit?         // nil only before the first play
+    var calledSuit: WhotSuit?         // the shape the pile asks for; nil before the first play, and after a Whot played as a last card
     var pendingPenalty: WhotPenalty?
-    var currentSeat: Int
+    var currentSeat: Int              // whose turn it is; once the game is over, the seat whose turn ended it
     var winningSeat: Int?
+    var marketRefillsLeft: Int        // turn-overs of the played cards still allowed
 
     // MARK: - Setup
 
@@ -79,7 +86,8 @@ struct WhotTable: Codable, Equatable {
             }
         }
         return WhotTable(seed: seed, playerCount: count, phase: .playing, hands: hands, stock: deck, discard: [],
-                          calledSuit: nil, pendingPenalty: nil, currentSeat: 1 % count, winningSeat: nil)
+                          calledSuit: nil, pendingPenalty: nil, currentSeat: 1 % count, winningSeat: nil,
+                          marketRefillsLeft: marketRefills)
     }
 
     // MARK: - Derived
@@ -104,6 +112,39 @@ struct WhotTable: Codable, Equatable {
     func mustDraw(forSeat seat: Int) -> Bool { legalPlays(forSeat: seat).isEmpty }
     func isLegal(_ card: WhotCard, by seat: Int) -> Bool { legalPlays(forSeat: seat).contains(card) }
 
+    /// How many seats an 8 passes over: one, or two for the Star 8, and never the seat that played it. So with two
+    /// at the table every 8 comes back to its player, and with three the Star 8 does.
+    func skipCount(for card: WhotCard) -> Int {
+        min(card.suit == .star ? 2 : 1, playerCount - 1)
+    }
+
+    /// What a card counts for when the game ends on the count: its number, and 20 for a Whot.
+    static func countValue(of card: WhotCard) -> Int { card.number }
+
+    func handTotal(forSeat seat: Int) -> Int {
+        guard hands.indices.contains(seat) else { return 0 }
+        return hands[seat].reduce(0) { $0 + Self.countValue(of: $1) }
+    }
+
+    /// The game was settled by counting hands (the market ran dry), not by a player going out.
+    var endedOnCount: Bool {
+        guard phase == .gameOver, let winner = winningSeat, hands.indices.contains(winner) else { return false }
+        return !hands[winner].isEmpty
+    }
+
+    /// Who wins a count: the lowest hand total, then the fewest cards, then whoever sits soonest after `seat`,
+    /// the player whose turn ran the market dry (who comes last).
+    func countWinner(turnOf seat: Int) -> Int {
+        var best = next(seat)
+        for offset in 2...playerCount {
+            let candidate = next(seat, by: offset)
+            if (handTotal(forSeat: candidate), hands[candidate].count) < (handTotal(forSeat: best), hands[best].count) {
+                best = candidate
+            }
+        }
+        return best
+    }
+
     private func next(_ seat: Int) -> Int { (seat + 1) % playerCount }
     private func next(_ seat: Int, by count: Int) -> Int { (seat + count) % playerCount }
 
@@ -118,14 +159,12 @@ struct WhotTable: Codable, Equatable {
         case .play(let card, let calledSuit): try next.play(card, calledSuit: calledSuit, by: seat, into: &steps)
         case .draw:                           try next.draw(by: seat, into: &steps)
         }
-        // Bookkeeping folded in after the last emit (e.g. currentSeat's post-effect value) belongs in the final snapshot.
-        if !steps.isEmpty { steps[steps.count - 1] = WhotStep(event: steps[steps.count - 1].event, after: next) }
         self = next
         return steps
     }
 
-    /// Re-simulates a turn (or a chained-Hold-On run of turns by the same seat). Returns nil if any decision is
-    /// illegal or the result doesn't match `end` (e.g. the sender ran a different app version).
+    /// Re-simulates a turn (or a run of turns by the same seat: a Hold On, an 8 that comes back round). Returns nil
+    /// if any decision is illegal or the result doesn't match `end` (e.g. the sender ran a different app version).
     static func replay(from start: WhotTable, decisions: [WhotDecision], by seat: Int, expecting end: WhotTable) -> [WhotStep]? {
         var table = start
         var steps: [WhotStep] = []
@@ -141,8 +180,10 @@ struct WhotTable: Codable, Equatable {
         guard actor == seat else { throw WhotRuleError.notYourTurn }
         guard hands.indices.contains(seat), hands[seat].contains(card) else { throw WhotRuleError.cardNotInHand }
         guard legalPlays(forSeat: seat).contains(card) else { throw WhotRuleError.illegalPlay }
+        let isLastCard = hands[seat].count == 1
         if card.isWhot {
-            guard calledSuit != nil else { throw WhotRuleError.missingCalledSuit }
+            // Nothing is played on a last card, so there is no shape to name for it.
+            guard calledSuit != nil || isLastCard else { throw WhotRuleError.missingCalledSuit }
         } else {
             guard calledSuit == nil else { throw WhotRuleError.unexpectedCalledSuit }
         }
@@ -150,48 +191,61 @@ struct WhotTable: Codable, Equatable {
         hands[seat].removeAll { $0.id == card.id }
         discard.append(card)
         self.calledSuit = card.isWhot ? calledSuit : card.suit
-        emit(.played(seat: seat, card: card, calledSuit: calledSuit), into: &steps)
+        let played = WhotEvent.played(seat: seat, card: card, calledSuit: calledSuit)
 
         // The moment a play empties the actor's hand the game ends right there, before any special effect (SPEC §0).
-        if hands[seat].isEmpty {
+        if isLastCard {
+            pendingPenalty = nil
+            emit(played, into: &steps)
             phase = .gameOver
             winningSeat = seat
-            pendingPenalty = nil
             emit(.gameOver(winningSeat: seat), into: &steps)
             return
         }
 
         switch card.number {
         case 1: // Hold On: the same player takes another turn
-            break
+            emit(played, into: &steps)
         case 2: // Pick Two: stacks with a previously pending Pick Two, else starts fresh at 2
             let amount = (pendingPenalty?.kind == .pickTwo ? pendingPenalty!.amount : 0) + 2
             pendingPenalty = WhotPenalty(kind: .pickTwo, amount: amount)
             currentSeat = next(seat)
+            emit(played, into: &steps)
         case 5: // Pick Three: same shape as Pick Two
             let amount = (pendingPenalty?.kind == .pickThree ? pendingPenalty!.amount : 0) + 3
             pendingPenalty = WhotPenalty(kind: .pickThree, amount: amount)
             currentSeat = next(seat)
-        case 8: // Suspension: skips 1, or 2 for a Star-8
-            let skipCount = card.suit == .star ? 2 : 1
-            let victims = (1...skipCount).map { next(seat, by: $0) }
-            currentSeat = next(seat, by: skipCount + 1)
-            emit(.skipped(seats: victims), into: &steps)
+            emit(played, into: &steps)
+        case 8: // Suspension: the next seat misses its turn, the next two for a Star 8
+            emit(played, into: &steps)
+            let skipped = skipCount(for: card)
+            currentSeat = next(seat, by: skipped + 1)
+            emit(.skipped(seats: (1...skipped).map { next(seat, by: $0) }), into: &steps)
         case 14: // General Market: everyone else draws 1, in seat order starting after the player
+            emit(played, into: &steps)
             var drawnSeats: [Int] = []
-            var drawingSeat = next(seat)
-            for _ in 0..<(playerCount - 1) {
-                reshuffleStockIfNeeded(into: &steps)
-                let count = min(1, stock.count)
-                if count > 0 { hands[drawingSeat].append(contentsOf: stock.suffix(count)); stock.removeLast(count) }
+            for offset in 1..<playerCount {
+                if stock.isEmpty {
+                    // The seats served so far are shown taking their cards before the market changes under them.
+                    if !drawnSeats.isEmpty {
+                        emit(.generalMarketDrawn(seats: drawnSeats), into: &steps)
+                        drawnSeats = []
+                    }
+                    guard refillMarket(into: &steps) else {
+                        endOnCount(turnOf: seat, into: &steps)
+                        return
+                    }
+                }
+                let drawingSeat = next(seat, by: offset)
+                hands[drawingSeat].append(stock.removeLast())
                 drawnSeats.append(drawingSeat)
-                drawingSeat = next(drawingSeat)
             }
             currentSeat = next(seat)
             emit(.generalMarketDrawn(seats: drawnSeats), into: &steps)
         default: // a plain match clears a penalty only in theory — it was never legal to play one while a penalty was pending
             pendingPenalty = nil
             currentSeat = next(seat)
+            emit(played, into: &steps)
         }
     }
 
@@ -200,24 +254,31 @@ struct WhotTable: Codable, Equatable {
         guard actor == seat else { throw WhotRuleError.notYourTurn }
         guard mustDraw(forSeat: seat) else { throw WhotRuleError.illegalDraw }
 
-        let amount = drawAmount
-        reshuffleStockIfNeeded(into: &steps)
-        let count = min(amount, stock.count)
-        if count > 0 { hands[seat].append(contentsOf: stock.suffix(count)); stock.removeLast(count) }
+        // Every card owed is drawn: what the market holds, and the rest once the played cards have been turned over.
+        var owed = drawAmount
         pendingPenalty = nil
-        currentSeat = next(seat)
-        emit(.drew(seat: seat, count: count), into: &steps)
+        while owed > 0 {
+            if stock.isEmpty, !refillMarket(into: &steps) {
+                endOnCount(turnOf: seat, into: &steps)
+                return
+            }
+            let count = min(owed, stock.count)
+            hands[seat].append(contentsOf: stock.suffix(count))
+            stock.removeLast(count)
+            owed -= count
+            if owed == 0 { currentSeat = next(seat) }
+            emit(.drew(seat: seat, count: count), into: &steps)
+        }
     }
 
-    /// Reshuffles every played card except the current top card back into the stock (Fisher-Yates), leaving the
-    /// stock empty (a defensive no-op, not a real-play scenario) if there's nothing beyond the top card to reshuffle.
-    /// The per-reshuffle seed mixes in the reshuffled cards themselves (rather than reusing a persisted RNG state,
-    /// which `WhotTable` has no field for) so two reshuffles in the same game don't repeat the same shuffle.
-    private mutating func reshuffleStockIfNeeded(into steps: inout [WhotStep]) {
-        guard stock.isEmpty, discard.count > 1 else { return }
+    /// Turns every played card except the current top card over into a new market (Fisher-Yates). False, changing
+    /// nothing, when it can't: the game has used its turn-overs, or nothing lies under the top card.
+    /// The shuffle's seed mixes in the cards themselves rather than reusing the deal's.
+    private mutating func refillMarket(into steps: inout [WhotStep]) -> Bool {
+        guard stock.isEmpty, marketRefillsLeft > 0, discard.count > 1 else { return false }
+        marketRefillsLeft -= 1
         let top = discard.removeLast()
         var toShuffle = discard
-        discard = []
         let mixSeed = seed ^ UInt64(bitPattern: Int64(toShuffle.reduce(0) { $0 &+ $1.id })) &+ UInt64(toShuffle.count) &* 0x9E37_79B9_7F4A_7C15
         var rng = WhotSplitMix64(state: mixSeed)
         for i in stride(from: toShuffle.count - 1, to: 0, by: -1) {
@@ -227,6 +288,18 @@ struct WhotTable: Codable, Equatable {
         stock = toShuffle
         discard = [top]
         emit(.marketReshuffled, into: &steps)
+        return true
+    }
+
+    /// A card is owed and the market can't supply it: the game ends there, on the count. `seat` is whose turn it was.
+    private mutating func endOnCount(turnOf seat: Int, into steps: inout [WhotStep]) {
+        pendingPenalty = nil
+        currentSeat = seat
+        emit(.marketRanOut, into: &steps)
+        phase = .gameOver
+        let winner = countWinner(turnOf: seat)
+        winningSeat = winner
+        emit(.gameOver(winningSeat: winner), into: &steps)
     }
 
     private func emit(_ event: WhotEvent, into steps: inout [WhotStep]) {

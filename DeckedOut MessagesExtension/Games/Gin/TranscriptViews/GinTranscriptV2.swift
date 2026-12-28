@@ -22,7 +22,7 @@ struct GinTranscriptV2: View {
         return gameState.currentSeatIndex == idx
     }
 
-    private var playerWon: Bool { GinRummyValidator.canMeldAllCards(hand: playersHand) }
+    private var playerWon: Bool { mySeatIndex != nil && GinRummyValidator.canMeldAllCards(hand: playersHand) } //someone without a seat has no cards, which would count as all melded
     private var opponentWon: Bool {
         gameState.hands.enumerated().contains { i, hand in i != mySeatIndex && GinRummyValidator.canMeldAllCards(hand: hand) }
     }

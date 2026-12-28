@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// Four lanes toward 100, the viewer first: a numeric score over a progress fill, and the points captured this hand (SPEC §5.1).
-/// The lowest score is the one winning, so it gets the highlight.
+/// Four lanes toward the game's target score, the viewer first: a numeric score over a progress fill, and the points
+/// captured this hand (SPEC §5.1). The lowest score is the one winning, so it gets the highlight once the four differ.
 struct HeartsScoreBoardView: View {
     struct Lane: Identifiable, Equatable {
         let id: Int          // seat relative to the viewer: drives colour and glyph
@@ -16,18 +16,22 @@ struct HeartsScoreBoardView: View {
         let label: String
         let score: Int
         let handPoints: Int
-        let isLowest: Bool
+        let isLeading: Bool
+        let showsDealerMark: Bool // the viewer's own lane, when that seat dealt: the other three wear the mark under their fans
     }
 
     let lanes: [Lane]
+    let targetScore: Int // the total that ends the game: the table's own
     let onAnchor: (HeartsFrameSlot, CribbageCardAnchor) -> Void
 
+    /// A lane grows with the text size as far as the table has room for (the game view caps the text itself at the same point).
+    static let laneHeightLimit: CGFloat = 30
     @ScaledMetric(relativeTo: .caption) private var laneHeight: CGFloat = 20
 
     var body: some View {
         VStack(spacing: 4) {
             ForEach(lanes) { lane in
-                HeartsScoreLane(lane: lane, height: min(laneHeight, 30), onAnchor: onAnchor)
+                HeartsScoreLane(lane: lane, targetScore: targetScore, height: min(laneHeight, Self.laneHeightLimit), onAnchor: onAnchor)
             }
         }
         .padding(.horizontal, 12)
@@ -42,15 +46,17 @@ struct HeartsScoreBoardView: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Score", comment: "Hearts VoiceOver label for the score board"))
-        .accessibilityValue(Text(verbatim: lanes.map { lane in
-            HeartsManager.labeled(lane.label, "\(lane.score), \(HeartsManager.pointsThisHand(lane.handPoints))")
-        }.joined(separator: ". ")))
+        .accessibilityValue(Text(verbatim: HeartsManager.listed(lanes.map { lane in
+            HeartsManager.labeled(lane.label, HeartsManager.listed(
+                [lane.score.formatted(), HeartsManager.pointsThisHand(lane.handPoints)] + (lane.showsDealerMark ? [HeartsManager.dealerText] : [])))
+        })))
         .accessibilityAddTraits(.updatesFrequently)
     }
 }
 
 private struct HeartsScoreLane: View {
     let lane: HeartsScoreBoardView.Lane
+    let targetScore: Int
     let height: CGFloat
     let onAnchor: (HeartsFrameSlot, CribbageCardAnchor) -> Void
 
@@ -61,7 +67,7 @@ private struct HeartsScoreLane: View {
 
     private var color: Color { HeartsSeatStyle.color(forRelativeSeat: lane.id) }
     private var glyph: String { HeartsSeatStyle.glyph(forRelativeSeat: lane.id) }
-    private var progress: CGFloat { min(1, max(0, CGFloat(lane.score) / CGFloat(HeartsTable.winningScore))) }
+    private var progress: CGFloat { min(1, max(0, CGFloat(lane.score) / CGFloat(max(targetScore, 1)))) }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -69,28 +75,35 @@ private struct HeartsScoreLane: View {
                 .font(.system(size: height * 0.5, weight: .bold))
                 .foregroundStyle(color)
                 .reportsCribbageAnchor(height: height * 0.7) { onAnchor(.scoreLane(seat: lane.seat), $0) }
-            Text(verbatim: lane.label)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Spacer(minLength: 2)
-            HeartsPointsBadge(points: lane.handPoints)
-            ZStack(alignment: .trailing) {
-                Text(verbatim: "\(lane.score)")
-                    .font(.callout.weight(.heavy))
-                    .monospacedDigit()
+            HStack(spacing: 4) {
+                Text(verbatim: lane.label)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.6)
+                if lane.showsDealerMark {
+                    Image(systemName: "d.circle.fill") //this seat dealt the hand
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+            }
+            Spacer(minLength: 2)
+            ZStack(alignment: .trailing) { //what the hand added stands in for the points it was counting, in the lane it belongs to
+                HeartsPointsBadge(points: lane.handPoints)
+                    .opacity(gain == nil ? 1 : 0)
                 if let gain {
-                    Text(verbatim: "+\(gain)")
-                        .font(.system(size: height * 0.6, weight: .heavy, design: .rounded))
-                        .foregroundStyle(gain > 0 ? Color.lossRed : color) //points are bad in Hearts
-                        .shadow(color: .black.opacity(0.6), radius: 1)
+                    Text(verbatim: gain.formatted(.number.sign(strategy: .always())))
+                        .font(.caption.weight(.heavy))
+                        .monospacedDigit()
                         .fixedSize()
-                        .offset(y: -height * 0.85)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(HeartsSeatStyle.pointsRed))
                         .transition(.opacity)
                 }
             }
-            .frame(minWidth: 44, alignment: .trailing)
+            Text(verbatim: lane.score.formatted())
+                .font(.callout.weight(.heavy))
+                .monospacedDigit()
+                .fixedSize() //the name gives way, never the score
+                .frame(minWidth: 44, alignment: .trailing)
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(.white)
@@ -99,9 +112,9 @@ private struct HeartsScoreLane: View {
         .background(alignment: .leading) { progressFill }
         .overlay(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .stroke(Color.winYellow.opacity(lane.isLowest ? 0.7 : 0), lineWidth: 1.5) //the seat in the lead
+                .stroke(Color.winYellow.opacity(lane.isLeading ? 0.7 : 0), lineWidth: 1.5) //the seat in the lead
         )
-        .animation(.easeInOut(duration: 0.3).speed(motionSpeed), value: lane.isLowest)
+        .animation(.easeInOut(duration: 0.3).speed(motionSpeed), value: lane.isLeading)
         .onChange(of: lane.score) { oldScore, newScore in
             guard newScore > oldScore else { return } //scores only ever go up
             gainToken += 1
@@ -118,7 +131,7 @@ private struct HeartsScoreLane: View {
         }
     }
 
-    /// How far the seat is toward the 100-point target, behind the row.
+    /// How far the seat is toward the target that ends the game, behind the row.
     private var progressFill: some View {
         GeometryReader { proxy in
             RoundedRectangle(cornerRadius: 6, style: .continuous)

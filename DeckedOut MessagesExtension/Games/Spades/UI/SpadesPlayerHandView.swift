@@ -9,6 +9,7 @@ import SwiftUI
 
 /// The player's fan, always sorted. A tap plays the card; the ones that would break the follow-suit or
 /// spades-not-broken rules are dimmed but still tappable, so they answer with error feedback (SPEC §5.1).
+/// The cards overlap, and a tap goes to the one drawn on top where it lands.
 struct SpadesPlayerHandView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
@@ -43,13 +44,13 @@ struct SpadesPlayerHandView: View {
                     .frame(width: cardWidth, height: cardHeight)
                     .brightness(isDimmed ? -0.25 : 0)
                     .shadow(color: .black.opacity(0.25), radius: 5)
+                    .contentShape(Rectangle()) //taken before the card is turned and dropped, so a tap lands on the card drawn under it
+                    .onTapGesture { onTap(card) }
                     .rotationEffect(angle)
                     .offset(y: yOffset)
                     .opacity(hiddenCardIDs.contains(card.id) ? 0 : 1)
                     .frame(width: cardWidth, height: cardHeight + Self.lift, alignment: .bottom)
                     .reportsCribbageAnchor(offset: CGSize(width: 0, height: Self.lift / 2 + yOffset), angle: angle, height: cardHeight) { onAnchor(card.id, $0) }
-                    .contentShape(Rectangle())
-                    .onTapGesture { onTap(card) }
                     .modifier(CribbageDealEntrance(index: index))
                     .zIndex(Double(index))
 

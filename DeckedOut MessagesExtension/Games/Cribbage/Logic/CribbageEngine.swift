@@ -101,7 +101,10 @@ struct CribbageTable: Codable, Equatable {
                 deck.append(Card(suit: suit, rank: rank))
             }
         }
-        var rng = SplitMix64(state: seed &+ UInt64(hand) &* 0x9E37_79B9_7F4A_7C15)
+        // The seed and hand number go through one mixing step first. Stepping the seed by the generator's own
+        // increment made each hand's stream the previous hand's moved along by one draw.
+        var mixer = SplitMix64(state: seed ^ (UInt64(hand) &* 0xD1B5_4A32_D192_ED03))
+        var rng = SplitMix64(state: mixer.next())
         for i in stride(from: deck.count - 1, to: 0, by: -1) {
             let j = Int(rng.next() % UInt64(i + 1))
             deck.swapAt(i, j)
@@ -182,18 +185,6 @@ struct CribbageTable: Codable, Equatable {
         if !steps.isEmpty { steps[steps.count - 1] = CribbageStep(event: steps[steps.count - 1].event, after: next) }
         self = next
         return steps
-    }
-
-    /// Re-simulates a turn. Returns nil if any decision is illegal or the result doesn't match `end`
-    /// (e.g. the sender ran a different app version) — callers then show `end` without animating.
-    static func replay(from start: CribbageTable, decisions: [CribbageDecision], by seat: Int, expecting end: CribbageTable) -> [CribbageStep]? {
-        var table = start
-        var steps: [CribbageStep] = []
-        for decision in decisions {
-            guard let more = try? table.apply(decision, by: seat) else { return nil }
-            steps.append(contentsOf: more)
-        }
-        return table == end ? steps : nil
     }
 
     private mutating func discard(_ cards: [Card], by seat: Int, into steps: inout [CribbageStep]) throws {

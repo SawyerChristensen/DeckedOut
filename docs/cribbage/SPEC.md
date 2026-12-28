@@ -5,6 +5,13 @@ Supporting maps (read the relevant ones before touching an area): `docs/cribbage
 
 > **Where v1 and the Amendments disagree, the Amendments win.** The Amendments come from an adversarial design review; its raw findings are in `docs/cribbage/review-findings.md`.
 
+> **Superseded in part (December 2026): the payloads and the manager.** Cribbage now uses the shared table base
+> (`Utility/SeatedTable.swift`, `Utility/TableSession.swift`). One payload, `SeatedEnvelope<CribbageTable>`, serves
+> two-person and group chats; V1 (§3.1), the legacy loader and transcript (§3, §6.1) and amendments A3, A4, A6 and
+> A8–A12 describe code that no longer exists. A group player is caught up by the envelope's carried turns, not by a
+> single replayed turn. Each hand's shuffle now mixes the seed and hand number before drawing (§2). Everything about
+> the rules, scoring and the table's look still stands.
+
 ## 0. Scope and decisions
 
 - **iMessage-only, human vs human.** There is no AI opponent anywhere in this app.
@@ -626,8 +633,8 @@ Every page must be within one character of the lead width.
 title: "Cribbage Rules"
 1 (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Each player is dealt 6 cards (5 with 3 or 4 players) and discards to the crib, a bonus hand for the dealer. A starter card is then cut. If it's a Jack, the dealer scores 2.")
 2 (.system("15.circle.fill"), "The Play", "Take turns playing cards without letting the count go over 31. Score 2 for making 15 or 31, plus points for pairs and runs. If you can't play, it's a Go and the last player to play scores 1.")
-3 (.custom("colored.rectangle.3.group"), "The Show", "Each hand scores with the starter: 2 for every 15 and every pair, plus points for runs, flushes, and a Jack matching the starter's suit. The dealer scores the crib last.")
-4 (.system("crown.fill"), "How to Win", "Be the first to reach 121 points! With 4 players, partners sitting across from each other score together.")
+3 (.custom("colored.rectangle.3.group"), "The Show", "Each hand scores with the starter: 2 for every 15 and every pair, plus points for runs, flushes, and a Jack matching the starter's suit. The dealer scores the crib last. In the crib, a flush only counts with all 5 cards.")
+4 (.system("crown.fill"), "How to Win", "Be the first to reach 121 points! With 4 players, partners sitting across from each other score together. The 1st and 3rd players to join play against the 2nd and 4th.")
 ```
 
 ### 7.3 Assets (PROVIDED BY THE PROJECT OWNER; do not modify, regenerate or rename)
@@ -715,6 +722,15 @@ Commit at the moment the state change becomes visible, so pegs, count and sounds
 
 All durations are divided by `motionSpeed`.
 
+**A show's panel is owed from the moment its step lands until it has had its time, and it has it once.** A step that has landed never comes round again, whoever's turn it belongs to and whichever message is opened next (`TableSession` writes how far this device has watched after every step, under `"<gameType>_watched_<session>"`). So the game keeps its own record of a panel that is still owed:
+- `didCommit` puts the counted hand (hand number, seat, cards, starter) in `unshownCount` and under `cribbage_count_<session>`. The points land with the step; only the panel is owed.
+- The view's step loop asks for `owedCount` before it takes the next step, so the panel goes up straight after its step, and after a reopen before anything newer. It is nil while the same step is still in the queue.
+- `countWasShown()` clears both when the dwell ends, the panel is tapped, or "Next" or Skip is pressed. A panel that was up when the extension closed is therefore shown again from the start of its dwell on the next open, once, and one that was closed or timed out never is.
+- A panel waits while a shared notice or the rules cover the table, and one that gets covered while it is up has its whole dwell again.
+- The record is one hand's. It is dropped once a later hand than the next one is on the table: only a watcher or a second device can be that far behind.
+
+The seat that lays a hand's last card can be the first to discard for the next hand, so its turn runs on through the show and the deal. If the extension closes before that discard has landed (it closes on every send for assistive-tech users), the next open shows the owed panel first, if there is one, and then the steps this device had not shown.
+
 ### A8. Replay conditions spelled out (fixes §3.5)
 V1:
 
@@ -745,6 +761,10 @@ Invite and join messages (`lastActorSeat == nil`) never replay.
 - `phase` order: `mySeat == nil` gives `.idlePhase` first, then pending steps give `.animationPhase`, then `displayTable.phase == .gameOver` gives `.gameEndPhase`, then actor checks.
 - Watchers never get `WinScreenView`'s loss copy or the loss sound. `revealGameEnd` skips its sound and win recording when `mySeat == nil`.
 - Watcher layout anchors on seat 0 but uses seat-neutral labels ("Player 1" … "Player 4"), never "You"/"Your".
+- The "Watching" badge sits above seat 0's fan at the bottom of the table, in the room that smaller fan leaves in the hand's place, and stays there when the game is over. It covers nobody's cards.
+- At the end a watcher reads who won on the felt under the pile (`watcherResult`), with the scores on the board.
+- A watcher's bubble shows the starter and the cards on the count over the scores, or the scores alone while the crib is being filled: never bare felt.
+- In a group the bubble's caption names the seat waited for, in the waiting pill's own words (`CribbageManager.waitingStatus`).
 
 ### A11. Display-level result flags (§3.4, §5.7)
 - Views use only `displayIsGameOver = phase == .gameEndPhase`, `displayPlayerHasWon = displayIsGameOver && mySeat != nil && displayTable.winningTeam == myTeam`, and `displayOpponentHasWon`.
@@ -753,18 +773,18 @@ Invite and join messages (`lastActorSeat == nil`) never replay.
 
 ### A12. Sending (§3.4)
 - `sendGameState()` builds and encodes synchronously, then calls `Task { @MainActor [weak self] in self?.onTurnCompleted?(data, .cribbage) }`, as Crazy 8s does. This lets SwiftUI apply the enqueued steps before MVC's assistive-tech collapse.
-- Before sending, post one VoiceOver announcement summarizing the local steps (A18).
+- Before sending, post one VoiceOver announcement of the local steps that have not landed yet (A18).
 - Record `lastMoveSummary` (A20) before sending.
 
 ### A13. Mid-turn stash (replaces §3.4 stash)
-- Stash under `"midTurn_<session>"`: `struct CribbageMidTurnStash: Codable { turnNumber: Int; decisions: [CribbageDecision]; selectedForCrib: [Card]; seenStepCount: Int }`.
-  - `seenStepCount` is how many steps of this turn's queue (the replay of the incoming turn plus the local steps) were already committed when stashed.
-- On restore (my turn, matching `turnNumber`):
-  1. Rebuild the full queue: incoming replay steps, then the steps from re-applying the stashed decisions.
-  2. Set `displayTable` to the start and drop the first `seenStepCount` steps. Set `displayTable` to the `after` of the last dropped step.
-  3. Filter `selectedForCrib` to cards still in hand.
-- A stash whose `turnNumber` doesn't match is deleted.
-- **Crib pre-selection:** seated players may toggle `selectedForCrib` while waiting in `.discarding` (not only in `.discardPhase`). It's saved in the stash, so their discard turn becomes a single confirm tap. Confirming still requires `.discardPhase`.
+- The stash is the shared base's (`TableSession`, key `"midTurn_<session>"`): the turn's number, the decisions made so far, how many of those decisions' steps this device had shown, and the game's own `extra`. How far the catch-up on earlier turns got is not in it: that is the session's own record (A7).
+  - On an open with a stash for the same turn the base applies the stashed decisions again and queues those of their steps that had not been shown, behind whatever is left of the catch-up.
+  - A stash from an older turn is deleted.
+- Cribbage's `extra` is `TurnNotes` (`stashExtra()` / `restoreStashExtra(_:)`): the points of a show counted earlier in a turn that is still open (the message summary needs them), the card raised to be played (A17), and the crib pick.
+  - `stashExtra()` lists **everything the player holds that is not played yet**. The table harness reads it before a close and after the reopen (LOST INPUT), so a kind of held input that is missing from it is not checked.
+  - Each entry is listed only while it can still be used: a raised card while the local seat could lay it, a crib pick while that hand's discard is still owed by the local seat (`validPick`, judged on the authoritative table, so a pick whose discard has been confirmed is no longer listed although its cards stay raised until the step lands).
+- **Crib pre-selection:** seated players may toggle their crib pick while waiting in `.discarding` (not only in `.discardPhase`), so their discard turn becomes a single confirm tap. Confirming still requires `.discardPhase`.
+  - The pick is kept in a record of its own, `cribbage_cribPick_<session>`, with its hand number, written at every tap: the message that brings the turn carries a new turn number, and a stash is one turn's. `didLoad` brings it back from there when a bubble is opened, and `restoreStashExtra` reads it once more after the stash's decisions have been played again: the seat that lays a hand's last card can be the first to discard, and then the pick is for a hand that the message's own table has not dealt yet. The stash lists the pick but is not where it is read from (one store; a stash is written less often than the record and could bring back a card the player has put down again). The record is removed when the discard is performed.
 - Keep `selectedForCrib` intact until the local `.discarded` step commits. The view hides the flying cards' sources in the same transaction as the tap, so raised cards don't drop back into the fan first.
 
 ### A14. Sort preference (§3.4)
@@ -776,19 +796,35 @@ Invite and join messages (`lastActorSeat == nil`) never replay.
 ### A15. Height budget and sizes (replaces §5.2 and §5.7 sizing)
 - The whole stack must fit the expanded extension on iPhone SE (3rd gen) and iPhone 13 mini, in 1v1 and in 4-player. Verify with simulator screenshots.
 - Wrap the body in a GeometryReader and derive `tableScale = clamp(availableHeight / designHeight, 0.75, 1)`, where `designHeight` is the sum below at scale 1.
+- **Every card has one size,** worked out from the table's width (`CribbageTableCenterView.cardHeight(across:)`): the largest at which a count of five lies between the deck and the crib, over neither, with every rank showing. That is 126pt on a 375pt table, 136pt at 402 and 146pt at 430; from about 440 on it is `HandMetrics.fullHeight` (105 x 150pt), the size in Gin and Crazy 8s, and never more. It is the size of the player's hand, the deck and starter, the count, the crib, the cards of a hand being counted, and in 1v1 the opponent's hand. Only the fans of a group, and of the two seats someone watching a 1v1 sees, have sizes of their own, to fit side by side: as large as the width allows (`CribbageOpponentsView.Sizes`), up to 0.7 of 150pt for one or two seats across and 0.6 for three.
+- **A group's played cards can be read.** Each covered card of such a fan shows 40% of its width, the fan's cards that lie face up use the large-letter faces whatever the player's card size is (`CardView.alwaysEnlarged`), and they are hardly dimmed. Cards still held stay face down.
+- **An opponent's face-up cards are drawn upside down** (`CardView.upsideDown`): the big suit top left, the rank bottom right with its suit over it. Each lies under the card to its left (`OpponentFanOrder`), so that corner is the part that shows. Painted fronts keep the usual order.
 - Heights at scale 1:
 
   | Section | Height |
   |---|---|
-  | Opponents, 1v1 | about 90pt (face-down fan at scale about 0.55) |
-  | Opponents, group arc | about 120pt; `frameHeight` must include the rotated fans' extents, or use a smaller max angle than Gin (e.g. ±45°) |
-  | Gauge | ≤44pt for 2 lanes, ≤60pt for 3 |
-  | Table centre | about 95pt |
-  | Utility row | about 44pt |
-  | Hand | 130pt + 22pt raise reserved inside the frame (never `.offset` outside it) |
+  | Opponent, 1v1 | the card, plus 22pt (at full size) over it for the turned cards (`CribbageOpponentsView.Sizes`) |
+  | Opponents, group | the scaled fan with its turned cards, one line for the partner's name, and 12pt more with three across (the outer two hang lower) |
+  | Gap | at least 36pt |
+  | Score board | lanes of 27pt, growing with the text up to 32pt (`CribbageScoreBoardView.height`) |
+  | Gap | at least 36pt: the count hangs in it (`CribbageTableCenterView.roomForCount`) |
+  | Table centre | the card, and 6pt for the starter on the deck |
+  | Gap | at least 44pt: the crib's caption hangs in it (`roomForCaption`) |
+  | Crib, Play or who is waited for | 44pt, and 18pt under it (`actionRow`, `actionGap`) |
+  | Icon row | about 44pt |
+  | Hand | the card, the raise (reserved inside the frame, never `.offset` outside it), 18pt under it |
 
-- Table centre layout: cards 80–90pt tall. The starter peeks from under the deck (like Golf's discard slot beside the deck). The pegging pile overlaps its cards at about 35% visible width. The crib stack is the same size as the deck.
-- The discard hint goes inside the utility row with `lineLimit(1)` and `minimumScaleFactor(0.7)`.
+- `designHeight` counts the parts that carry text at the size the text has (up to the table's limit, A17).
+- **Three equal gaps** share the height that is left: hands to score board, score board to cards, cards to the viewer's own part. Each is measured between what the eye sees, so the count and the crib's caption hang in a gap and take no height of their own.
+- **The viewer's own part is one block,** anchored at the bottom: the action row, the icons and the hand. Spare height never opens between the Crib button and the icons under it.
+- The score board is as wide as the deck, the count and the crib together. It is drawn in the lobby too, at 0.
+- **Both hands are fanned alike in 1v1** (`CribbageFan`): 54% of each covered card shows, or as much as fits the width, and each card turns 4 degrees from the next.
+- Table centre layout: the deck on the left, the crib on the right, the count between them. The starter lies face up on the deck, one layer over its top card. The crib's caption may be wider than the crib, over the felt.
+- **The pegging pile stays between the deck and the crib and never lies over either** (`CribbageTableCenterView.slotX`), centred, so that every rank on it can be read: the runs and pairs being scored are made of the covered ones. Each covered card shows 42% of its width, or as much as fits. What it has to show is its corner: 21% of a painted card, 30% of an enlarged one. A count too long for that is drawn smaller until it does (`pileScale`): from six painted cards on (90%, then 81% and 75% for eight), from four enlarged ones. `nextAnchor` carries the size as well as the place, so a card lands as large as it stays. The count over the pile is drawn only while a card is on it.
+- Text that doesn't fit its place gets more room before it shrinks, and shrinks before it is cut: the waiting pill takes a second line at larger text sizes, and a lane's name has a column measured for the longest one (A20). A score is never the part that gives way.
+- The discard hint stands between the deck and the crib, where the count will be, level with the middle of the cards.
+- The count floats clear of its cards, nearer to them than to the score board.
+- **Text at the default size:** the hint `headline`, the Crib and Play buttons `title2`, the waiting pill `title3`, the count panel's lines `body`, Skip and callouts `headline`, the partner's name `subheadline`, the crib's caption 15pt (up to 19pt, with a third line then), the count 22pt.
 
 ### A16. Flying-card geometry (replaces §5.3 frame registry details)
 - The root ZStack gets `.coordinateSpace(.named("cribTable"))`. Every frame is captured in that space, and the flying overlay is positioned in it. Never use `.global`.
@@ -796,25 +832,37 @@ Invite and join messages (`lastActorSeat == nil`) never replay.
 - The player hand reports each card's **visual** centre (layout frame + fan x/y offset + raise) and its fan angle, keyed by `card.id`.
 - Opponent fans report per-slot frames, like `GinOpponentHandView.slotFrames`. A flight launches from the slot being hidden: the last slot.
 - The source-hidden flag is set in the same transaction that inserts the flying card.
-- **A card for the count or the crib flies as the other games' discards do** (`CardFlight.toDiscard`): 3% past its place and back, over the moment it is there again. Its step waits for the animation's own end (`untilOver`), never for a time of the same length: an animation starts late when there is a lot to draw, and a card swapped for the real one before it is back jumps the rest of the way. The slap is the step's landing, so it comes with the card still.
+- **`pileNext` is the place the flying card will have once it is one of the pile's**, not the end of the row as it lies: the row is laid out for its number of cards (A15). The ones already there move over **while the card is in the air**, in the same motion (`cardsComing`), so it lands beside the last one with every rank already showing, and nothing moves once it is down. Moving them at the landing made the card look as if it fell on the last one and pushed the pile apart.
+- **Every flight ends exactly on its place, and at rest, before its step lands.** A card for the count or the crib flies as the other games' discards do (`CardFlight.toDiscard`): 3% past its place and back, over the moment it is there again. Its step waits for the animation's own end (`untilOver`), never for a time of the same length: an animation starts late when there is a lot to draw, and a card swapped for the real one before it is back jumps the rest of the way. The slap is the step's landing, so it comes with the card still. The starter only turns over where it lies and goes past nothing. The flying card's shadow comes down to the lying card's on the way. A card for the crib flies to the layer it will be (`cribLayer`), on top of the ones already there.
+- An outer seat of a group hangs lower than its partner's by one offset on the whole seat, outside its accessibility element: the fan, its glow, the crib's mark and the outline VoiceOver draws all move by it, and the anchors its views report are of where they are drawn.
+- **No flight ends in a hand or a fan.** Cards only leave them (to the pile, to the crib); the starter turns over on the deck. The pile's cards, the crib's backs and the starter are created under the landing card with `.transition(.identity)` and no entrance. So every card that appears in a fan was either dealt there or is one of the count's cards coming back to its seat's fan, spent, as the pile fades at `.countReset`, and `CribbageDealEntrance` keeps its default (`isDealing: true`) in the player's hand, the face-down fans and the show panel.
+- **Deal key.** Both fans (`CribbagePlayerHandView`, `CribbageFaceDownFan`) are built under `.id(dealKey)` (`CribbageManager.dealKey`, the hand number on screen). The cards a seat played lie in its fan until `.newDeal` lands, and a card's id is its suit and rank, so the next hand can hold one of them again: going by the id alone that card kept its view, did not grow in with the rest, and in an opponent's fan turned face down where it lay, which showed the table that the seat had been dealt it.
 
 ### A17. Interaction model (replaces §5.7 tap rules and §5.2.4 button)
 - **Play is two-step.**
   - The first tap raises a playable card and makes the pile glow.
   - A second tap on the same card, or a tap on the pile, plays it.
   - Tapping another card moves the raise.
+  - The raised card belongs to the manager (`raise(_:)`, `playRaisedCard()`, `raisedCardID`, `canPlayRaisedCard`), not the view: it is kept in the mid-turn stash, so it survives a collapse to the menu, and it comes down when its card lands or its flight is skipped.
   - A tap on an unplayable card gives the error haptic.
+  - A card's tap area is the card as it is drawn: it is set before the fan turns, drops or raises the card. A spent card takes its own taps and does nothing with them.
   - Optional: a drag onto the pile also plays, matching Gin and Crazy 8s.
-- **Crib confirm button** always shows its text label "Crib" next to the icon, at full opacity once `canConfirmCribDiscard` is true. The crib stack itself is also tappable to confirm.
+- **Crib confirm button** always shows its text label "Crib" next to the icon, at full opacity once `canConfirmCribDiscard` is true. Its word and its symbol are one font (rounded, semibold), so they have one size and stroke; the Play button's are the same. The crib stack itself is also tappable to confirm.
+- **One place for what the viewer can do** (`actionRow`), a row above the icons, centred: Crib while discarding, Play while pegging, the waiting pill on somebody else's turn (A22), and who won for a watcher (A10). Only one is there at a time. It is empty while the table moves, and then holds what the viewer says (A21).
 - **Skip:**
   - Skip-all is an explicit small "Skip" capsule shown only during `.animationPhase`, with an accessibility label and action. **No bare tap-on-felt skip.**
-  - While a show panel is visible it consumes taps (advance only), and the skip capsule stays available.
+  - Where the row has no room for the word (a long translation, larger text), the capsule shows its symbol alone. The Crib and Play buttons likewise drop their symbol before their word shrinks.
+  - While a show panel is visible it consumes taps (advance only), and carries a Skip of its own.
+- **Tap targets are 44pt or more:** every button of the row and of the show panel answers beyond what is drawn (the padding is inside the button's label and taken back outside it, so nothing moves). The card size switch is the shared `CardSizeButton`.
+- **Text size:** the table's text, the waiting pill and the win card over it stop growing at `accessibility1` (as Hearts' do), and the row's buttons stop at 46pt, so the row, the show panel and the callouts keep fitting the width. Labels in narrow places stop sooner: seat names at `xxxLarge`, the waiting pill at `xxLarge`, the crib's caption at 19pt.
 - Voice Control and VoiceOver actions stay single-step: play or confirm directly.
 
 ### A18. VoiceOver (extends §5)
 - **Announcements.**
   - Post one announcement per replayed or local event: an `AttributedString` with `accessibilitySpeechAnnouncementPriority = .low`, so they queue rather than cut each other off. Example: "Opponent played Seven of Hearts. Count 22. Fifteen for 2."
-  - Post one summary of the local turn right before sending (MVC collapses the extension for assistive-tech users).
+  - Each step is said once, as it lands (`didCommit`). Right before sending, the steps of the local turn that are still waiting to land are said in one announcement, a line each (MVC collapses the extension for assistive-tech users before they can animate). Steps of earlier decisions of the same turn have landed and been said by then (a decision needs an empty queue), so they are not repeated; and a step said at the send is not said again if the extension stays open and it lands after all (`spokenAtSend`).
+  - When a turn is played back on a later open, its steps are said as they land. The viewer's own last turn is played back from the first step this device had not shown (A7): a step it showed before closing is neither shown nor said again, and one that was said at the send but never landed is said once more, as it lands (`spokenAtSend` is emptied when a bubble is opened). The sentences are relative to the viewer's seat ("You played…", "Your Hand: Total: 8", "Partner's Crib…"), whoever's turn is being shown.
+  - The game's end is announced with who won (`winnerText(forTeam:)`, also the score board's value once the game is over), and "Your turn!" (with the discard hint, when it is a discard) when the turn comes to the local seat: after the last step lands, after Skip, and when the game view comes up with nothing left to show (`announceTurnOnOpening()`, called from the view's `.task`).
 - **Labels:**
   - pile: "Count 22. Last card: …"
   - starter: "Starter: …"
@@ -822,7 +870,7 @@ Invite and join messages (`lastActorSeat == nil`) never replay.
   - each opponent: "Left opponent, 3 cards"
   - gauge: one element, as §5.4.
 - **Hand card state:** `.accessibilityAddTraits(.isSelected)` for crib picks and the raised card. Unplayable cards get `accessibilityValue` "Can't play, the count would go over 31".
-- **Show panels** under VoiceOver wait for an explicit "Next" button and take accessibility focus.
+- **Show panels** under VoiceOver wait for an explicit "Next" button, take accessibility focus and are modal: the table under them can't be reached. A shared notice over a panel (a move that wasn't sent) takes it out of reach in turn. A panel that comes back after a close (A7) is not announced again; the focus on its title says whose hand it is.
 
 ### A19. Seat identity (replaces §5.4 lane labels, §5.6 titles, §5.2 crib labels)
 - **Seat names relative to the viewer:**
@@ -830,14 +878,18 @@ Invite and join messages (`lastActorSeat == nil`) never replay.
   - 3 players: "Left" / "Right".
   - 4 players: "Left" / "Partner" (across) / "Right". Lanes: "Your Team" / "Opponents".
 - **Localized strings are full literal keys,** never composed. Examples: "Left Opponent's Hand", "Right Opponent's Crib", "Partner's Hand", "Partner's Crib", "Your Hand", "Your Crib", "Opponent's Hand", "Opponent's Crib".
-- **Non-colour marker:** each seat gets a distinct peg glyph (`circle.fill` / `square.fill` / `triangle.fill`), shown on its lane, fan marker and show title.
+- **Non-colour marker:** each seat gets a distinct peg glyph (`circle.fill` / `square.fill` / `triangle.fill`), shown on its lane and show title, and beside its name where it has one.
+- **Who has a name at the table** (`CribbageManager.isNamed`): in a group only the partner; an opponent's hand carries none, in 1v1 neither. Someone watching has no side, so every seat they see is named. VoiceOver still says every seat.
+- **The dealer in a group** is marked under that seat's fan: a crib tray after the name where there is one, the tray and the word "Crib" where there is none. In 1v1 the crib's caption says it.
+- **The seat to act in a group** has a white glow around its fan.
 - **Lane colours** must stay distinguishable in grayscale against the felt.
 
 ### A20. Scoreboard gauge (replaces the §5.4 look)
-- **Track:** tick marks every 5 points (no per-point dots), stronger ticks at 30/60/90, a finish line at 121, and faint skunk markers at 61 and 91.
-- **Labels:** each lane's name and score sit in a pill above or beside the track, so they don't eat track width. The score uses `.monospacedDigit()`, `lineLimit(1)` and `minimumScaleFactor(0.7)`. Lane height comes from `@ScaledMetric`, capped.
-- **Pegs:** the front peg is a solid glyph (A19). The back peg is a translucent gain bar from the back score to the front score, so a 1-2 point gain stays visible.
-- **Score change:** flash "+N" beside the score.
+- **Order:** the other sides on top, the viewer's own at the bottom, as they sit at the table. A watcher sees Team 2 over Team 1, as Team 1's seat 0 is on their side.
+- **Track:** a solid bar that fills up to the score, marks at 30 and at the two skunk lines (61 and 91), and a chequered flag at 121. No ticks between them: they can't be read at this height.
+- **Labels:** each lane's name and score stand before the track. The score uses `.monospacedDigit()`, a fixed size and a column wide enough for three digits, so the track never moves. The names' column is measured for the longest name, and all names have one size, up to 215pt with the score and (once there is one) the winner's crown, and up to 245pt rather than draw the names under four fifths of their size. A name shrinks for the score, never the other way round. Lane height comes from `@ScaledMetric`, capped at 32pt.
+- **Pegs:** the front peg is the lane's glyph (A19) at the end of its bar. The points of the last score are the brighter end of the bar, so a gain of 1 or 2 stays visible.
+- **Score change:** flash "+N" just left of the score, in the lane's own label column (where the winner's crown goes): never over the track, another lane or the board's edge. The column is measured with room for it, so it moves nothing.
 
 ### A21. Strings (replaces §5.2.4 hint, §5.5 and §5.7 win message)
 - **Discard hint:** literal keys, picked by `team(ofSeat: dealer) == myTeam`, not `dealer == mySeat`:
@@ -847,6 +899,8 @@ Invite and join messages (`lastActorSeat == nil`) never replay.
   - "Choose 1 card for your partner's crib"
   - "Choose 1 card for the dealer's crib"
 - **Callouts:** use one form each, with translator comments explaining the jargon: "Go", "Go for 1", "Last card for 1", "His heels for 2", "15 for 2", "31 for 2", "Pair for 2", "3 of a kind for 6", "4 of a kind for 12", "Run of %lld for %lld" (positional).
+  - A callout for a card on the pile lies on the lower half of the pile's cards (`pileCalloutPoint`), under their ranks and the new count, which explain it. Over the count there is no room for it: it would cover the score board.
+  - What a seat says ("Go", "Go for 1", "Last card for 1") is in a speech bubble that points at its hand (`say`), with a gold rim only when it scores. It hangs under a hand across the table, where the seat's label makes way for it. The viewer's own stands in the action row: right over the hand it would cover Skip.
   - A play that scores several items shows **one callout per item**, stacked. Never join fragments into one localized sentence.
 - **Show breakdown lines:** "Fifteens: %lld", "Pairs: %lld", "Runs: %lld", "Flush: %lld", "Nobs: %lld", "Total: %lld", "No points". Each has a translator comment.
 - **Win message:**
@@ -856,8 +910,10 @@ Invite and join messages (`lastActorSeat == nil`) never replay.
 - **Move summaries:** add `var lastMoveSummary: String?` on `CribbageManager`. MVC's `sendGameMove` uses it as `summaryText` for `.cribbage`, falling back to the caption. Literal keys: "Played %@ of %@", "Discarded to the crib", "Scored %lld in the show".
 
 ### A22. Waiting overlay (§5.2 overlays)
-- Add `var verticalOffset: CGFloat = -10` to `WaitingOverlayView`. Its current `.offset(y: -10)` becomes `.offset(y: verticalOffset)`, so other games are unchanged.
-- Cribbage passes an offset that puts the pill over the hand area, so it doesn't cover the pegging pile and count.
+- **What:** `CribbageWaitingPill`, in the shape of the buttons it stands in for, saying who the table waits for (`CribbageManager.waitingNote`), and in the lobby how many have joined.
+- **When:** in the lobby, and on anybody else's turn. The table is dimmed under it in the lobby and in 1v1. A group that has sat down is never dimmed for a turn: the seat waited for glows instead.
+- **Where:** in the action row, where Crib and Play are (A17). It covers no cards.
+- The shared `WaitingOverlayView` is not used here; its `var verticalOffset: CGFloat = -10` is for games that only shift it.
 
 ### A23. Tests the rules critic would have demanded (§9; the rules/engine review lens did not run)
 T1 must add explicit scenario tests. Build each table with `newGame` and override its `var` fields.
@@ -873,10 +929,11 @@ T1 must add explicit scenario tests. Build each table with `newGame` and overrid
 - The crib wins the game.
 - Discard order and first actor are `n-1` for n = 2, 3, 4.
 - Fuzz (at least 2000 games per n): card conservation, count ≤31, scores monotonic and ≤121, the actor always has a legal decision, determinism (same seed and decisions give equal steps), JSON round trip, and `replay` of every turn equals the table.
+- Malformed tables (`tests/Payload.swift`): `CribbageTable.isWellFormed` passes every table the fuzz games send and refuses each doctored one. Besides sizes and ranges it holds that: a team has 121 exactly when it is the winner, and there is a winner exactly when the game is over; no more hands have been finished than points pegged; every card is in one place (a hand, a seat's played cards, the crib, or the cut, which the starter must equal); a seat that has discarded kept four cards and they are the ones it holds and has played; the crib's size follows from who has discarded; the count is the total of its cards, which were all played this hand, the newest by the last seat to play. It does not tie the cards to the seed's shuffle: a hand-made table that is consistent still loads.
+- Table harness (`docs/testing/table-harness/run.sh cribbage`, `Logic/CribbageTableSim.swift`): the self-play taps through the functions the views call. One call in three it first makes the taps the game has to refuse (the pile with nothing playable raised, Crib before the pick is complete or out of turn, an unplayable or out-of-turn card raised or played, a crib pick by a seat that has discarded), and after a tap that was taken it taps again as a double tap would; anything taken is answered with a line starting `BUG: `, which fails the game. A seat that is waiting during the discard also makes and changes its crib pick (A13), silently, since the testers read any answer from a seat the game isn't waiting on as acting out of turn.
 
 ### A24. Transcript hand (§6.1)
 - Show face-up cards, with played cards dimmed, low enough that the caption covers their feet. On the viewer's turn a hand of four turns over to spell it on its backs, "YOUR" and then "TURN" (`DeckInviteChant.yourTurn`), and back; any other hand stays face up.
-- **An opponent's face-up cards are drawn upside down** (`CardView.upsideDown`): the big suit top left, the rank bottom right with its suit over it. Each lies under the card to its left (`OpponentFanOrder`), so that corner is the part that shows. Painted fronts keep the usual order.
 - `CribbageTranscriptV2` must guard a nil viewer seat: game-over icon with no win recorded, and no hand.
 
 ### A25. Game Center

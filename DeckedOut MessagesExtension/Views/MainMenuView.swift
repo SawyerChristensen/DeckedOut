@@ -15,6 +15,7 @@ struct MainMenuView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize //how wide the game's title is drawn (`titleFit`)
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @ObservedObject var viewModel: MenuViewModel
     private var isExpanded: Bool { viewModel.presentationStyle == .expanded }
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
@@ -52,10 +53,11 @@ struct MainMenuView: View {
         MenuGame(type: .ginRummy, title: "Gin Rummy"),
         MenuGame(type: .crazy8s, title: "Crazy 8s"),
         MenuGame(type: .golf, title: "Golf"),
-        // Held back from the card-edge/foil release until each has had an independent review.
-        // Everything else for them (engines, views, transcripts, rules, strings) stays in place;
-        // restoring a game is uncommenting its line here.
-        // MenuGame(type: .cribbage, title: "Cribbage"),
+        MenuGame(type: .cribbage, title: "Cribbage"),
+        // Held back until each has its own release. Everything else for them (engines, views,
+        // transcripts, rules, strings) stays in place; restoring a game is uncommenting its line here
+        // and moving its art and title text from Unreleased.xcassets to the same folder of Assets.xcassets.
+        // Release builds leave Unreleased.xcassets out: a game still in it has a blank card there, though not in Debug.
         // MenuGame(type: .spades, title: "Spades"),
         // MenuGame(type: .hearts, title: "Hearts"),
         // MenuGame(type: .euchre, title: "Euchre"),
@@ -78,8 +80,11 @@ struct MainMenuView: View {
         return Array(sorted[first...] + sorted[..<first])
     }
 
-    /// Counted by their wins, on all of the player's devices.
-    private static func timesPlayed(_ game: MenuGame) -> Int { WinTracker.shared.getWinCount(for: game.title) }
+    /// Every win was a game played too, so the wins stand in for the games from before they were counted
+    /// (`PlayTracker`), and for those on the player's other devices.
+    private static func timesPlayed(_ game: MenuGame) -> Int {
+        max(PlayTracker.gamesPlayed(game.type), WinTracker.shared.getWinCount(for: game.title))
+    }
 
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
@@ -114,7 +119,7 @@ struct MainMenuView: View {
     @State private var eagleFlightGeneration = 0 //bumped on each new flight so stale completion timers can no-op instead of clobbering a newer flight
     private let eagleCrossingDuration: Double = 1.75 //for the eagle to cross the screen's width; the flight adds only the little it spends hidden at each side
     private var eagleFlightDuration: Double {
-        let width = max(containerWidth, 1)
+        let width = max(titleSpaceWidth, 1)
         return eagleCrossingDuration * Double((width + 2 * EagleGlide.sideMargin) / width)
     }
 
@@ -222,6 +227,14 @@ struct MainMenuView: View {
     @State private var isCardWheelHidden: Bool = false
     @State private var showingRules: Bool = false
     @State private var containerWidth: CGFloat = 375 //the menu's width, replaced once laid out; what a title may fill (`titleFit`)
+    /// 1 in a sheet that stands upright, as every iPhone's does until it's on its side, and 0 in a wide one that's no
+    /// taller than the menu needs: there the title and the buttons keep higher, out of the large hand's way.
+    @State private var uprightness: CGFloat = 1
+    @State private var crease: CGRect? // a half folded iPhone Duo's, where it runs across the menu
+    /// An iPhone, or a shut iPhone Duo, held on its side. Messages mostly calls the sheet compact there, though it's as tall
+    /// as the screen.
+    private var isOnSide: Bool { verticalSizeClass == .compact }
+    private var titleDrop: CGFloat { isExpanded ? 6 + 14 * uprightness : isOnSide ? -8 : 0 }
     @State private var showingThemes: Bool = false
     @State private var showingRestore: Bool = false
     /// How long "Restore Purchases" keeps the price line, untapped, before the price takes it back.
@@ -248,11 +261,23 @@ struct MainMenuView: View {
     @AppStorage("hasCompletedMainMenuOnboarding") private var hasCompletedOnboarding: Bool = false
     @State private var hasDraggedCards: Bool = false //session-only flag; flips on first wheel movement to advance the onboarding subtitle
     @ScaledMetric(relativeTo: .title) private var scaledButtonUnit: CGFloat = 10
-    private var buttonSize: CGFloat { isExpanded ? scaledButtonUnit * 7 : scaledButtonUnit * 4 }
+    private var buttonSize: CGFloat { (isExpanded ? scaledButtonUnit * 7 : scaledButtonUnit * 4) * roomScale }
     @ScaledMetric(relativeTo: .headline) private var compactButtonLabelSize: CGFloat = 19
     /// The words beside the menu's two icons: a touch over .title expanded and .headline compact, and growing
     /// with the player's text size as those do. The next styles up are too wide for the longest translations.
-    private var menuButtonFont: Font { .system(size: isExpanded ? scaledButtonUnit * 3.1 : compactButtonLabelSize) }
+    private var menuButtonFont: GrowingFont {
+        GrowingFont(size: (isExpanded ? scaledButtonUnit * 3.1 : compactButtonLabelSize) * roomScale, weight: .semibold, design: .default)
+    }
+    /// The line under the title: .headline expanded and .subheadline compact.
+    @ScaledMetric(relativeTo: .headline) private var expandedSubtitleSize: CGFloat = 17
+    @ScaledMetric(relativeTo: .subheadline) private var compactSubtitleSize: CGFloat = 15
+    /// How much larger than on an iPhone the title, the line under it and the two buttons are drawn, in a sheet with
+    /// the width for it: an open iPhone Duo's, or a shut one's on its side. An upright iPhone's, a shut Duo's and a
+    /// half-open one's are all under 515 points, and stay as they are. An open Duo's drawer and its expanded sheet
+    /// both reach the most it can be, so nothing changes size twice between them.
+    private var roomScale: CGFloat { min(max(containerWidth / 515, 1), 1.34) }
+    /// The menu's width in the points of what's drawn `roomScale` larger with the title: what flies across it.
+    private var titleSpaceWidth: CGFloat { containerWidth / roomScale }
     /// White lettering with a small shadow straight below it, for the menu's title, the line under it and its two
     /// buttons. It's part of the lettering, so it goes along as a word slides, shrinks or turns over.
     private static func lettering(shadow: CGFloat) -> some ShapeStyle {
@@ -331,10 +356,18 @@ struct MainMenuView: View {
         .rulesSheet(isPresented: $showingRules, for: availableGames[activeGameIndex].type, showsGinKnockRules: viewModel.is1v1)
         .background(FeltBackgroundView())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width > 515 ? min(max(($0.size.height - 700) / 100, 0), 1) : 1 } action: { uprightness = $0 }
+        .onGeometryChange(for: CGRect?.self) { $0.crease } action: { newCrease in
+            withAnimation(.default.speed(motionSpeed)) { crease = newCrease }
+        }
         //The menu's own space: what the spider must clear to be out of sight is the top of the menu, which
         //draws nothing outside itself, not the top of the screen — in Messages' compact sheet that's half
         //the screen further up.
         .coordinateSpace(.named(Self.menuSpace))
+        //In Messages' drawer the menu is centered in the whole of it. A shut iPhone Duo keeps a column at one side of
+        //the screen for the camera and the status, and only the expanded sheet reaches up beside it: expanding, the
+        //menu moves over to the middle of what that leaves, on the sheet's own animation.
+        .ignoresSafeArea(.container, edges: isExpanded ? [] : .horizontal)
         .onAppear {
             preloadWins()
             preloadThemeArtwork()
@@ -401,8 +434,10 @@ struct MainMenuView: View {
             
         }
         .scaleEffect(isExpanded ? 1.2 : 1)
+        .scaleEffect(roomScale, anchor: .top) //down from the top, into the room over the hand
+        .padding(.top, titleDrop) //the title and the line under it sit down into a full sheet's height, and the buttons below share what's left
         .background(TitleHaze())
-        .wipedAway(byHandLifted: isInSubmenu) //by the cards themselves, not on a timer beside them
+        .wipedAway(byHandLifted: isInSubmenu, isHandLarge: isHandLarge) //by the cards themselves, not on a timer beside them
         .accessibilityHidden(while: isTitleBarHidden)
     }
     
@@ -412,16 +447,16 @@ struct MainMenuView: View {
 
             themeTitleFace
         }
-        .padding(.top, isExpanded ? 15 : 0) //pretty sure spacing doesnt include safearea - first element
+        .padding(.top, isExpanded ? 24 : 0) //pretty sure spacing doesnt include safearea - first element. more than the line under it: drawn larger about its middle, the title takes some of it back, and the two gaps come out even
         .scaleEffect(isExpanded ? 1.2 : 1)
         .turnsWithMiddleCard(showsThemes: showingThemes, showsPreview: deckPreview != nil)
         //eagleOverlay is attached after the 3D flip so it never rotates with the title, and as an
         //overlay it takes up no layout space of its own — it can't push the title/price apart.
         //offset drops it below the title's bottom edge, into the gap before the price text.
-        .overlay(eagleOverlay.offset(y: isExpanded ? 36 : 18), alignment: .bottom)
+        .overlay(eagleOverlay.offset(y: isExpanded ? 27 : 18), alignment: .bottom)
         //koiOverlay rides in the same band as the eagle, and for the same reasons — outside the 3D flip
         //so it never rotates with the title, and as an overlay so it can leave the title's bounds freely.
-        .overlay(koiOverlay.offset(y: isExpanded ? 36 : 18), alignment: .bottom)
+        .overlay(koiOverlay.offset(y: isExpanded ? 27 : 18), alignment: .bottom)
         .onChange(of: isAmericaThemeActive) { _, isActive in
             if isActive {
                 startEagleFlight()
@@ -470,7 +505,7 @@ struct MainMenuView: View {
     /// How close to the screen's edges a title may come before it shrinks.
     private static let titleEdgeMargin: CGFloat = 4
     /// How much larger than laid out the top section draws its titles.
-    private var titleDrawScale: CGFloat { isExpanded ? 1.2 * 1.2 : 1 }
+    private var titleDrawScale: CGFloat { (isExpanded ? 1.2 * 1.2 : 1) * roomScale }
 
     /// What a title is scaled by so it never runs off the screen: 1 — its usual size — for every title that
     /// fits, which is nearly all of them. `text` is the whole title, emoji included, measured from its text
@@ -574,7 +609,7 @@ struct MainMenuView: View {
             .font(.system(size: isExpanded ? 40 : 30))
             //.shadow(color: .black.opacity(0.25), radius: 5)
             .flipsForRightToLeftLayoutDirection(true) //🦅 is drawn facing left: turned to face the way it flies where its pass is mirrored
-            .modifier(EagleGlide(progress: eagleProgress, screenWidth: containerWidth))
+            .modifier(EagleGlide(progress: eagleProgress, screenWidth: titleSpaceWidth))
             .opacity(isEagleFlying ? eagleOpacity : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -717,7 +752,7 @@ struct MainMenuView: View {
             .scaleEffect(x: -1)
             .flipsForRightToLeftLayoutDirection(true) //and mirrored back where the leap is mirrored too, and travels left
             .modifier(KoiArc(progress: koiProgress,
-                             screenWidth: containerWidth,
+                             screenWidth: titleSpaceWidth,
                              exitY: koiExitOffsetY))
             //Measures how far up the fish must travel to clear the top of the screen. Taken outside
             //KoiArc, so it's where the fish rests rather than wherever the leap has carried it — measured
@@ -750,7 +785,7 @@ struct MainMenuView: View {
         resetTransaction.disablesAnimations = true
         //Not from the very start of the arc but from just off the left edge, already swimming: the arc's
         //first stretch is the fish easing out of rest where none of it shows.
-        let entry = KoiArc.entryProgress(screenWidth: containerWidth)
+        let entry = KoiArc.entryProgress(screenWidth: titleSpaceWidth)
         withTransaction(resetTransaction) {
             koiProgress = entry //snap back off-screen left, at the waterline
             koiExitOffsetY = koiExit.y ?? koiExitOffsetY //held for the whole leap, so the arc never changes shape mid-flight
@@ -1075,9 +1110,9 @@ struct MainMenuView: View {
 
             priceFace
         }
-        .font(isExpanded ? .headline : .subheadline)
-        .fontWeight(.medium)
-        .padding(.top, isExpanded ? 15 : 0)
+        .modifier(GrowingFont(size: isExpanded ? expandedSubtitleSize : compactSubtitleSize, weight: .medium, design: .default))
+        .geometryGroup() //the crown and the count move as one
+        .padding(.top, isExpanded ? 6 : 0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7).speed(motionSpeed), value: isExpanded)
         .scaleEffect(isExpanded ? 1.2 : 1)
         .turnsWithMiddleCard(showsThemes: showingThemes, showsPreview: deckPreview != nil)
@@ -1178,12 +1213,17 @@ struct MainMenuView: View {
             .frame(maxWidth: .infinity)
             .overlay {
                 GeometryReader { proxy in
-                    menuButtons(in: proxy.size)
+                    let height = proxy.crease?.minY ?? proxy.size.height //half folded, an iPhone Duo has them over its crease
+                    menuButtons(in: CGSize(width: proxy.size.width, height: height))
                 }
-                .wipedAway(byHandLifted: isInSubmenu)
+                .wipedAway(byHandLifted: isInSubmenu, isHandLarge: isHandLarge)
                 .accessibilityHidden(while: isTitleBarHidden)
             }
     }
+
+    /// Whether Rules and Themes are level on one row, by the width the player's text size needs: past 515 points
+    /// at the usual one, every language fits.
+    private var buttonsShareRow: Bool { !isExpanded || containerWidth > 515 * scaledButtonUnit / 10 }
 
     /// Rules and Themes, placed from the size of the gap the title and the hand actually leave
     /// between them — never from the device. Messages hands an iPad extension a card that has
@@ -1192,18 +1232,21 @@ struct MainMenuView: View {
     /// one iPad it was tuned on. Everything here is a fraction of `size` instead, pinned so that on
     /// the phone it was designed for it lands a few points below where the old fixed paddings put it.
     ///
-    /// Compact keeps the two buttons level on one row. Expanded staggers them — Rules above on the
-    /// left, Themes below on the right — since at that size they're too wide to share a row.
+    /// Compact keeps the two buttons level on one row, and so does an expanded sheet with the width for
+    /// it (an open iPhone Duo's). On a phone's they're too wide to share one, and are staggered: Rules
+    /// above on the left, Themes below on the right.
     private func menuButtons(in size: CGSize) -> some View {
-        //Both buttons hug a phone-width column, so a wide container centres them over the hand
-        //rather than stranding one at each edge.
-        let column = min(size.width, 440)
-        let inset = isExpanded ? column * 0.1866 : (showButtonShapes ? 10 : 25) //75pt on a 402pt phone
+        let isStaggered = !buttonsShareRow
+        //Staggered, both buttons hug a phone-width column, so a wide container centres them over the hand
+        //rather than stranding one at each edge. It widens as they and the title grow.
+        let column = isStaggered ? min(size.width, 440 * roomScale) : size.width
+        let inset = isStaggered ? column * 0.1866 //75pt on a 402pt phone
+            : isExpanded ? column * 0.06 : (showButtonShapes ? 10 : 25)
         //How far apart the two sit vertically, and how far the pair rides above the gap's centre (or, in
         //compact, hangs below it, clear of the line under the title). Only an offset: it never moves the hand.
         //The floor keeps them from ever stacking on top of each other in a very short container.
-        let stagger = isExpanded ? max(size.height * 0.344, 85) : 0
-        let lift = isExpanded ? -size.height * 0.034 : (showButtonShapes ? 12 : 4)
+        let stagger = isStaggered ? max(size.height * 0.344, 85) : 0
+        let lift = isStaggered ? -size.height * 0.034 : isExpanded ? -8 * (1 - uprightness) : (showButtonShapes ? 12 : 4)
 
         return ZStack {
             rulesButton
@@ -1217,7 +1260,7 @@ struct MainMenuView: View {
                 .offset(y: lift + stagger / 2)
         }
         .padding(.horizontal, inset)
-        .frame(width: isExpanded ? column : size.width)
+        .frame(width: column)
         .frame(width: size.width, height: size.height)
     }
 
@@ -1252,8 +1295,7 @@ struct MainMenuView: View {
                 ZStack(alignment: .leading) {
                     if showingThemes {
                         Text("Back")
-                            .font(menuButtonFont)
-                            .fontWeight(.semibold)
+                            .modifier(menuButtonFont)
                             .foregroundStyle(menuButtonWords)
                             .transition(
                                 // Slides in from the right while fading
@@ -1262,8 +1304,7 @@ struct MainMenuView: View {
                             )
                     } else {
                         Text("Rules")
-                            .font(menuButtonFont)
-                            .fontWeight(.semibold)
+                            .modifier(menuButtonFont)
                             .foregroundStyle(menuButtonWords)
                             .transition(
                                 // Slides out to the left and shrinks
@@ -1316,8 +1357,7 @@ struct MainMenuView: View {
                 ZStack(alignment: .leading) {
                     if !showingThemes {
                         Text("Themes")
-                            .font(menuButtonFont)
-                            .fontWeight(.semibold)
+                            .modifier(menuButtonFont)
                             .foregroundStyle(menuButtonWords)
                             .transition(
                                 // Slides out from the left while fading
@@ -1327,8 +1367,7 @@ struct MainMenuView: View {
                             )
                     } else if deckPreview != nil {
                         previewSizeLabel
-                            .font(menuButtonFont)
-                            .fontWeight(.semibold)
+                            .modifier(menuButtonFont)
                             .foregroundStyle(menuButtonWords)
                             .transition(
                                 .move(edge: .trailing)
@@ -1336,8 +1375,7 @@ struct MainMenuView: View {
                             )
                     } else {
                         Text("Select")
-                            .font(menuButtonFont)
-                            .fontWeight(.semibold)
+                            .modifier(menuButtonFont)
                             .foregroundStyle(menuButtonWords)
                             .transition(
                                 // Slides out from the left while fading
@@ -1405,11 +1443,15 @@ struct MainMenuView: View {
         .frame(minWidth: 0, maxWidth: .infinity) //dont let the cards expand the zstack when they fan out — takes the container's width, NOT the screen's: on iPad Messages hosts us in a card far narrower than the screen, and sizing to the screen laid the whole menu out that wide behind it
         .scaleEffect(cardWheelScale)
         .offset(y: isExpanded ? (isInSubmenu ? -175 : 5) : 40) //40: in compact main menu
+        .padding(isHandLarge ? EdgeInsets(top: 70, leading: 0, bottom: 30, trailing: 0) : EdgeInsets(top: 0, leading: 0, bottom: isOnSide ? 10 : 0, trailing: 0)) //a scale takes up no room: the top is how far up a large hand grows, which the buttons over it make way for, and the bottom keeps as much of its middle card on screen as an iPhone's
         .opacity(isCardWheelHidden ? 0 : 1)
         .accessibilityHidden(while: isCardWheelHidden)
     }
 
-    private var cardWheelScale: CGFloat { isExpanded ? 1.4 : 1.1 }
+    /// Whether the hand has the height of a second row of buttons to itself: an expanded sheet's, with the width for
+    /// them to share one. At an iPhone's size it was lost in the middle of an open iPhone Duo's.
+    private var isHandLarge: Bool { isExpanded && buttonsShareRow }
+    private var cardWheelScale: CGFloat { isExpanded ? (isHandLarge ? 2.1 : 1.4) : isOnSide ? 1.5 : 1.1 }
 
     private var menuCardWheel: some View {
         MenuCardWheel(
@@ -1720,197 +1762,180 @@ struct MainMenuView: View {
     }
     
     
+    // MARK: - Submenu Pages
+    //
+    // One set of views for each game, compact and expanded: `SubmenuLayout` moves them from where they sit in
+    // Messages' drawer to where they sit in the full sheet and back, on the animation the sheet's own change of
+    // style is made in (`MessagesViewController.willTransition`).
+
+    /// A game's page, coming up from below as the hand lifts off it.
+    private func submenuPage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .transition(.offset(y: HostScreen.shared.sizeOrPhone.height / 2))
+    }
+
+    /// The back button: beside the page in the drawer, and turned to point down at it at the top of the sheet.
+    private var submenuBackButton: some View {
+        backButton
+            .rotationEffect(.degrees(isExpanded ? -90 : 0))
+            .submenuRole(.back)
+    }
+
+    /// Holds the picker's room in the compact page of a game that has no hand size to pick, and draws nothing.
+    private var hiddenHandSizePicker: some View {
+        handSizePicker
+            .hidden()
+            .submenuRole(.picker)
+    }
+
+
     // MARK: - Gin Submenu
     private var ginSubmenuView: some View {
-        ZStack {
-            if isExpanded {
-                ginExpandedSubmenu
-                    .transition(.opacity)
-            } else {
-                ginCompactSubmenu
-                    .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isExpanded)
-        .transition(.offset(y: HostScreen.shared.sizeOrPhone.height / 2))
-    }
-    
-    private var ginCompactSubmenu: some View {
-        ZStack(alignment: .topLeading) {
-            backButton
-                .padding(.leading, 30)
-                
-            HStack {
-                Spacer()
+        submenuPage {
+            SubmenuLayout(compact: .besidePicker, isExpanded: isExpanded, crease: crease) {
+                submenuBackButton
                 deckSection
+                    .padding(.top, isExpanded ? 0 : 40)
                     .zIndex(999)
-                    .padding(.top, 40)
-                Spacer()
-                
-                VStack(spacing: 20) {
-                    startButton
-                    handSizePicker
-                }
-                .padding(.trailing, 10)
+                    .submenuRole(.deck)
+                startButton
+                    .submenuRole(.start)
+                handSizePicker
+                    .submenuRole(.picker)
             }
         }
     }
-    
-    private var ginExpandedSubmenu: some View {
-        VStack {
-            backButton
-                .rotationEffect(.degrees(-90))
-                .padding(.vertical)
-            startButton
-            Spacer()
-            deckSection
-            Spacer()
-            handSizePicker
-            Spacer()
-            Spacer()
-        }
-    }
-    
-    
+
+
     // MARK: - Crazy 8s Submenu
     private var crazy8sSubmenuView: some View {
-        ZStack {
-            if isExpanded {
-                crazy8sExpandedSubmenu
-                    .transition(.opacity)
-            } else {
-                crazy8sCompactSubmenu
-                    .transition(.opacity)
-            }
-        }
-        //claim the full screen so the compact submenu centres identically to Gin's,
-        //without rendering a hidden ginExpandedSubmenu just to borrow its size
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isExpanded)
-        .transition(.offset(y: HostScreen.shared.sizeOrPhone.height / 2))
-    }
-    
-    private var crazy8sCompactSubmenu: some View {
-        ZStack(alignment: .topLeading) {
-            backButton
-                .padding(.leading, 30)
-                
-            HStack {
-                Spacer()
+        submenuPage {
+            SubmenuLayout(compact: .besideDeck, isExpanded: isExpanded, crease: crease) {
+                submenuBackButton
                 deckSection
+                    .padding(.top, isExpanded ? 0 : 50)
+                    .rotationEffect(.degrees(isExpanded ? 0 : -10), anchor: .top)
                     .zIndex(999)
-                    .padding(.top, 50)
-                    .rotationEffect(.degrees(-10), anchor: .top)
-                Spacer()
-                
-                VStack(spacing: 20) {
-                    startButton
-                        .offset(x: 0, y: 100) //offset moves the start button down, but doesnt affect the layout
-                    handSizePicker
-                        .hidden() //makes the handSizePicker here invisible and non-interactive, but it still affects spacing
-                }
-                .padding(.trailing, 10)
+                    .submenuRole(.deck)
+                startButton
+                    .submenuRole(.start)
+                hiddenHandSizePicker
             }
         }
     }
-    
-    private var crazy8sExpandedSubmenu: some View {
-        VStack {
-            Spacer()
-            backButton
-                .rotationEffect(.degrees(-90))
-                //.padding(.vertical)
-            Spacer()
-            startButton
-            Spacer()
-            deckSection
-            Spacer()
-            Spacer()
-        }
-    }
-    
-    
+
+
     // MARK: - Cribbage Submenu
-    // The deck-stack design, like Crazy 8s but upright. There's no hand-size picker; the hidden one only reserves its space.
+    // No deck: New Game is centered, at the height it has beside the other games' decks, over a cradle of cards along the bottom.
     private var cribbageSubmenuView: some View {
-        ZStack {
-            if isExpanded {
-                cribbageExpandedSubmenu
-                    .transition(.opacity)
-            } else {
-                cribbageCompactSubmenu
-                    .transition(.opacity)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isExpanded)
-        .transition(.offset(y: HostScreen.shared.sizeOrPhone.height / 2))
-    }
-
-    private var cribbageCompactSubmenu: some View {
-        ZStack(alignment: .topLeading) {
-            backButton
-                .padding(.leading, 30)
-
-            HStack {
-                Spacer()
-                deckSection
-                    .zIndex(999)
-                    .padding(.top, 40)
-                Spacer()
-
-                VStack(spacing: 20) {
+        submenuPage {
+            ZStack {
+                SubmenuLayout(compact: .startAlone, isExpanded: isExpanded, crease: crease) {
+                    submenuBackButton
                     startButton
-                        .offset(x: 0, y: 100) //offset moves the start button down, but doesnt affect the layout
-                    handSizePicker
-                        .hidden() //makes the handSizePicker here invisible and non-interactive, but it still affects spacing
+                        .submenuRole(.start)
+                    hiddenHandSizePicker
                 }
-                .padding(.trailing, 10)
+
+                cardCradle(cardHeight: isExpanded ? 185 : 150, radius: isExpanded ? 300 : 262,
+                           step: isExpanded ? 13 : 14, sunk: isExpanded ? 72 : 62)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }
     }
 
-    private var cribbageExpandedSubmenu: some View {
-        VStack {
-            Spacer()
-            backButton
-                .rotationEffect(.degrees(-90))
-            Spacer()
-            startButton
-            Spacer()
-            deckSection
-            Spacer()
-            Spacer()
+    /// Five card backs hanging in an arc under New Game: the middle one lowest and upright, the others rising
+    /// to each side and leaning in toward the button. `sunk` is how much of the middle card is below the bottom
+    /// of the page, and `step` the degrees from one card to the next. They leave from the outside in, the
+    /// middle one last, with the joker under it.
+    private func cardCradle(cardHeight: CGFloat, radius: CGFloat, step: Double, sunk: CGFloat) -> some View {
+        let dealOrder = [0, 4, 1, 3, 2]
+
+        return ZStack {
+            ZStack {
+                Image(jokerCardName)
+                    .resizable()
+                    .aspectRatio(0.7, contentMode: .fit)
+                    .frame(height: cardHeight)
+                    .opacity(cardsAnimatedAway < 5 ? 0 : 1) //only the cards over it show until the last of them leaves
+                    .animation(nil, value: cardsAnimatedAway) //there at once, under the card that is leaving
+
+                sendBubble
+            }
+
+            ForEach(0..<5) { i in
+                let rank = dealOrder.firstIndex(of: i) ?? 0
+                let isAway = rank < cardsAnimatedAway
+                let angle = Double(i - 2) * step
+                let radians = angle * .pi / 180
+
+                Image(cardBackSelection.selectedName)
+                    .resizable()
+                    .aspectRatio(0.7, contentMode: .fit)
+                    .cardFoil(cardBackSelection.selectedName)
+                    .frame(height: cardHeight)
+                    .rotationEffect(.degrees(isAway ? angle : -angle))
+                    .offset(x: isAway ? 0 : sin(radians) * radius,
+                            //the distance sets the speed, as the time is fixed: this has a card off the compact page in about 0.3s, as in Golf
+                            y: isAway ? -max(530, HostScreen.shared.sizeOrPhone.height * 0.6) : -(1 - cos(radians)) * radius)
+                    .shadow(radius: 4, y: 3)
+                    .opacity(rank < hiddenAnimatedAwayCards ? 0 : 1)
+                    .zIndex(Double(-abs(i - 2))) //the middle card in front, as in the hand of games
+            }
+            .zIndex(1)
+        }
+        .offset(y: sunk)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(deckAccessibilityLabel)
+        .accessibilityAddTraits(.isImage)
+    }
+
+
+    // MARK: - Deck Submenu
+    // The page most games share: the deck-stack design, like Crazy 8s but upright. There's no hand-size picker; the hidden one only reserves its space.
+    private var deckSubmenuView: some View {
+        submenuPage {
+            SubmenuLayout(compact: .besideDeck, isExpanded: isExpanded, crease: crease) {
+                submenuBackButton
+                deckSection
+                    .padding(.top, isExpanded ? 0 : 40)
+                    .zIndex(999)
+                    .submenuRole(.deck)
+                startButton
+                    .submenuRole(.start)
+                hiddenHandSizePicker
+            }
         }
     }
 
 
     // MARK: - Spades Submenu
-    // The same upright deck stack as Cribbage: 4 players and 13 cards are fixed, so there's no hand-size picker.
+    // The upright deck stack: 4 players and 13 cards are fixed, so there's no hand-size picker.
     private var spadesSubmenuView: some View {
-        cribbageSubmenuView
+        deckSubmenuView
     }
 
 
     // MARK: - Hearts Submenu
-    // Same upright deck stack as Cribbage and Spades: 4 players and 13 cards are fixed, so there's no hand-size picker.
+    // Same upright deck stack as Spades: 4 players and 13 cards are fixed, so there's no hand-size picker.
     private var heartsSubmenuView: some View {
-        cribbageSubmenuView
+        deckSubmenuView
     }
 
 
     // MARK: - Euchre Submenu
-    // Same upright deck stack as Cribbage, Spades and Hearts: 4 players and 5 cards are fixed, so there's no hand-size picker.
+    // Same upright deck stack as Spades and Hearts: 4 players and 5 cards are fixed, so there's no hand-size picker.
     private var euchreSubmenuView: some View {
-        cribbageSubmenuView
+        deckSubmenuView
     }
 
 
     // MARK: - Idiot Submenu
-    // Same upright deck stack as Cribbage, Spades, Hearts and Euchre: the seat count comes from
+    // Same upright deck stack as Spades, Hearts and Euchre: the seat count comes from
     // the chat, not a hand-size picker, so there's nothing to pick.
     private var idiotSubmenuView: some View {
-        cribbageSubmenuView
+        deckSubmenuView
     }
 
 
@@ -1918,7 +1943,7 @@ struct MainMenuView: View {
     // Same upright deck stack as the other seat-count games: 2-4 players come from the chat, and
     // the 3-card hand is fixed, so there's nothing to pick.
     private var scopaSubmenuView: some View {
-        cribbageSubmenuView
+        deckSubmenuView
     }
 
 
@@ -1926,7 +1951,7 @@ struct MainMenuView: View {
     // Same upright deck stack as the other seat-count games: 2-5 players come from the chat, and
     // the hand size is fixed, so there's nothing to pick.
     private var whotSubmenuView: some View {
-        cribbageSubmenuView
+        deckSubmenuView
     }
 
 
@@ -1934,67 +1959,25 @@ struct MainMenuView: View {
     // Same upright deck stack as the other seat-count games: 2-5 players come from the chat, and
     // the starting hand size is fixed, so there's nothing to pick.
     private var yanivSubmenuView: some View {
-        cribbageSubmenuView
+        deckSubmenuView
     }
 
 
     // MARK: - Golf Submenu
     private var golfSubmenuView: some View {
-        ZStack {
-            if isExpanded {
-                golfExpandedSubmenu
-                    .transition(.opacity)
-            } else {
-                golfCompactSubmenu
-                    .transition(.opacity)
+        submenuPage {
+            SubmenuLayout(compact: .startOverDeck, isExpanded: isExpanded, crease: crease) {
+                submenuBackButton
+                golfDeckGrid
+                    .padding(.top, isExpanded ? 0 : 80)
+                    .zIndex(999)
+                    .submenuRole(.deck)
+                startButton
+                    .submenuRole(.start)
             }
         }
-        //claim the full screen so the compact submenu centres identically to Gin's,
-        //without rendering a hidden ginExpandedSubmenu just to borrow its size
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isExpanded)
-        .transition(.offset(y: HostScreen.shared.sizeOrPhone.height / 2))
     }
-    
-    /// Height a compact submenu body occupies in the Gin/Crazy 8s layout (deck art plus the
-    /// hand-size picker column). Golf has no picker, so it reserves this height with a plain
-    /// spacer rather than laying out a hidden picker column just to borrow its size.
-    private let compactSubmenuBodyHeight: CGFloat = 290
 
-    private var golfCompactSubmenu: some View {
-        ZStack(alignment: .topLeading) {
-            backButton
-                .padding(.leading, 30)
-
-            Color.clear
-                .frame(maxWidth: .infinity, maxHeight: compactSubmenuBodyHeight) // reserves the same body space as the other games
-                .overlay(alignment: .top) {
-                    ZStack(alignment: .top) {
-                        golfDeckGrid
-                            .zIndex(999)
-                            .padding(.top, 80)
-
-                        startButton
-                    }
-                }
-        }
-    }
-    
-    private var golfExpandedSubmenu: some View {
-        VStack {
-            Spacer()
-            backButton
-                .rotationEffect(.degrees(-90))
-                //.padding(.vertical)
-            Spacer()
-            startButton
-            Spacer()
-            golfDeckGrid
-            Spacer()
-            Spacer()
-        }
-    }
-    
     private var golfDeckGrid: some View {
         let verticalSpacing: CGFloat = 20
         let horizontalSpacing: CGFloat = 25
@@ -2114,6 +2097,44 @@ struct MainMenuView: View {
         ])
     }
     
+    /// The joker's reminder to press Messages' Send button, once a few games have been made past the last card.
+    private var sendBubble: some View {
+        Group {
+            Image(systemName: "bubble.left.fill")
+                .font(.system(size: 50))
+                .offset(x: 40, y: -80)
+                .foregroundColor(.white)
+                .shadow(radius: 5)
+
+            Image(systemName: "arrow.up.circle.fill")
+                .font(.system(size: 30))
+                .offset(x: 40, y: -85)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(.white, Color(uiColor: .systemBlue))
+        }
+        .rotationEffect(.degrees(activeSubmenu == .crazy8s ? 10 : 0), anchor: .top)
+        .opacity(cardsAnimatedAway < 6 ? 0 : 1)
+        .scaleEffect(isBubblePulsating ? 1.05 : 1.0)
+        .onChange(of: cardsAnimatedAway) { _, newValue in
+            if newValue == 7 {
+                if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades || activeSubmenu == .hearts || activeSubmenu == .euchre || activeSubmenu == .idiot || activeSubmenu == .scopa || activeSubmenu == .whot || activeSubmenu == .yaniv) {
+                    withAnimation(.easeInOut(duration: 0.8).speed(motionSpeed).repeatForever(autoreverses: true)) {
+                        isBubblePulsating = true
+                    }
+                }
+            }
+        }
+        .onDisappear {
+            isBubblePulsating = false // resets the state so it can animate again next time!
+        }
+    }
+
+    private var deckAccessibilityLabel: Text {
+        cardsAnimatedAway >= 5
+            ? Text("Joker card", comment: "VoiceOver accessibility label for the joker card image revealed after the deck animates away")
+            : Text("Deck of cards", comment: "VoiceOver accessibility label for the deck-of-cards image in the submenu")
+    }
+
     private var deckSection: some View {
         ZStack {
             Image(jokerCardName)
@@ -2121,34 +2142,7 @@ struct MainMenuView: View {
                 .aspectRatio(0.7, contentMode: .fit)
                 .frame(height: viewModel.presentationStyle == .expanded ? 200 : 150)
             
-            Group {
-                Image(systemName: "bubble.left.fill")
-                    .font(.system(size: 50))
-                    .offset(x: 40, y: -80)
-                    .foregroundColor(.white)
-                    .shadow(radius: 5)
-                
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 30))
-                    .offset(x: 40, y: -85)
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, Color(uiColor: .systemBlue))
-            }
-            .rotationEffect(.degrees(activeSubmenu == .crazy8s ? 10 : 0), anchor: .top)
-            .opacity(cardsAnimatedAway < 6 ? 0 : 1)
-            .scaleEffect(isBubblePulsating ? 1.05 : 1.0)
-            .onChange(of: cardsAnimatedAway) { _, newValue in
-                if newValue == 7 {
-                    if (activeSubmenu == .ginRummy || activeSubmenu == .crazy8s || activeSubmenu == .cribbage || activeSubmenu == .spades || activeSubmenu == .hearts || activeSubmenu == .euchre || activeSubmenu == .idiot || activeSubmenu == .scopa || activeSubmenu == .whot || activeSubmenu == .yaniv) {
-                        withAnimation(.easeInOut(duration: 0.8).speed(motionSpeed).repeatForever(autoreverses: true)) {
-                            isBubblePulsating = true
-                        }
-                    }
-                }
-            }
-            .onDisappear {
-                isBubblePulsating = false // resets the state so it can animate again next time!
-            }
+            sendBubble
             
             ForEach(0..<5) { i in
                 Image(cardBackSelection.selectedName)
@@ -2164,13 +2158,35 @@ struct MainMenuView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(cardsAnimatedAway >= 5
-            ? Text("Joker card", comment: "VoiceOver accessibility label for the joker card image revealed after the deck animates away")
-            : Text("Deck of cards", comment: "VoiceOver accessibility label for the deck-of-cards image in the submenu"))
+        .accessibilityLabel(deckAccessibilityLabel)
         .accessibilityAddTraits(.isImage)
     }
     
+    /// The New Game button, or in its place what the game needs when this conversation is too small for it.
+    @ViewBuilder
     private var startButton: some View {
+        if availableGames[activeGameIndex].type.minimumChatSize > viewModel.chatSize {
+            playersNeededNotice
+        } else {
+            newGameButton
+        }
+    }
+
+    /// Spades, Hearts and Euchre seat four: in a smaller conversation there is nobody to fill the table.
+    private var playersNeededNotice: some View {
+        Text("Needs 4 players", comment: "Shown in place of the New Game button for a four-player game (Spades, Hearts, Euchre) when the conversation has fewer than four people")
+            .modifier(GrowingFont(size: isExpanded ? 40 : 28, weight: .bold))
+            .foregroundColor(.white.opacity(0.7))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 15).fill(Color.black.opacity(0.3)))
+            .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color.white.opacity(0.15), lineWidth: 2))
+            .accessibilityHint(Text("Start this game in a group conversation.", comment: "VoiceOver accessibility hint for the notice that a game needs four players"))
+    }
+
+    private var newGameButton: some View {
         Button(action: {
             let speed = motionSpeed
             DispatchQueue.global(qos: .userInitiated).async {
@@ -2199,7 +2215,7 @@ struct MainMenuView: View {
             }
         }) {
             Text("New Game")
-                .font(.system(size: isExpanded ? 40 : 28, weight: .bold, design: .serif))
+                .modifier(GrowingFont(size: isExpanded ? 40 : 28, weight: .bold))
                 .multilineTextAlignment(.center) //two lines in a language too long for the room beside the deck
                 .foregroundColor(.white)
                 .scaleEffect(isPulsating ? 1.05 : 1.0)
@@ -2246,7 +2262,7 @@ struct MainMenuView: View {
     private var handSizePicker: some View {
         VStack(spacing: 40) {
             Text("Hand Size:")
-                .font(.system(size: isExpanded ? 30 : 20, weight: .semibold, design: .serif))
+                .modifier(GrowingFont(size: isExpanded ? 30 : 20, weight: .semibold))
                 .foregroundColor(.white)
                 .accessibilityAddTraits(.isHeader)
             
@@ -2538,10 +2554,12 @@ private struct KoiArc: GeometryEffect {
 class MenuViewModel: ObservableObject { //tracks presentation style and chat type
     @Published var presentationStyle: MSMessagesAppPresentationStyle
     @Published var is1v1: Bool //true in a 1-on-1 chat (or when texting yourself for testing); false in a group chat
+    @Published var chatSize: Int //how many people are in the conversation, the player included (2 when texting yourself): a game that needs more isn't offered
 
-    init(presentationStyle: MSMessagesAppPresentationStyle, is1v1: Bool = true) {
+    init(presentationStyle: MSMessagesAppPresentationStyle, is1v1: Bool = true, chatSize: Int = 2) {
         self.presentationStyle = presentationStyle
         self.is1v1 = is1v1
+        self.chatSize = chatSize
     }
 }
 
@@ -2636,13 +2654,20 @@ struct MenuGame: Identifiable {
     /// key. NOT for display; use ``displayTitle`` for anything shown to the player.
     var title: String
     var wins: Int = 0
+    /// The rules a Crazy 8s message is played by, where the card stands for that message (`UpdateNoticeView`)
+    /// rather than for the player's own region.
+    var crazy8sVariant: Crazy8sVariant? = nil
 
     /// The player-facing title. For Crazy 8s and Idiot this follows the region's rule variant
     /// (Crazy 8s / Mau-Mau / Switch, Idiot / Vändtia); other games resolve their localized `title`.
     var displayTitle: String {
         switch type {
-        case .crazy8s: return Crazy8sVariant.forCurrentRegion().displayName
+        case .crazy8s: return (crazy8sVariant ?? .forCurrentRegion()).displayName
         case .idiot:   return IdiotVariant.forCurrentRegion().displayName
+        // "Hearts" and "Spades" as catalog keys are the suits' words in card names, which many languages inflect
+        // or number differently from the game ("Cœur" against "Cœurs", "Пик" against "Пики").
+        case .hearts:  return HeartsManager.gameName
+        case .spades:  return SpadesManager.gameName
         default:       return String(localized: String.LocalizationValue(title))
         }
     }
@@ -2663,7 +2688,7 @@ struct MenuGame: Identifiable {
         case .whot:     return "whotTitleText"
         case .yaniv:    return "yanivTitleText"
         case .crazy8s:
-            switch Crazy8sVariant.forCurrentRegion() {
+            switch crazy8sVariant ?? .forCurrentRegion() {
             case .crazy8s:     return "crazy8sTitleText"
             case .mauMau:      return "mauMauTitleText"
             case .irishSwitch: return "switchTitleText"
@@ -2688,7 +2713,7 @@ struct MenuGame: Identifiable {
         case .scopa:    return "scopaArt"
         case .whot:     return "whotArt"
         case .yaniv:    return "yanivArt"
-        case .crazy8s:  return Crazy8sVariant.forCurrentRegion() == .crazy8s ? "crazy8sSpiderArt" : "crazy8sKnightArt"
+        case .crazy8s:  return (crazy8sVariant ?? .forCurrentRegion()) == .crazy8s ? "crazy8sSpiderArt" : "crazy8sKnightArt"
         case .unknown:  return ""
         }
     }

@@ -20,21 +20,37 @@ struct Crazy8sGameView: View {
     @State private var isHoveringDiscard: Bool = false
     @State private var isDraggedCardPlayable: Bool = false
     @State private var showRules: Bool = false
-    @State private var cardSortState: Int = 0 // 0 = original order, 1 = sorted by suit then rank, 2 = sorted by rank
-    @ScaledMetric(relativeTo: .largeTitle) var rulesButtonSize: CGFloat = 36
+    @Environment(\.tableShape) private var shape
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledButtonSize: CGFloat = 36
+    private var rulesButtonSize: CGFloat { shape.isDuo ? min(scaledButtonSize, 46) : scaledButtonSize } //larger, one of the `SideButtons` would reach the next
     @ScaledMetric(relativeTo: .title) var suitTextOffset: CGFloat = -100
     
     var body: some View {
         ZStack {
-            VStack {
+            TableStack(shape: shape, spacing: nil, seatsAround: true, ownHeight: Self.ownHeight) {
                 opponentsHand
-                Spacer()
-                    .frame(maxWidth: game.extensionWidth)
-                deckAndDiscard
-                rulesButtonSection
+                    .tablePart(.seats)
+                if shape.isSideways {
+                    Color.clear //the opponents' part: see SeatArc.reach
+                        .frame(height: SeatArc.reach(of: max(game.seats.count - 1, 1)))
+                }
+                Group {
+                    Spacer()
+                        .frame(maxWidth: shape.size.width)
+                    deckAndDiscard
+                    if shape.isDuo { //the buttons are at the side
+                        Spacer()
+                            .frame(maxWidth: shape.size.width) //in a frame as the one above is, or that would take all the space
+                    } else {
+                        rulesButtonSection
+                    }
+                }
+                .tablePart(shape.crease == nil ? .table : .hand) //half folded, the deck lies on the lower half with the player's hand
                 playersHand
-
+                    .tablePart(.hand)
             }
+
+            sideButtons
         }
         .coordinateSpace(.named(CribbageSpace.name)) //what the flights are measured in: the table's own points, whatever size it's drawn at
         .background(FeltBackgroundView())
@@ -75,9 +91,23 @@ struct Crazy8sGameView: View {
     
     
     // MARK: - View Sections
+    /// The player's own part of a table on its side: the hand.
+    private static let ownHeight: CGFloat = 186
+
+    private var topPadding: CGFloat {
+        if shape.pose == .open && game.seats.count <= 2 { return 45 } //cards drawn this large would reach past the sheet's top
+        return !shape.splitsTable ? 30 : game.seats.count <= 2 ? 25 : 0
+    }
+
+    /// What the opponents have over the deck, where it isn't up to their hands.
+    private var opponentsHeight: CGFloat? {
+        shape.crease?.upperHeight ?? (shape.isDuo && !shape.isSideways && game.seats.count <= 2 ? SeatArc.reach(of: 1) + topPadding - 25 : nil)
+    }
+
     private var opponentsHand: some View {
-        Crazy8sOpponentsArcView(discardPileZone: discardFrame, deckZone: deckFrame)
-            .padding(.top, 30)
+        Crazy8sOpponentsArcView(discardPileZone: discardFrame, deckZone: deckFrame, around: shape.isSideways ? shape.heightAbove(own: Self.ownHeight) : nil)
+            .padding(.top, topPadding)
+            .frame(height: opponentsHeight, alignment: shape.crease == nil ? .top : .center)
             .zIndex(2)
     }
     
@@ -98,6 +128,7 @@ struct Crazy8sGameView: View {
             Spacer()
             Spacer()
         }
+        .frame(maxWidth: shape.splitsTable ? 420 : nil)
         .zIndex(1)
     }
     
@@ -153,8 +184,7 @@ struct Crazy8sGameView: View {
     
     private func handleDeckTap() {
         if game.phase == .mainPhase && !game.userCanDiscard {
-            game.drawFromDeck()
-            SoundManager.instance.playCardDeal()
+            if game.drawFromDeck() { SoundManager.instance.playCardDeal() } //with nothing left to draw, the tap passes the turn
         } else {
             HapticManager.instance.playErrorFeedback()
         }
@@ -183,7 +213,10 @@ struct Crazy8sGameView: View {
                     //.padding(.horizontal, 10)
                     //.padding(.vertical, 6)
                     //.background(Capsule().fill(.black.opacity(0.6)))
-                    .offset(y: suitTextOffset) //7.5 pixels above the discard
+                    .dynamicTypeSize(...(shape.isDuo ? .large : .accessibility5)) //larger, it would reach the opponents
+                    .fixedSize(horizontal: suitTextIsBeside, vertical: false)
+                    .frame(width: suitTextIsBeside ? 0 : nil, alignment: .leading)
+                    .offset(x: suitTextIsBeside ? 62 : 0, y: suitTextIsBeside ? 0 : shape.isDuo ? max(suitTextOffset, -98) : suitTextOffset) //7.5 pixels above the discard, or where an opponent's cards are there, beside it
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             
@@ -219,82 +252,64 @@ struct Crazy8sGameView: View {
         return topCardDescription
     }
 
+    /// The selected suit's text is beside the discard pile, not above it, where the opponents' cards come close.
+    private var suitTextIsBeside: Bool { shape.isDuo && shape.pose != .narrow }
+
     private var rulesButtonSection: some View {
         Spacer()
-            .frame(maxWidth: game.extensionWidth)
+            .frame(maxWidth: shape.size.width)
             .overlay(
                 HStack(spacing: rulesButtonSize / 2) {
-                    Button(action: {
-                        let impact = UIImpactFeedbackGenerator(style: .light)
-                        impact.impactOccurred()
-                        showRules = true
-                    }) {
-                        HStack {
-                            Image(systemName: "text.book.closed")
-                                .font(.system(size: rulesButtonSize))
+                    rulesButton
 
-                            if showButtonShapes {
-                                Text("Rules")
-                                    .font(.title3)
-                                    .fontWeight(.semibold)
-                            }
-                        }
-                        .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
-                        .padding(showButtonShapes ? EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16) : EdgeInsets())
-                        .background(
-                            Group {
-                                if showButtonShapes {
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .fill(.ultraThinMaterial)
-                                }
-                            }
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
-                    .accessibilityInputLabels([
-                        Text("Rules", comment: "Voice Control input label"),
-                        Text("the rules", comment: "Voice Control input label"),
-                        Text("Game rules", comment: "Voice Control input label"),
-                        Text("Show rules", comment: "Voice Control input label"),
-                        Text("Show game rules", comment: "Voice Control input label")
-                    ])
-                    
                     sortButton
 
                     Spacer()
 
-                    CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, labelFont: .title3, horizontalPadding: 16) //at the row's far end, away from the sort button
+                    cardSizeButton //at the row's far end, away from the sort button
                 }
                 .padding(.top, 10)
                 .padding(.horizontal, 30)
             )
     }
     
-    private var sortButton: some View {
+    private var sideButtons: some View {
+        SideButtons {
+            rulesButton
+            sortButton
+            cardSizeButton
+        } passing: {
+            EmptyView()
+        }
+    }
+
+    /// On an iPhone Duo they stand one under the other (`SideButtons`), with no room for their words.
+    private var showsButtonWords: Bool { showButtonShapes && !shape.isDuo }
+    private var buttonPadding: CGFloat { shape.isDuo ? 10 : 16 }
+
+
+    private var cardSizeButton: some View {
+        CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, labelFont: .title3, showsLabel: !shape.isDuo, horizontalPadding: buttonPadding)
+    }
+
+    private var rulesButton: some View {
         Button(action: {
             let impact = UIImpactFeedbackGenerator(style: .light)
             impact.impactOccurred()
-            withAnimation(.spring(response: 0.5, dampingFraction: 1)) {
-                cardSortState = (cardSortState + 1) % 3
-                game.sortPlayerHand(sortState: cardSortState)
-            }
+            showRules = true
         }) {
             HStack {
-                Image(systemName: cardSortState == 0 ? "arrow.left.arrow.right" : (cardSortState == 1 ? "arrow.up.right" : "arrow.right"))
+                Image(systemName: "text.book.closed")
                     .font(.system(size: rulesButtonSize))
-                    .contentTransition(.symbolEffect(.replace))
 
-                if showButtonShapes {
-                    Text(cardSortState == 0 ? "Sort" : (cardSortState == 1 ? "Suit/Rank" : "Rank"))
+                if showsButtonWords {
+                    Text("Rules")
                         .font(.title3)
                         .fontWeight(.semibold)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                 }
             }
             .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
-            .padding(showButtonShapes ? EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16) : EdgeInsets())
+            .padding(showButtonShapes ? EdgeInsets(top: 10, leading: buttonPadding, bottom: 10, trailing: buttonPadding) : EdgeInsets())
             .background(
                 Group {
                     if showButtonShapes {
@@ -303,6 +318,51 @@ struct Crazy8sGameView: View {
                     }
                 }
             )
+            .sideButtonLabel()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
+        .accessibilityInputLabels([
+            Text("Rules", comment: "Voice Control input label"),
+            Text("the rules", comment: "Voice Control input label"),
+            Text("Game rules", comment: "Voice Control input label"),
+            Text("Show rules", comment: "Voice Control input label"),
+            Text("Show game rules", comment: "Voice Control input label")
+        ])
+    }
+
+    private var sortButton: some View {
+        Button(action: {
+            let impact = UIImpactFeedbackGenerator(style: .light)
+            impact.impactOccurred()
+            withAnimation(.spring(response: 0.5, dampingFraction: 1)) {
+                game.sortPlayerHand(sortState: game.handSort.next.rawValue)
+            }
+        }) {
+            HStack {
+                Image(systemName: game.handSort == .dealt ? "arrow.left.arrow.right" : (game.handSort == .suitThenRank ? "arrow.up.right" : "arrow.right"))
+                    .font(.system(size: rulesButtonSize))
+                    .contentTransition(.symbolEffect(.replace))
+
+                if showsButtonWords {
+                    Text(game.handSort == .dealt ? "Sort" : (game.handSort == .suitThenRank ? "Suit/Rank" : "Rank"))
+                        .font(.title3)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
+            .padding(showButtonShapes ? EdgeInsets(top: 10, leading: buttonPadding, bottom: 10, trailing: buttonPadding) : EdgeInsets())
+            .background(
+                Group {
+                    if showButtonShapes {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    }
+                }
+            )
+            .sideButtonLabel()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Sort hand", comment: "Voice Control label for sorting the player's hand"))
@@ -326,7 +386,7 @@ struct Crazy8sGameView: View {
                 handleDragEnded(card: card, location: location)
             }
         )
-        .padding(.bottom, 40)
+        .padding(.bottom, shape.sideBar == nil ? 40 : 24)
         .shadow(color: .black.opacity(0.25), radius: 5) //no yellow glow because if the player has won, they have no more cards in hand!
         .zIndex(1)
     }
@@ -375,6 +435,12 @@ struct Crazy8sGameView: View {
                 game.opponentCardAnimatingToDiscard = card // opponent hand → discard (commits on landing)
                 try? await Task.sleep(nanoseconds: landing(700_000_000)) // 0.7s, covers the fly + commit
                 await opponentLanded()
+                if card.rank != game.variant.wildRank, game.activeSuitOverride != nil {
+                    // Played on the chosen suit, which is over with now. Left to the end, its label stayed up over any penalty draws.
+                    withAnimation(.easeInOut(duration: 0.3).speed(motionSpeed)) {
+                        game.activeSuitOverride = nil
+                    }
+                }
 
             case .chooseSuit(let suit):
                 withAnimation(.easeInOut(duration: 0.3).speed(motionSpeed)) {
@@ -428,8 +494,7 @@ struct Crazy8sGameView: View {
             if game.isAnimatingOpponentTurn {
                 game.isAnimatingOpponentTurn = false
             } else if game.phase == .animationPhase {
-                game.phase = .mainPhase
-                game.checkHandPlayability()
+                game.beginLocalTurn()
             }
         }
 

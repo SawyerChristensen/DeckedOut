@@ -10,13 +10,26 @@ import SwiftUI
 /// Orchestrator: layout, frame registry, the step driver, and the flying-card animations (SPEC §5.3).
 struct YanivGameView: View {
     @EnvironmentObject var game: YanivManager
+    @Environment(\.tableShape) private var shape
     @Environment(\.accessibilityShowButtonShapes) private var showButtonShapes
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
-    @ScaledMetric(relativeTo: .largeTitle) var buttonSize: CGFloat = 36
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledButtonSize: CGFloat = 36
+    // The table is one fixed page with no scrolling, so its text stops growing at the first accessibility size
+    // (the card size switch is what makes the cards themselves readable). These follow the text that far,
+    // which keeps the layout's sums honest.
+    private static let tableTextLimit = DynamicTypeSize.accessibility1
+    private var buttonSize: CGFloat { min(scaledButtonSize, 46) }
     private var iconSize: CGFloat { showButtonShapes ? buttonSize * 0.7 : buttonSize }
+    private var utilityRowHeight: CGFloat { max(44, iconSize + (showButtonShapes ? 20 : 4)) }
+    private var tapMargin: CGFloat { showButtonShapes ? 0 : max(0, (44 - iconSize) / 2) } // brings a bare icon to 44 pt for a finger; the buttons take it back outside, so nothing moves
+    @ScaledMetric(relativeTo: .caption2) private var scaledSeatLabelHeight: CGFloat = 14
+    @ScaledMetric(relativeTo: .caption) private var scaledInfoHeight: CGFloat = 16
+    @ScaledMetric(relativeTo: .footnote) private var scaledBannerLineHeight: CGFloat = 18
 
     @State private var viewSize: CGSize = .zero
+    @State private var longestPromptHeight: CGFloat = 20 // measured at this width, text size and language
 
     // The step driver (SPEC §5.3)
     @State private var stepTask: Task<Void, Never>? = nil
@@ -30,6 +43,7 @@ struct YanivGameView: View {
     @State private var hiddenPlayerCardIDs: Set<Int> = []
     @State private var hiddenDiscardCardIDs: Set<Int> = []
     @State private var hiddenSeatCards: [Int: Int] = [:]
+    @State private var coveredAPlay = false // a discard shown in this run has covered the play a pickup is taken from, so where its cards lay is known
 
     // The round-results panel (SPEC §5.4)
     @State private var shownResults: YanivResultsContent? = nil
@@ -38,45 +52,74 @@ struct YanivGameView: View {
 
     // Interaction
     @State private var showRules: Bool = false
+    @State private var winCardIsUp: Bool = false //the table steps back while it is
     @State private var handShadowRadius: CGFloat = 5
 
     // MARK: - Main Body
     var body: some View {
         GeometryReader { proxy in
-            let scale = layoutScale(for: proxy.size.height)
-            let width = min(proxy.size.width, 520)
+            let (cards, noteHeight, promptHeight) = layout(for: proxy.size.height)
+            let width = shape.cardsWidth
 
             ZStack {
-                VStack(spacing: 0) {
-                    YanivOpponentsView(width: width, scale: scale, hiddenFromEnd: hiddenSeatCards, onAnchor: recordAnchor)
+                TableStack(shape: shape) {
+                    YanivOpponentsView(width: shape.seatsWidth, scale: cards.seats, hiddenFromEnd: hiddenSeatCards, onAnchor: recordAnchor)
                         .allowsHitTesting(false)
                         .padding(.top, 8)
+                        .anchorPreference(key: YanivOpenFeltKey.self, value: .bounds) { YanivOpenFeltKey.Edges(seats: $0) }
                         .zIndex(2)
+                        .tablePart(.seats)
                     Spacer(minLength: 4)
-                    roundInfo
+                    tableNote(height: noteHeight)
+                        .opacity(shownResults == nil && !(game.phase == .gameEndPhase && game.mySeat == nil) ? 1 : 0) //a panel of results says the same, and would lie half over it. A player's own total is nowhere else once the win card is closed
+                        .tablePart(.panel)
                     Spacer(minLength: 4)
-                    YanivDiscardView(maxCardHeight: 84 * scale, hiddenCardIDs: hiddenDiscardCardIDs, stockEffect: stockEffect, onAnchor: recordAnchor)
-                        .frame(height: 120 * scale)
+                        .isOpenFelt()
+                    YanivDiscardView(maxCardHeight: cards.table, hiddenCardIDs: hiddenDiscardCardIDs, stockEffect: stockEffect, onAnchor: recordAnchor)
+                        .frame(height: cards.table + Self.stockCountHeight)
+                        .frame(maxWidth: shape.splitsTable ? cards.table * 0.7 * 3.5 : .infinity) //the deck beside the pile, in the middle, with room for a play of five
                         .padding(.horizontal, 16)
+                        .opacity(game.phase == .gameEndPhase ? 0 : 1) //nobody draws any more, and the deck would look out from behind the win card
+                        .anchorPreference(key: YanivOpenFeltKey.self, value: .bounds) { YanivOpenFeltKey.Edges(pile: $0) }
                         .zIndex(1)
                     Spacer(minLength: 4)
+                    YanivPromptLine(height: promptHeight, onMeasure: { longestPromptHeight = $0 })
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, Self.promptGap)
+                        .tablePart(.panel)
+                    if shape.isSideways { //the panel is too narrow for it between the icons
+                        YanivModeBarView(rowHeight: utilityRowHeight)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: utilityRowHeight)
+                            .tablePart(.panel)
+                    }
                     utilityButtonSection
                         .padding(.horizontal, showButtonShapes ? 8 : 24)
-                    playersHand(scale: scale, width: width)
+                        .anchorPreference(key: YanivOpenFeltKey.self, value: .bounds) { YanivOpenFeltKey.Edges(row: $0) }
+                        .frame(maxWidth: width)
+                        .tablePart(.panel)
+                    playersHand(scale: cards.hand / 130, width: width)
                         .padding(.bottom, 12)
+                        .tablePart(.hand)
                 }
-                .frame(width: width)
+                .frame(width: shape.splitsTable ? nil : width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlayPreferenceValue(YanivOpenFeltKey.self) { resultsPanelLayer(openFelt: $0) }
 
-                resultsPanelLayer
                 flyingCardLayer
             }
+            .dynamicTypeSize(...Self.tableTextLimit)
             .coordinateSpace(.named(CribbageSpace.name))
             .onAppear { viewSize = proxy.size }
             .onChange(of: proxy.size) { _, newSize in viewSize = newSize }
         }
+        .stepsBack(behindWinCard: winCardIsUp)
         .background(FeltBackgroundView())
-        .overlay { statusOverlay }
+        .overlayPreferenceValue(YanivOpenFeltKey.self) { openFelt in
+            statusOverlay(openFelt: openFelt)
+                .dynamicTypeSize(...Self.tableTextLimit)
+        }
+        .tracksWinCard($winCardIsUp)
         .rulesSheet(isPresented: $showRules, for: .yaniv)
         .task { //triggers the first time the view is presented
             if !game.hasPerformedInitialLoad && !game.pendingSteps.isEmpty {
@@ -93,56 +136,115 @@ struct YanivGameView: View {
         .onChange(of: game.stepsGeneration) { _, _ in
             if stepTask == nil { launchStepDriver() } //steps were appended: a running driver simply keeps going
         }
+        .onChange(of: game.hasTableNotice) { _, isUp in
+            if !isUp, stepTask == nil { launchStepDriver() } //a round's results that waited under the notice can go up now
+        }
         .onDisappear {
             stepTask?.cancel()
             stepTask = nil
         }
     }
 
-    /// Everything fits the expanded extension on the smallest phones: shrink the table below its design height, never grow it.
-    /// A 5-seat game needs a second opponent row, so its design height is taller than 2-4 seats'.
-    private func layoutScale(for height: CGFloat) -> CGFloat {
-        let opponentRows = game.opponentSeats.count <= 3 ? 1 : 2
-        let plateHeight: CGFloat = 130 // fan + name row + stats row, from YanivOpponentsView's own sizing
-        let opponents = plateHeight * CGFloat(opponentRows) + (opponentRows > 1 ? 10 : 0)
-        let roundInfoHeight: CGFloat = 30
-        let table: CGFloat = 120
-        let utilityRow: CGFloat = 48
-        let hand: CGFloat = 130 + YanivPlayerHandView.lift + 24
-        let designHeight = opponents + roundInfoHeight + table + utilityRow + hand + 30
-        return min(1, max(0.7, height / designHeight))
+    private static let stockCountHeight: CGFloat = 36 // the count under the deck, with the pile's headroom
+    private static let promptGap: CGFloat = 4 // between the prompt and the button it is about
+
+    /// Everything fits the expanded extension on the smallest phones: the cards (the opponents' fans, the pile, the
+    /// hand) shrink below their design size, never grow, by whatever the parts that don't scale leave them. Those
+    /// parts (the seat labels, the round's line, the prompt, the button row) grow with the text size, up to the
+    /// table's limit. Once the cards are down to 0.7 of their size, the prompt and the notice of an unsent call give
+    /// way as well: their text gets smaller, and stays whole.
+    /// A 5-seat game needs a second row of opponents.
+    private func layout(for height: CGFloat) -> (cards: CardSizes, noteHeight: CGFloat, promptHeight: CGFloat) {
+        let opponentRows: CGFloat = game.opponentSeats.count <= 3 || shape.splitsTable ? 1 : 2
+        let seatLabel = min(scaledSeatLabelHeight, 27)
+        let opponents = opponentRows * (2 * seatLabel + 30) + (opponentRows - 1) * YanivOpponentsView.rowSpacing // the name and the score under each fan, with their spacing and padding
+        let hand = YanivPlayerHandView.lift + 24
+        let fixed = opponents + Self.stockCountHeight + Self.promptGap + utilityRowHeight + hand + 8 + 12 + 10 // the spacers' minimums, and a little air
+        let cards: CGFloat = opponentRows * 150 * 0.32 + 84 + 130 // the fans, the pile, the hand
+        let room = height - fixed
+
+        let roundLine = showsUnsentCallBanner ? 0 : min(scaledInfoHeight, 24) + 8
+        let banner = showsUnsentCallBanner ? (typeSize.isAccessibilitySize ? 3 : 2) * min(scaledBannerLineHeight, 26) + 12 : 0
+        let give = min(1, max(0.45, (room - roundLine - 0.7 * cards) / (banner + longestPromptHeight)))
+        let note = roundLine + banner * give
+        let prompt = longestPromptHeight * give
+        if let sizes = shape.cardSizes(seats: (opponents + 8, 150 * 0.32), table: (Self.stockCountHeight + 8, 1),
+                                       panel: note + prompt + Self.promptGap + utilityRowHeight + 8, hand: (hand + 12, 1)) { return (sizes, note, prompt) }
+        let scale = min(1, max(0.5, (room - note - prompt) / cards))
+        return (CardSizes(seats: scale, table: 84 * scale, hand: 130 * scale), note, prompt)
     }
 
     // MARK: - View Sections
+
+    /// The player called Yaniv, won the round and has the next one's first discard still to make: the notice stays
+    /// on the table until that discard sends both.
+    private var showsUnsentCallBanner: Bool { game.phase == .playPhase && game.callAwaitingDiscard }
+
+    /// One line between the opponents and the pile: the round and the player's own numbers, or, while it applies,
+    /// that their Yaniv hasn't gone out yet.
+    private func tableNote(height: CGFloat) -> some View {
+        Group {
+            if showsUnsentCallBanner {
+                YanivUnsentCallBanner()
+                    .padding(.horizontal, 16)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+            } else {
+                roundInfo
+                    .transition(.opacity)
+            }
+        }
+        .frame(height: height)
+        .frame(maxWidth: .infinity)
+        .animation(.spring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed), value: showsUnsentCallBanner)
+    }
+
+    /// The round, and for a seated player their running score and what their hand is worth right now, lit once
+    /// it is low enough to call.
     private var roundInfo: some View {
-        HStack(spacing: 10) {
-            Text("Round \(game.displayTable.roundNumber + 1)", comment: "Yaniv caption showing the current round number, 1-based. %lld is the round")
-            if game.mySeat != nil {
-                Text("Score: \(game.displayTable.scores[game.viewerSeat])", comment: "Yaniv caption showing the viewer's own cumulative score. %lld is the score")
+        let table = game.displayTable
+        let canCall = game.handAllowsCall
+        return HStack(spacing: 10) {
+            Text(verbatim: YanivManager.roundText(table.roundNumber))
+            if let seat = game.mySeat, table.scores.indices.contains(seat) {
+                Text(verbatim: YanivManager.scoreText(table.scores[seat]))
+                if game.isEliminated {
+                    Text(verbatim: YanivManager.eliminatedText)
+                        .foregroundStyle(Color.winYellow)
+                } else if game.lobbyIsFull, !table.isOver {
+                    Text(verbatim: YanivManager.handText(game.myHandValue))
+                        .fontWeight(canCall ? .heavy : .semibold)
+                        .foregroundStyle(canCall ? Color.winYellow : Color.white.opacity(0.9))
+                }
             }
         }
         .font(.caption.weight(.semibold))
+        .monospacedDigit()
         .foregroundStyle(.white.opacity(0.75))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
         .background(Capsule().fill(Color.black.opacity(0.24)))
-        .frame(maxWidth: .infinity)
+        .environment(\.layoutDirection, .ofAppLanguage) // a line to read
+        .animation(.easeInOut(duration: 0.2).speed(motionSpeed), value: canCall)
+        .accessibilityElement(children: .combine)
     }
 
     private var utilityButtonSection: some View {
         HStack(spacing: showButtonShapes ? buttonSize / 3 : buttonSize / 2) {
             rulesButton
-            YanivModeBarView()
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if game.phase == .animationPhase {
+            Group {
+                if shape.isSideways { Color.clear } else { YanivModeBarView(rowHeight: utilityRowHeight) }
+            }
+            .frame(maxWidth: .infinity)
+            if game.phase == .animationPhase && shownResults == nil { //a results panel takes its own tap, and may lie over the row: nothing to skip until it is put away
                 skipButton
+                    .layoutPriority(1)
                     .transition(.opacity)
             }
-            CardSizeButton(iconSize: iconSize) //at the row's far end, away from the sort and rules buttons
+            CardSizeButton(iconSize: iconSize, showsLabel: false) //at the row's far end, away from the rules button
         }
-        .frame(height: max(44, iconSize + (showButtonShapes ? 20 : 4)))
+        .frame(height: utilityRowHeight)
         .animation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed), value: game.phase)
     }
 
@@ -150,24 +252,40 @@ struct YanivGameView: View {
     private func playersHand(scale: CGFloat, width: CGFloat) -> some View {
         let cardHeight = 130 * scale
         Group {
-            if game.mySeat != nil {
+            if game.isEliminated {
+                Text("You're out of the game. You can keep watching.", comment: "Yaniv note shown where the player's cards were once their score has gone over the limit: they are eliminated and follow the rest of the game without playing")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+            } else if game.mySeat != nil {
                 YanivPlayerHandView(
                     cards: game.displayedHand,
+                    deal: game.displayTable.roundNumber,
                     cardHeight: cardHeight,
                     availableWidth: width - 32,
-                    dimmedCardIDs: dimmedCardIDs,
+                    dimmedCardIDs: game.dimmedCardIDs,
                     hiddenCardIDs: hiddenPlayerCardIDs,
                     selectedCardIDs: Set(game.selectedCardIDs),
+                    layOrder: game.layOrder,
                     onAnchor: { cardID, anchor in anchors[.handCard(cardID)] = anchor },
                     onTap: game.toggleSelection
                 )
             } else { //a watcher sits "in" seat 0, whose cards stay face down
+                let table = game.displayTable
                 YanivFaceDownFan(
-                    cards: game.displayTable.hands[game.viewerSeat],
+                    cards: table.hands.indices.contains(game.viewerSeat) ? table.hands[game.viewerSeat] : [],
+                    deal: table.roundNumber,
                     backName: game.cardBack(forSeat: game.viewerSeat),
                     sizeScale: 0.6 * scale,
-                    availableWidth: width - 32
+                    availableWidth: width - 32,
+                    seat: game.viewerSeat,
+                    hiddenFromEnd: hiddenSeatCards[game.viewerSeat] ?? 0,
+                    onAnchor: recordAnchor
                 )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: YanivManager.cardsLabel(game.seatName(game.viewerSeat), table.hands.indices.contains(game.viewerSeat) ? table.hands[game.viewerSeat].count : 0)))
+                .accessibilityValue(Text(verbatim: game.seatAccessibilityValue(game.viewerSeat)))
             }
         }
         .frame(height: cardHeight + YanivPlayerHandView.lift + 12)
@@ -184,14 +302,21 @@ struct YanivGameView: View {
         .zIndex(1)
     }
 
-    @ViewBuilder
-    private var resultsPanelLayer: some View {
-        if let content = shownResults {
-            YanivResultsOverlay(content: content, waitsForNext: voiceOverEnabled, onAdvance: { resultsAdvanceRequested = true })
-                .padding(.horizontal, 16)
-                .id(content.id)
+    private func resultsPanelLayer(openFelt: YanivOpenFeltKey.Edges) -> some View {
+        GeometryReader { proxy in
+            if let content = shownResults, let felt = openFelt.underSeats(in: proxy) {
+                Color.clear //a tap anywhere else on the table moves on, too
+                    .contentShape(Rectangle())
+                    .onTapGesture { resultsAdvanceRequested = true }
+                    .accessibilityHidden(true)
+                YanivPanelPlacement(felt: shape.crease.map { 0...$0.lowerHeight } ?? (shape.isSideways ? felt.lowerBound...proxy.size.height : felt)) {
+                    YanivResultsOverlay(content: content, waitsForNext: voiceOverEnabled, isModal: !game.hasTableNotice, onAdvance: { resultsAdvanceRequested = true })
+                        .padding(.horizontal, 16)
+                        .id(content.id)
+                }
+                .clearOfCrease(in: .bottom, besidePanel: true)
                 .transition(.scale(scale: 0.9).combined(with: .opacity))
-                .zIndex(3)
+            }
         }
     }
 
@@ -199,6 +324,13 @@ struct YanivGameView: View {
         ZStack(alignment: .topLeading) {
             ForEach(flyingCards) { flying in
                 CardView(frontImage: flying.card.imageName, backImageName: flying.backName, cardHeight: flying.height, rotation: flying.flip)
+                    .overlay {
+                        if let departure = flying.departure {
+                            CardView(frontImage: flying.card.imageName, backImageName: departure.backName, cardHeight: flying.height, rotation: flying.flip)
+                                .modifier(FlipOpacity(rotation: flying.flip)) //its face only: once it turns over, the back is the taker's
+                                .opacity(departure.opacity)
+                        }
+                    }
                     .frame(width: flying.height * 0.7, height: flying.height)
                     .rotationEffect(flying.angle)
                     .shadow(color: .black.opacity(0.3), radius: 8)
@@ -213,74 +345,62 @@ struct YanivGameView: View {
         .zIndex(4)
     }
 
-    /// A card that, added to the current selection, would no longer form a valid combo (SPEC §5).
-    private var dimmedCardIDs: Set<Int> {
-        guard game.phase == .playPhase else { return [] }
-        let selected = game.selectedCards
-        return Set(game.displayedHand.compactMap { card -> Int? in
-            guard !game.selectedCardIDs.contains(card.id) else { return nil }
-            return YanivTable.isValidCombo(selected + [card]) ? nil : card.id
-        })
+    // MARK: - Overlays
+    private var waitingPill: some View {
+        WaitingOverlayView(
+            joinedCount: game.waitingForPlayers ? game.joinedSeatCount : nil,
+            totalCount: game.waitingForPlayers ? game.seats.count : nil,
+            is1v1: game.is1v1,
+            verticalOffset: 0
+        )
     }
 
-    // MARK: - Overlays
+    /// `openFelt` is where the table has room for them (`YanivOpenFeltKey`): between the pile and the button row for the
+    /// waiting pill, under the seats for a watcher's result.
+    /// Someone watching has no pill: nobody is waiting on them, and the button row says that they are watching.
     @ViewBuilder
-    private var statusOverlay: some View {
-        if game.requiresUpdate {
-            updateNotice
+    private func statusOverlay(openFelt: YanivOpenFeltKey.Edges) -> some View {
+        if game.hasTableNotice {
+            EmptyView() // the shared notice is up instead: an update is needed, the message can't be read, or a move wasn't sent
+        } else if game.phase == .gameEndPhase {
+            if game.mySeat != nil {
+                // Who won, by seat, over every seat's total: one of several opponents winning isn't "your opponent won".
+                WinScreenView(playerHasWon: game.displayPlayerHasWon, winMessage: game.winnerHeadline, lines: game.standingsLines, showsResultLine: false)
+                    .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
+            } else {
+                GeometryReader { proxy in
+                    let standings = YanivFinalStandingsView(headline: game.winnerHeadline, lines: game.standingsLines) // a watcher neither won nor lost: the result, plainly
+                    if shape.splitsTable {
+                        standings
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clearOfCrease(in: .bottom, besidePanel: true)
+                    } else if let felt = openFelt.underSeats(in: proxy) {
+                        YanivPanelPlacement(felt: felt) { standings }
+                    }
+                }
+                .allowsHitTesting(false)
                 .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
-        } else if game.phase == .idlePhase && !isFinishedGameForWatcher {
-            WaitingOverlayView(
-                joinedCount: game.waitingForPlayers ? game.seats.filter { $0 != YanivManager.unclaimedSeat }.count : nil,
-                totalCount: game.waitingForPlayers ? game.seats.count : nil,
-                is1v1: false,
-                verticalOffset: max(0, viewSize.height / 2 - 110) // over the hand, not the table and scores
-            )
+            }
+        } else if game.phase == .idlePhase, !game.isEliminated, game.waitingForPlayers || game.is1v1,
+                  shownResults == nil, game.roundResultToShow == nil {
+            // The lobby's count, and head to head the one opponent being waited on; it makes way for a round's results.
+            // In a group that is under way the prompt line names the seat and its plate is lit, and nobody is waiting
+            // on a player who is out.
+            GeometryReader { proxy in
+                if shape.splitsTable {
+                    waitingPill
+                } else if let felt = openFelt.felt(in: proxy) {
+                    YanivWaitingPlacement(felt: felt) { waitingPill }
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge) // it stands in a gap between the table's own things
             .allowsHitTesting(false)
             .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
-        } else if game.phase == .gameEndPhase {
-            WinScreenView(playerHasWon: game.displayPlayerHasWon, winMessage: winMessage, showsResultLine: false)
-                .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
         }
-    }
-
-    private var isFinishedGameForWatcher: Bool {
-        game.mySeat == nil && game.pendingSteps.isEmpty && game.displayTable.phase == .gameOver
-    }
-
-    private var updateNotice: some View {
-        ZStack {
-            Color.black
-                .opacity(0.3)
-                .ignoresSafeArea()
-            Text("Update the app to keep playing", comment: "Yaniv notice when a game message came from a newer version of the app")
-                .font(.headline)
-                .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 25)
-                .padding(.vertical, 15)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color(white: 0.15))
-                        .opacity(0.8)
-                )
-        }
-        .allowsHitTesting(false)
-    }
-
-    /// The plain form SPEC §5 calls for: no extra results beyond the last round's panel, which already showed the
-    /// final scores — so `showsResultLine` is off and this headline carries the whole message, including the rare
-    /// no-winner edge case where every remaining seat was eliminated in the same round.
-    private var winMessage: String {
-        guard game.displayTable.winningSeat != nil else {
-            return String(localized: "The game has ended", comment: "Yaniv win screen headline for the rare case where every remaining seat is eliminated in the same round and nobody wins")
-        }
-        return game.displayPlayerHasWon
-            ? String(localized: "You won!", comment: "Yaniv win screen headline when the local player is the last one standing")
-            : String(localized: "Your opponent won!", comment: "Yaniv win screen headline when someone else is the last one standing")
     }
 
     // MARK: - Utility Buttons
+    /// An icon alone even with button shapes on: the row's middle belongs to the turn's button.
     private var rulesButton: some View {
         Button(action: {
             let impact = UIImpactFeedbackGenerator(style: .light)
@@ -291,14 +411,6 @@ struct YanivGameView: View {
                 Image(systemName: "text.book.closed")
                     .font(.system(size: iconSize))
                     .frame(width: iconSize, height: iconSize, alignment: .center)
-
-                if showButtonShapes {
-                    Text("Rules")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
             }
             .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
             .padding(showButtonShapes ? EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10) : EdgeInsets())
@@ -310,8 +422,11 @@ struct YanivGameView: View {
                     }
                 }
             )
+            .padding(tapMargin)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(-tapMargin)
         .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
         .accessibilityInputLabels([
             Text("Rules", comment: "Voice Control input label"),
@@ -338,7 +453,7 @@ struct YanivGameView: View {
                         .font(.headline)
                         .fontWeight(.semibold)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.7) //the longest, at the largest text sizes, is wider than the icons leave it
                 }
             }
             .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
@@ -351,15 +466,21 @@ struct YanivGameView: View {
                     }
                 }
             )
+            .padding(tapMargin)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(-tapMargin)
         .accessibilityLabel(Text("Skip", comment: "Yaniv Voice Control label for skipping the animations"))
         .accessibilityHint(Text("Skips to the end of the animations.", comment: "Yaniv VoiceOver hint for the skip button"))
     }
 
     private func skipAnimations() {
+        guard !game.pendingSteps.isEmpty else { return } //nothing left to skip (the button is on its way out)
         stepTask?.cancel()
         stepTask = nil
+        // Skipped on with a round's results on screen: they have been seen, and don't come back once the table settles.
+        if let results = shownResults, !game.hasTableNotice { game.roundResultWasShown(results.result) }
         game.skipPendingSteps() //bumps the reset generation, which restarts the driver
     }
 
@@ -389,14 +510,29 @@ struct YanivGameView: View {
             hiddenPlayerCardIDs = []
             hiddenDiscardCardIDs = []
             hiddenSeatCards = [:]
-            shownResults = nil
+            coveredAPlay = false
+            if shownResults?.result != game.roundResultToShow { shownResults = nil } //a round still being read stays up: the driver takes its panel over
             resultsAdvanceRequested = false
         }
     }
 
     @MainActor
     private func runSteps() async {
-        while let pending = game.pendingSteps.first {
+        while true {
+            // A scored round's results come before anything newer, the end of the game included: their step has just
+            // landed, or it landed before the extension closed on the panel, or they were skipped past. Under a
+            // notice they wait, and everything after them does: it would cover the panel and take its taps. The
+            // driver starts again when it goes (`hasTableNotice` above).
+            if let result = game.roundResultToShow {
+                guard !game.hasTableNotice else { return }
+                do {
+                    try await presentResults(game.roundResultsContent(id: game.displayTable.roundNumber, result: result))
+                } catch {
+                    return //cancelled: they are still owed, and the next run shows them
+                }
+                continue
+            }
+            guard let pending = game.pendingSteps.first else { break }
             do {
                 try await animate(pending)
             } catch {
@@ -411,9 +547,10 @@ struct YanivGameView: View {
     /// Cards fly to where the step puts them, then the step is committed (SPEC §5's duration table).
     @MainActor
     private func animate(_ pending: YanivManager.PendingStep) async throws {
+        try Task.checkCancellation() //a driver cancelled before it began must not commit the steps that commit first
         switch pending.step.event {
         case .roundBegan:
-            commit(pending) { shownResults = nil } //the hands and the starting discard card deal in via their own staggered entrances
+            commit(pending) { shownResults = nil } //a new deal: the hands and the starting discard card grow in card by card (`YanivDealt`)
             try await pause(0.9)
         case .discarded(let seat, let cards):
             try await flyDiscard(cards, from: seat, pending: pending)
@@ -421,30 +558,41 @@ struct YanivGameView: View {
             try await flyDraw(seat: seat, source: source, card: card, pending: pending)
         case .stockReshuffled:
             try await reshuffleStock(pending)
-        case .roundScored(let result):
-            let content = game.roundResultsContent(id: pending.id, result: result)
-            commit(pending) //the scoreboard ticks while the panel explains it
-            try await presentResults(content)
+        case .roundScored:
+            commit(pending) //the scores change, and the manager now owes the player the panel that explains them (`runSteps`)
         case .gameOver:
             commit(pending)
             try await pause(0.2)
         }
     }
 
-    /// Shows the scored round until it's tapped or its dwell ends; under VoiceOver it waits for "Next". A new round
-    /// takes the panel down itself (`.roundBegan`'s commit above); game over instead fades it here.
+    /// Shows the scored round until it's tapped or its dwell ends, which is longer the more seats there are to read;
+    /// under VoiceOver it waits for "Next". A new deal waiting behind it takes the panel down itself (`.roundBegan`'s
+    /// commit above); otherwise it fades here.
+    /// Anything over the panel stops its clock (a notice that the call wasn't sent, the rules): it is still there when
+    /// that goes, and has its whole dwell from then. Only then does the manager hear it was shown.
     private func presentResults(_ content: YanivResultsContent) async throws {
+        try Task.checkCancellation()
         resultsAdvanceRequested = false
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8).speed(motionSpeed)) {
             shownResults = content
         }
-        let dwell = voiceOverEnabled ? Double.greatestFiniteMagnitude : 2.6 / motionSpeed
+        let dwell = voiceOverEnabled ? Double.greatestFiniteMagnitude : content.dwell / motionSpeed
         var waited = 0.0
-        while !resultsAdvanceRequested && waited < dwell {
+        while waited < dwell {
             try await Task.sleep(nanoseconds: 50_000_000)
-            waited += 0.05
+            if game.hasTableNotice || showRules {
+                waited = 0
+                resultsAdvanceRequested = false
+            } else if resultsAdvanceRequested, waited >= 0.4 {
+                break
+            } else {
+                resultsAdvanceRequested = false //a tap this early was the second half of a double tap on "Yaniv!"
+                waited += 0.05
+            }
         }
         resultsAdvanceRequested = false
+        game.roundResultWasShown(content.result)
 
         if case .roundBegan? = game.pendingSteps.first?.step.event { return }
         withAnimation(.easeInOut(duration: 0.25).speed(motionSpeed)) { shownResults = nil }
@@ -452,7 +600,7 @@ struct YanivGameView: View {
 
     /// The combo leaves the hand (or an opponent's fan) for the discard fan, landing at the grid's freshly laid-out
     /// positions (SPEC §5: 0.4 + 0.1 per extra card). Those slots don't exist until the commit replaces the
-    /// previous play with this one, so — like Scopa's `flyToTable` — this commits first, with the new slots
+    /// previous play with this one, so, like Scopa's `flyToTable`, this commits first, with the new slots
     /// hidden, then reads the anchor and flies there.
     private func flyDiscard(_ cards: [YanivCard], from seat: Int, pending: YanivManager.PendingStep) async throws {
         try await pause(0.016) //a frame, so anchors reflect the current layout
@@ -462,6 +610,7 @@ struct YanivGameView: View {
             let launch = isMine ? anchors[.handCard(card.id)] : fanSlot(seat: seat, handCount: handCount, fromEnd: cards.count - 1 - index)
             return newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: launch ?? fallbackAnchor(), faceUp: true)
         }
+        coveredAPlay = true //the play this one covers is what the draw may take from
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed)) {
             flyingCards += flights //the cards leave their source in this commit, so the flights take over from the same spot
             hiddenDiscardCardIDs.formUnion(cards.map(\.id))
@@ -493,6 +642,10 @@ struct YanivGameView: View {
     /// hand (SPEC's `.drew` (stock)), or from the discard fan's picked end card, already face up (SPEC's `.drew`
     /// (pickup)) — by the time this runs, `.discarded` already buried the previous play, so a pickup's origin is
     /// the anchor last reported for that card while it was still on screen. Either way, 0.4.
+    ///
+    /// A turn can be picked up at this step, its discard shown before the extension closed (the player's own turn,
+    /// played back from the first step they hadn't seen, or one they were watching when they left). The table then
+    /// never showed the card where it lay, so it leaves from that end of the pile as the pile lies now.
     private func flyDraw(seat: Int, source: YanivDrawSource, card: YanivCard, pending: YanivManager.PendingStep) async throws {
         try await pause(0.016) //a frame, so anchors reflect the current layout
         let isMine = seat == game.mySeat
@@ -504,10 +657,17 @@ struct YanivGameView: View {
             origin = anchors[.stock] ?? fallbackAnchor()
             originFaceUp = false
         case .pickupFirst, .pickupLast:
-            origin = anchors[.discardCard(card.id)] ?? anchors[.stock] ?? fallbackAnchor()
+            let play = game.displayTable.lastPlay
+            let pileEnd = (source == .pickupFirst ? play.first : play.last).flatMap { anchors[.discardCard($0.id)] }
+            let whereItLay = coveredAPlay ? anchors[.discardCard(card.id)] : nil //only this run's discard left it there
+            origin = whereItLay ?? pileEnd ?? anchors[.stock] ?? fallbackAnchor()
             originFaceUp = true
         }
-        let flight = newFlyingCard(card, backName: isMine ? nil : game.cardBack(forSeat: seat), from: origin, faceUp: originFaceUp)
+        let backName = isMine ? nil : game.cardBack(forSeat: seat)
+        var flight = newFlyingCard(card, backName: backName, from: origin, faceUp: originFaceUp)
+        if originFaceUp, backName != nil {
+            flight.departure = YanivFlyingCard.Departure(backName: nil) //it lay in the viewer's deck
+        }
 
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82).speed(motionSpeed)) {
             flyingCards.append(flight) //the card lands in this commit, so the flight takes over from the same spot
@@ -524,6 +684,7 @@ struct YanivGameView: View {
                     $0.angle = target.angle
                     $0.height = target.height
                     $0.flip = isMine ? 0 : 180
+                    $0.departure?.opacity = 0
                 }
             }
         }
@@ -537,8 +698,8 @@ struct YanivGameView: View {
         }
     }
 
-    /// No cards to move (the fan only ever shows the current play, not the buried history) — just a shimmer on the
-    /// stock badge while the history becomes the new stock (SPEC: 0.4).
+    /// No cards to move (the fan only ever shows the current play, not the buried history): just a shimmer on the
+    /// deck while the history becomes the new deck (SPEC: 0.4).
     private func reshuffleStock(_ pending: YanivManager.PendingStep) async throws {
         withAnimation(.easeOut(duration: 0.18).speed(motionSpeed)) { stockEffect.glow = 1 }
         try await pause(0.2)
@@ -557,10 +718,9 @@ struct YanivGameView: View {
         change(&flyingCards[index])
     }
 
-    /// A face-down fan only draws its last `visualCap` cards, so slot indices count within those, from the fan's end.
+    /// A slot of a seat's face-down fan, counted from the fan's end.
     private func fanSlot(seat: Int, handCount: Int, fromEnd: Int) -> CribbageCardAnchor? {
-        let visible = min(handCount, YanivFaceDownFan.visualCap)
-        return anchors[.opponentSlot(seat: seat, index: max(visible - 1 - fromEnd, 0))]
+        anchors[.opponentSlot(seat: seat, index: max(handCount - 1 - fromEnd, 0))]
     }
 
     /// Where a flight launches or lands when no real anchor is on screen for it.

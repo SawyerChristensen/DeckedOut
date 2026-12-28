@@ -7,6 +7,14 @@
 
 import Foundation
 
+// The card a player has drawn but not placed yet, kept while they're away from the table. It's tagged with its turn, as
+// Gin's is, so one left behind by an interrupted turn can only be picked up again in that same turn, never a later one.
+private struct GolfMidTurnStash: Codable {
+    let turnNumber: Int
+    let card: Card
+    let drewFromDeck: Bool
+}
+
 // V1: Legacy 2-player game snapshot
 struct GolfGameState: Codable, BasicGameState {
     let sessionID: UUID
@@ -273,9 +281,10 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
                 phase = .drawPhase
             }
         } else if isAnimatingOpponentTurn {
+            let turn = turnNumber
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 1_000_000_000) // 1s
-                self.isAnimatingOpponentTurn = false
+                if self.turnNumber == turn { self.isAnimatingOpponentTurn = false } //a turn loaded meanwhile has set it for itself
             }
         } else {
             if goingOutSeat == mySeatIndex {
@@ -296,9 +305,10 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     func saveMidTurnState(conversationID: String) {
-        guard phase == .placementPhase, let sID = sessionID else { return } //only save if the user is currently in the middle of a turn
+        guard phase == .placementPhase, let sID = sessionID, let card = hoveringCard else { return } //only save if the user is currently in the middle of a turn
 
-        if let encoded = try? JSONEncoder().encode(hoveringCard) {
+        let stash = GolfMidTurnStash(turnNumber: turnNumber, card: card, drewFromDeck: drewFromDeck)
+        if let encoded = try? JSONEncoder().encode(stash) {
             UserDefaults.standard.set(encoded, forKey: "midTurn_\(sID.uuidString)")
         }
     }
@@ -308,11 +318,44 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
         UserDefaults.standard.removeObject(forKey: "midTurn_\(sID.uuidString)")
     }
 
+    /// Puts the card the player had already drawn this turn back in their hands, taking it off the pile it came from.
+    /// False when there is none: they begin the turn. A stash that isn't this turn's is thrown away.
+    private func resumeMidTurn(sessionID: UUID, turnNumber: Int) -> Bool {
+        let key = "midTurn_\(sessionID.uuidString)"
+        guard let data = UserDefaults.standard.data(forKey: key) else { return false }
+        guard let stash = try? JSONDecoder().decode(GolfMidTurnStash.self, from: data), stash.turnNumber == turnNumber,
+              (stash.drewFromDeck ? deck.last : discardPile.last) == stash.card else {
+            UserDefaults.standard.removeObject(forKey: key)
+            return false
+        }
+        if stash.drewFromDeck { deck.removeLast() } else { discardPile.removeLast() }
+        hoveringCard = stash.card
+        drewFromDeck = stash.drewFromDeck //a card from the deck may still be discarded; one from the discard pile may not
+        return true
+    }
+
     func loadState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID = UUID(), is1v1: Bool = true, conversationID: String, isExplicitChange: Bool = false) {
+        if isExplicitChange {
+            turnQueue.clear()
+        } else if isShowingTurn {
+            turnQueue.wait(while: { [weak self] in self?.isShowingTurn == true }) { [weak self] in
+                self?.readState(from: data, isPlayersTurn: isPlayersTurn, localParticipantID: localParticipantID, is1v1: is1v1, conversationID: conversationID, isExplicitChange: false)
+            }
+            return
+        }
+        readState(from: data, isPlayersTurn: isPlayersTurn, localParticipantID: localParticipantID, is1v1: is1v1, conversationID: conversationID, isExplicitChange: isExplicitChange)
+    }
+
+    private let turnQueue = TurnQueue()
+    private var isShowingTurn: Bool { sessionID != nil && !isJoiningPhase && (phase == .animationPhase || isAnimatingOpponentTurn) }
+
+    private func readState(from data: Data, isPlayersTurn: Bool, localParticipantID: UUID, is1v1: Bool, conversationID: String, isExplicitChange: Bool) {
         if is1v1 == false, let v2State = try? JSONDecoder().decode(GolfV2GameState.self, from: data) {
             loadV2State(state: v2State, localParticipantID: localParticipantID, conversationID: conversationID, isExplicitChange: isExplicitChange)
         } else if let state = try? JSONDecoder().decode(GolfGameState.self, from: data) {
             loadLegacyState(state: state, isPlayersTurn: isPlayersTurn, conversationID: conversationID, isExplicitChange: isExplicitChange)
+        } else if let v2State = try? JSONDecoder().decode(GolfV2GameState.self, from: data) { //a group game whose message is flagged as 1v1, as retried joins from versions up to 3.9 are
+            loadV2State(state: v2State, localParticipantID: localParticipantID, conversationID: conversationID, isExplicitChange: isExplicitChange)
         } else {
             print("Error: Failed to decode GolfGameState from data.")
         }
@@ -341,10 +384,7 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
         // senderFaceUpIndices is the PRE-TURN state (before the sender replaced a card).
         // For animation, this is correct as-is. For non-animation cases, reconstruct the post-turn state.
 
-        if isPlayersTurn,
-           let data = UserDefaults.standard.data(forKey: "midTurn_\(state.sessionID.uuidString)"),
-           let stashedHoveringCard = try? JSONDecoder().decode(Card.self, from: data) { //the user is mid-turn...
-            self.hoveringCard = stashedHoveringCard
+        if isPlayersTurn, resumeMidTurn(sessionID: state.sessionID, turnNumber: state.turnNumber) { //the user is mid-turn...
             self.playerHand = state.receiverHand
             self.opponentHand = state.senderHand
             self.playerFaceUpIndices = state.receiverFaceUpIndices
@@ -352,12 +392,6 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
             var opponentFaceUp = state.senderFaceUpIndices
             if let idx = state.indexSenderReplaced { opponentFaceUp.insert(idx) }
             self.opponentFaceUpIndices = opponentFaceUp
-            if let topDeckCard = deck.last,
-               stashedHoveringCard.id == topDeckCard.id { // the user previously drew from the deck
-                deck.removeLast()
-            } else { //the user drew from the discard pile instead
-                discardPile.removeLast()
-            }
             phase = .placementPhase
 
         } else if isPlayersTurn { //the user is beginning their turn...
@@ -400,11 +434,18 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
             return
         }
         if isExplicitChange { resetToInit() }
-        
+
+        self.is1v1 = false //before anything can return early: a join sent from there says which kind of game it is by this
+        //Whatever turn was being shown gives way to this one, which sets these again if it has a move to show.
+        self.isAnimatingOpponentTurn = false
+        self.opponentDepartingFromIndex = nil
+
         let isMissingUserID = !state.seats.contains(localParticipantID)
-        if isMissingUserID { //if the user is missing from seats...
-            let joinRecord = "golf_joined_\(state.sessionID.uuidString)"
-            if UserDefaults.standard.data(forKey: joinRecord) != nil { //but we have a record of them joining
+        let joinRecord = "golf_joined_\(state.sessionID.uuidString)"
+        if isMissingUserID, UserDefaults.standard.data(forKey: joinRecord) != nil { //if the user is missing from seats, but we have a record of them joining...
+            if !state.seats.contains(Self.unclaimedSeat) { //...a table with no seat left: there's nothing to join again, so they watch
+                UserDefaults.standard.removeObject(forKey: joinRecord)
+            } else {
                 self.localParticipantID = localParticipantID
                 self.pendingJoinState = state
                 self.seats = state.seats
@@ -416,7 +457,6 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
         }
 
         self.localParticipantID = localParticipantID
-        self.is1v1 = false
         self.sessionID = state.sessionID
         self.turnNumber = state.turnNumber
         self.seats = state.seats
@@ -472,23 +512,14 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
         let playerBeforeUser = (seatIndex - 1 + state.seats.count) % state.seats.count
         self.animatingOpponentSeat = playerBeforeUser
 
-        if isMyTurn,
-           let data = UserDefaults.standard.data(forKey: "midTurn_\(state.sessionID.uuidString)"),
-           let stashedHoveringCard = try? JSONDecoder().decode(Card.self, from: data) {
+        if isMyTurn, resumeMidTurn(sessionID: state.sessionID, turnNumber: state.turnNumber) {
             // Mid-turn recovery
             self.isSpectating = false
-            self.hoveringCard = stashedHoveringCard
             self.playerFaceUpIndices = state.faceUpIndices[seatIndex]
             self.opponentHand = state.hands[playerBeforeUser]
             var opponentFaceUp = state.faceUpIndices[playerBeforeUser]
             if let idx = state.lastPlayerIndexReplaced { opponentFaceUp.insert(idx) }
             self.opponentFaceUpIndices = opponentFaceUp
-            if let topDeckCard = deck.last,
-               stashedHoveringCard.id == topDeckCard.id {
-                deck.removeLast()
-            } else {
-                discardPile.removeLast()
-            }
             phase = .placementPhase
 
         } else if isMyTurn {
@@ -519,9 +550,15 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
             self.opponentFaceUpIndices = state.faceUpIndices[playerBeforeUser]
 
             if let goSeat = goingOutSeat, state.currentSeatIndex == goSeat {
+                self.opponentHand = state.hands[playerBeforeUser] //the final board draws that seat's cards from here
                 resolveGameEndV2()
+            } else if seatIndex == lastMover {
+                //Our own last turn, opened again: it's already on the table, and our seat has no hand up there to replay it from.
+                self.animatingOpponentSeat = seatIndex
+                self.opponentHand = state.hands[playerBeforeUser]
+                phase = .idlePhase
             } else {
-                let lastPlayerSeat = (state.currentSeatIndex - 1 + state.seats.count) % state.seats.count
+                let lastPlayerSeat = lastMover
                 self.animatingOpponentSeat = lastPlayerSeat
                 self.opponentFaceUpIndices = state.faceUpIndices[lastPlayerSeat]
                 let hasVisualsToAnimate = applyOpponentTurnVisualsV2(state: state, previousSeat: lastPlayerSeat)
@@ -606,7 +643,9 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
     }
 
     private func applyOpponentTurnVisualsV2(state: GolfV2GameState, previousSeat: Int) -> Bool {
-        guard state.turnNumber > 0 else {
+        //Joins count as turns too, so the first real one is told by its having no move before it: every move either
+        //replaced a card or drew one from the deck (a card taken from the discard pile can't just be put back).
+        guard state.turnNumber > 0, state.lastPlayerIndexReplaced != nil || state.lastPlayerDrewFromDeck else {
             self.opponentHand = state.hands[previousSeat]
             return false
         }
@@ -805,8 +844,10 @@ class GolfManager: ObservableObject, GameEngine, GroupChatCapable {
 
         joinWasOverwritten = false
         pendingJoinState = nil
-        UserDefaults.standard.set(joinData, forKey: "golf_joined_\(state.sessionID.uuidString)")
         if shouldBroadcast {
+            //Only a join that was sent can be overwritten by another. The last seat is taken without a message (its first
+            //move carries the join), so until then the bubble doesn't have it, and that isn't anyone else's doing.
+            UserDefaults.standard.set(joinData, forKey: "golf_joined_\(state.sessionID.uuidString)")
             onJoinCompleted?(joinData, .golf)
         }
         loadState(from: joinData, isPlayersTurn: false, localParticipantID: lpID, is1v1: false, conversationID: "")

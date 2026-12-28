@@ -5,7 +5,8 @@
 
 import Foundation
 
-/// First team to this many points wins (docs/scopa/SPEC.md §0). One constant, so a shorter game is a one-line change.
+/// The score a new game is played to (docs/scopa/SPEC.md §0). Each table carries its own target, so a shorter
+/// game is this one line, or a choice passed to `newGame`.
 let scopaTargetScore = 11
 
 /// What a card is worth when capturing: A = 1, 2...7 face value, J = 8, Q = 9, K = 10. (`Rank.rawValue` is 0-indexed.)
@@ -114,24 +115,29 @@ struct ScopaTable: Codable, Equatable {
     var lastCapturer: Int?        // this round
     var currentSeat: Int          // valid while .playing (the seat to act)
     var scores: [Int]             // per team, running total across rounds
+    var targetScore: Int          // a round that leaves one team alone in the lead with this many points ends the game
     var lastRound: ScopaRoundResult?
     var winningTeam: Int?
 
     // MARK: - Setup
 
-    static func newGame(playerCount: Int, seed: UInt64) -> ScopaTable {
+    static func newGame(playerCount: Int, seed: UInt64, targetScore: Int = scopaTargetScore) -> ScopaTable {
         let count = min(max(playerCount, 2), 4)
         let teams = count == 4 ? 2 : count
         var table = ScopaTable(seed: seed, playerCount: count, phase: .playing, roundNumber: 0, dealer: 0,
                                hands: [], tableCards: [], stock: [], captured: [], scope: [], lastCapturer: nil,
-                               currentSeat: 0, scores: Array(repeating: 0, count: teams), lastRound: nil, winningTeam: nil)
+                               currentSeat: 0, scores: Array(repeating: 0, count: teams), targetScore: max(targetScore, 1),
+                               lastRound: nil, winningTeam: nil)
         table.dealRound()
         return table
     }
 
-    /// The seed of round `n`'s shuffle. Round 0 uses the game seed itself.
+    /// The seed of round `n`'s shuffle: the game seed and the round number put through the mixer once. (Adding a
+    /// multiple of the generator's own increment instead would make each round's random stream the last one's
+    /// shifted by a step, and deals a few rounds apart would then show it.)
     private static func roundSeed(_ seed: UInt64, round: Int) -> UInt64 {
-        seed &+ UInt64(round) &* 0x9E37_79B9_7F4A_7C15
+        var mixer = ScopaSplitMix64(state: seed ^ (UInt64(truncatingIfNeeded: round) &* 0xD6E8_FEB8_6659_FD93))
+        return mixer.next()
     }
 
     /// A 40-card deck shuffled with our own Fisher-Yates, so every app version agrees.
@@ -280,7 +286,7 @@ struct ScopaTable: Codable, Equatable {
         for team in 0..<teamCount { scores[team] += result.teams[team].total }
         emit(.roundScored(result), into: &steps)
 
-        if let top = scores.max(), top >= scopaTargetScore, scores.filter({ $0 == top }).count == 1,
+        if let top = scores.max(), top >= targetScore, scores.filter({ $0 == top }).count == 1,
            let winner = scores.firstIndex(of: top) {
             phase = .gameOver
             winningTeam = winner

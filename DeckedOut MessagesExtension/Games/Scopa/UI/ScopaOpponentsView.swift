@@ -8,9 +8,11 @@
 import SwiftUI
 
 /// The other one to three seats across the top, left to right in table order. Each shows a face-down fan, a name
-/// plate, the size of its capture pile and its scopa tally. In a four-player game the partner sits in a tinted plate.
+/// plate and what its side has taken this round. In a four-player game the partner sits in a tinted plate.
 struct ScopaOpponentsView: View {
     @EnvironmentObject var game: ScopaManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
 
     let width: CGFloat
     let scale: CGFloat
@@ -23,10 +25,11 @@ struct ScopaOpponentsView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(Array(seats.enumerated()), id: \.element) { index, seat in
-                seatView(seat: seat, tilt: tilt(forIndex: index), drop: seats.count > 1 && index != 1 ? 10 * scale : 0)
+                seatView(seat: seat, tilt: tilt(forIndex: index), drop: drop(forIndex: index))
                     .frame(maxWidth: .infinity)
             }
         }
+        .padding(.horizontal, 4) //the outline round an outer seat stays clear of the screen's edge
         .frame(width: width)
     }
 
@@ -36,18 +39,21 @@ struct ScopaOpponentsView: View {
         return index == 0 ? -12 : (index == 2 ? 12 : 0)
     }
 
+    /// They also sit a little lower than the partner between them. One or two opponents sit level.
+    private func drop(forIndex index: Int) -> CGFloat {
+        seats.count == 3 && index != 1 ? 10 * scale : 0
+    }
+
     private func seatView(seat: Int, tilt: Double, drop: CGFloat) -> some View {
         let table = game.displayTable
         let cards = table.hands.indices.contains(seat) ? table.hands[seat] : []
-        let relativeTeam = game.relativeTeam(ofSeat: seat)
         let isPartner = game.mySeat != nil && seat == game.partnerSeat
-        let isToAct = table.actor == seat
-        let captured = table.captured.indices.contains(seat) ? table.captured[seat].count : 0
-        let scope = table.scope.indices.contains(seat) ? table.scope[seat] : 0
+        let isToAct = table.actor == seat && game.lobbyIsFull //nobody is to act while a seat is still open
 
         return VStack(spacing: 4) {
             ScopaFaceDownFan(
                 cards: cards,
+                dealKey: game.dealKey,
                 backName: game.cardBack(forSeat: seat),
                 sizeScale: fanScale,
                 availableWidth: width / CGFloat(max(seats.count, 2)) - 16,
@@ -58,65 +64,49 @@ struct ScopaOpponentsView: View {
                 onAnchor: onAnchor
             )
             .frame(height: 150 * fanScale + 14)
-            .offset(y: drop)
 
-            HStack(spacing: 4) {
-                Image(systemName: CribbageSeatStyle.glyph(forRelativeTeam: relativeTeam))
-                    .foregroundStyle(CribbageSeatStyle.color(forRelativeTeam: relativeTeam))
-                Text(verbatim: game.seatName(seat))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if seat == table.dealer {
-                    Image(systemName: "d.circle.fill") //this seat dealt the round
-                        .foregroundStyle(.white.opacity(0.7))
-                }
-            }
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(.white.opacity(0.9))
-            .offset(y: drop)
+            ScopaSeatNameRow(seat: seat)
 
-            HStack(spacing: 8) {
-                HStack(spacing: 2) {
-                    Image(systemName: "rectangle.stack.fill")
-                        .reportsCribbageAnchor(height: 20) { onAnchor(.capturePile(seat: seat), $0) }
-                    Text(verbatim: "\(captured)").monospacedDigit()
-                }
-                if scope > 0 {
-                    HStack(spacing: 2) {
-                        Image(systemName: "star.fill")
-                        Text(verbatim: "\(scope)").monospacedDigit()
-                    }
-                    .foregroundStyle(Color.winYellow)
-                    .transition(.scale(scale: 0.4).combined(with: .opacity))
-                }
-            }
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(.white.opacity(0.7))
-            .lineLimit(1)
-            .offset(y: drop)
+            ScopaSeatTally(seat: seat, isCompact: seats.count > 2, onAnchor: onAnchor)
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 4)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 4)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(isPartner ? CribbageSeatStyle.color(forRelativeTeam: 0).opacity(0.14) : .clear)
+                .fill(isPartner && !cards.isEmpty ? CribbageSeatStyle.color(forRelativeTeam: 0).opacity(0.14) : .clear) //with no cards on it, it would be an empty box
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(Color.white.opacity(isToAct ? 0.55 : 0), lineWidth: 1.5) //whose turn it is
         )
-        .animation(.easeInOut(duration: 0.25), value: isToAct)
+        .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: isToAct)
+        .animation(.easeInOut(duration: 0.25).speed(motionSpeed), value: cards.isEmpty)
+        .padding(.top, drop) //the whole plate moves down, its tint and its outline with it
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: ScopaManager.cardsLabel(game.seatName(seat), cards.count)))
-        .accessibilityValue(Text(verbatim: accessibilityValue(captured: captured, scope: scope)))
+        .accessibilityValue(Text(verbatim: game.tallyDescription(forSeat: seat)))
     }
+}
 
-    private func accessibilityValue(captured: Int, scope: Int) -> String {
-        var parts = [String(localized: "Captured: \(captured)", comment: "Scopa VoiceOver: how many cards a seat has captured this round")]
-        if scope > 0 {
-            parts.append(String(localized: "Scopas: \(scope)", comment: "Scopa VoiceOver: how many scopas (table sweeps) a seat has made this round"))
+/// A seat's team glyph and name, with a badge on the seat that dealt the round (it plays last).
+struct ScopaSeatNameRow: View {
+    @EnvironmentObject var game: ScopaManager
+    let seat: Int
+
+    var body: some View {
+        let relativeTeam = game.relativeTeam(ofSeat: seat)
+        HStack(spacing: 4) {
+            Image(systemName: CribbageSeatStyle.glyph(forRelativeTeam: relativeTeam))
+                .foregroundStyle(CribbageSeatStyle.color(forRelativeTeam: relativeTeam))
+            ScopaFittedName(text: game.seatName(seat), alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true) //its second line is never given up for height
+            if seat == game.displayTable.dealer {
+                Image(systemName: "d.circle.fill") //this seat dealt the round
+                    .foregroundStyle(.white.opacity(0.7))
+            }
         }
-        return parts.joined(separator: ", ")
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(.white.opacity(0.9))
     }
 }
 
@@ -126,6 +116,7 @@ struct ScopaFaceDownFan: View {
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
 
     let cards: [Card]
+    let dealKey: Int               // names the deal these cards are from (`ScopaManager.dealKey`)
     let backName: String
     let sizeScale: CGFloat
     let availableWidth: CGFloat
@@ -166,5 +157,6 @@ struct ScopaFaceDownFan: View {
                     .modifier(CribbageDealEntrance(index: index))
             }
         }
+        .id(dealKey) //a new deal is a new fan: every card grows in again, one this seat held in an earlier deal too
     }
 }

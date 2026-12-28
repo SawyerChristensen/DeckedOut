@@ -113,8 +113,9 @@ extension DeckTheme {
                   productID: "Sawyer.DeckedOut.Theme.Web",
                   rulesColor: Color(red: 0.10, green: 0.10, blue: 0.10)),
         
-        // Held back for now: uncomment to list it again. Its art, foil, names, StoreKit
-        // product and in-app purchase all stay in place.
+        // Held back for now: uncomment to list it again, and move its back and foil from
+        // Unreleased.xcassets, which Release builds leave out, to the same folders of Assets.xcassets.
+        // Its names, StoreKit product and in-app purchase all stay in place.
         //DeckTheme(title: "Hilma", emoji: "☀️", /// $1
         //          logoCard: "cardBackHilma",
         //          productID: "Sawyer.DeckedOut.Theme.Hilma",
@@ -129,8 +130,9 @@ extension DeckTheme {
                   textColor: Color(red: 159/255, green: 213/255, blue: 244/255), //#9FD5F4, the prism's glow
                   textBlendMode: .plusLighter), //lit up where the beam crosses the letter
 
-        // Held back for now: uncomment to list it again. Its art, foil, names, StoreKit
-        // product and in-app purchase all stay in place.
+        // Held back for now: uncomment to list it again, and move its back and foil from
+        // Unreleased.xcassets, which Release builds leave out, to the same folders of Assets.xcassets.
+        // Its names, StoreKit product and in-app purchase all stay in place.
         //DeckTheme(title: "The Test", emoji: "🌀", /// $1
         //          logoCard: "cardBackTheTest",
         //          productID: "Sawyer.DeckedOut.Theme.TheTest",

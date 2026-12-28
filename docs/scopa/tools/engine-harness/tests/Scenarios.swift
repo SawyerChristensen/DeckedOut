@@ -21,6 +21,8 @@ func runScenarios() {
     scoringScope()
     fourPlayerTeams()
     gameEnding()
+    targetScoreIsTheTables()
+    roundsShuffleIndependently()
     illegalDecisions()
     print("scenarios done (\(failures) failures so far)")
 }
@@ -52,7 +54,7 @@ private func newGameShape() {
         check(t.hands.allSatisfy { $0.count == 3 } && t.tableCards.count == 4, "\(ctx): hand/table sizes")
         check(t.stock.count == 40 - 4 - 3 * players, "\(ctx): stock \(t.stock.count)")
         check(t.actor == 1 % players && t.currentSeat == 1 % players, "\(ctx): first actor \(String(describing: t.actor))")
-        check(t.teamCount == teams && t.scores == Array(repeating: 0, count: teams), "\(ctx): teams/scores \(t.scores)")
+        check(t.teamCount == teams && t.scores == Array(repeating: 0, count: teams) && t.targetScore == scopaTargetScore, "\(ctx): teams/scores \(t.scores)")
         check(t.captured.allSatisfy(\.isEmpty) && t.scope.allSatisfy { $0 == 0 } && t.lastCapturer == nil, "\(ctx): captured/scope")
         checkInvariants(t, ctx, final: true)
     }
@@ -80,8 +82,10 @@ private func deckAndValues() {
 private func threeKingsRedeal() {
     var redeals = 0
     for seed in UInt64(0)..<3000 {
-        // The engine's first attempt, replayed here: same PRNG, same Fisher-Yates, hands first then 4 table cards.
-        var rng = HarnessRNG(state: seed)
+        // The engine's first attempt, replayed here: the round's seed (the game seed through the mixer once), then
+        // the same PRNG, the same Fisher-Yates, hands first then 4 table cards.
+        var mixer = HarnessRNG(state: seed)
+        var rng = HarnessRNG(state: mixer.next())
         var deck = scopaDeck()
         for i in stride(from: deck.count - 1, to: 0, by: -1) { deck.swapAt(i, Int(rng.next() % UInt64(i + 1))) }
         let players = 2 + Int(seed % 3)
@@ -377,6 +381,66 @@ private func gameEnding() {
     t.stock = []
     _ = apply(&t, decision("2C"), by: 1, "dealer rotation")
     check(t.dealer == 1 && t.roundNumber == 1 && t.currentSeat == 2, "dealer rotation: dealer \(t.dealer), round \(t.roundNumber), actor \(t.currentSeat)")
+}
+
+/// The score a game is played to belongs to its table: a shorter or longer game is the same engine.
+private func targetScoreIsTheTables() {
+    var ctx = "a game to 7 ends at 7"
+    var hands = ["2C", ""]
+    var t = scopaTable(hands: hands, scope: [1, 0], scores: [6, 3], target: 7)
+    var steps = apply(&t, decision("2C"), by: 0, ctx)
+    check(steps.map { kind($0.event) } == ["trailed", "roundScored", "gameOver"] && t.winningTeam == 0 && t.scores == [7, 3], "\(ctx): \(steps.map { describe($0.event) }) \(t.scores)")
+
+    ctx = "a game to 21 plays on past 11"
+    hands = ["2C", ""]
+    t = scopaTable(hands: hands, scope: [2, 0], scores: [10, 3], target: 21)
+    steps = apply(&t, decision("2C"), by: 0, ctx)
+    check(t.phase == .playing && t.scores == [12, 3] && t.winningTeam == nil && t.targetScore == 21, "\(ctx): \(t.phase) \(t.scores)")
+
+    check(ScopaTable.newGame(playerCount: 2, seed: 3, targetScore: 7).targetScore == 7, "newGame keeps the target it is given")
+    check(ScopaTable.newGame(playerCount: 2, seed: 3, targetScore: 0).targetScore == 1, "newGame: a target below 1 isn't clamped")
+    check(ScopaTable.newGame(playerCount: 2, seed: 3, targetScore: 7).hands == ScopaTable.newGame(playerCount: 2, seed: 3).hands, "the target changed the deal")
+}
+
+/// The order round `round` of a game is dealt in: the hands from the seat after the dealer round, then the table.
+private func dealOrder(seed: UInt64, round: Int) -> [Card] {
+    let players = 2
+    guard round > 0 else {
+        let t = ScopaTable.newGame(playerCount: players, seed: seed)
+        return (1...players).flatMap { t.hands[(t.dealer + $0) % players] } + t.tableCards
+    }
+    // The last card of the round before: it trails, nobody scores, and the engine deals the round asked for.
+    var hands = ["", ""]
+    let last = (round - 1) % players
+    hands[last] = "2C"
+    var t = scopaTable(hands: hands, current: last, dealer: last, round: round - 1, seed: seed)
+    _ = apply(&t, decision("2C"), by: last, "deal order seed \(seed) round \(round)")
+    check(t.roundNumber == round && t.phase == .playing, "deal order: round \(t.roundNumber), expected \(round)")
+    return (1...players).flatMap { t.hands[(t.dealer + $0) % players] } + t.tableCards
+}
+
+/// Each round's shuffle has nothing to do with any other's. (Seeding round n with the game seed plus n times the
+/// generator's own increment made every round the one before shifted by a step: the first card dealt two rounds
+/// later was the same colour-and-parity class as an earlier one 97% of the time, and the same card 9% of the time.)
+private func roundsShuffleIndependently() {
+    let seeds = 1500
+    let window = 8
+    var same = Array(repeating: 0, count: 4 * window * window)
+    var sameDeal = 0
+    for seed in UInt64(0)..<UInt64(seeds) {
+        let deals = (0...4).map { dealOrder(seed: seed &* 7_919 &+ 13, round: $0) }
+        for lag in 1...4 {
+            if deals[lag] == deals[0] { sameDeal += 1 }
+            for i in 0..<window {
+                for j in 0..<window where deals[lag][i] == deals[0][j] { same[(lag - 1) * window * window + i * window + j] += 1 }
+            }
+        }
+    }
+    // Chance is 1 in 40 (2.5%) for any pair of positions; the old seeding reached 9%.
+    let worst = same.max() ?? 0
+    check(Double(worst) / Double(seeds) < 0.055, "round shuffles: a card dealt in one round is the same card in a later one \(worst) times in \(seeds)")
+    check(sameDeal == 0, "round shuffles: \(sameDeal) rounds were dealt exactly like the first")
+    check(dealOrder(seed: 9, round: 3) == dealOrder(seed: 9, round: 3) && dealOrder(seed: 9, round: 3) != dealOrder(seed: 10, round: 3), "round shuffles: not a function of the seed and the round")
 }
 
 private func illegalDecisions() {

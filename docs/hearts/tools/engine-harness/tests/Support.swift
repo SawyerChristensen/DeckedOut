@@ -61,12 +61,12 @@ func expectEvents(_ steps: [HeartsStep], _ expected: [String], _ context: String
 
 /// A table built directly from the memberwise init. Cards may repeat across seats and hands may be short;
 /// scenarios only check events and scores, not card conservation (that's the fuzz's job).
-func heartsTable(seed: UInt64 = 1, handNumber: Int = 0, dealer: Int = 0, phase: HeartsTable.Phase = .playing,
+func heartsTable(seed: UInt64 = 1, targetScore: Int = HeartsTable.standardTargetScore, handNumber: Int = 0, dealer: Int = 0, phase: HeartsTable.Phase = .playing,
                  hands: [String], passes: [[Card]?] = [nil, nil, nil, nil], receivedCards: [[Card]] = [[], [], [], []],
                  currentTrick: [Card?] = [nil, nil, nil, nil], trickLeader: Int, trickNumber: Int = 1,
                  heartsBroken: Bool = false, handPoints: [Int] = [0, 0, 0, 0], scores: [Int] = [0, 0, 0, 0],
                  winningSeat: Int? = nil) -> HeartsTable {
-    HeartsTable(seed: seed, handNumber: handNumber, dealer: dealer, phase: phase, hands: hands.map(cs), passes: passes,
+    HeartsTable(seed: seed, targetScore: targetScore, handNumber: handNumber, dealer: dealer, phase: phase, hands: hands.map(cs), passes: passes,
                 receivedCards: receivedCards, currentTrick: currentTrick, trickLeader: trickLeader, trickNumber: trickNumber,
                 heartsBroken: heartsBroken, handPoints: handPoints, scores: scores, winningSeat: winningSeat)
 }
@@ -105,23 +105,20 @@ func checkInvariants(_ t: HeartsTable, _ context: String, event: HeartsEvent? = 
 
     // Card conservation. Passed cards stay in `hands` until the exchange (`passes` is a copy), so `hands` alone
     // holds all 52 while passing. In play, every card is in a hand, the current trick, or a completed trick
-    // (4 cards each, no longer tracked in state). A `trickWon` that's followed by `handScored`/`newDeal` (the
-    // hand's 13th trick) snapshots `after` before `currentTrick` is cleared, so detect that one case directly.
+    // (4 cards each, no longer tracked in state). A won trick is off the table in its own `trickWon` snapshot,
+    // the hand's 13th included.
     let liveCards = Array(t.hands.joined()) + t.currentTrick.compactMap { $0 }
     let ids = liveCards.map(\.id)
     check(Set(ids).count == ids.count, "\(context): a card appears twice")
-    var pendingClear = false
-    if case .trickWon? = event { pendingClear = t.currentTrick.allSatisfy { $0 != nil } }
-    let completedTricks = t.trickNumber - (pendingClear ? 1 : 0)
+    if case .trickWon? = event { check(t.currentTrick.allSatisfy { $0 == nil }, "\(context): the won trick is still on the table") }
     check((0...13).contains(t.trickNumber), "\(context): trickNumber \(t.trickNumber)")
-    check(ids.count == 52 - 4 * completedTricks, "\(context): live card count \(ids.count) doesn't match 52 - 4*\(completedTricks) tricks")
+    check(ids.count == 52 - 4 * t.trickNumber, "\(context): live card count \(ids.count) doesn't match 52 - 4*\(t.trickNumber) tricks")
     let deckIDs = Set(HeartsTable.shuffledDeck(seed: t.seed, hand: t.handNumber).map(\.id))
     check(Set(ids).isSubset(of: deckIDs), "\(context): live cards aren't from this hand's seeded shuffle")
 
     // Points: everything not still live has been captured (a hand's 26 points, 0 after the deal).
     let livePoints = liveCards.reduce(0) { $0 + HeartsTable.pointValue(of: $1) }
-    let pendingTrickPoints = pendingClear ? t.currentTrick.compactMap { $0 }.reduce(0) { $0 + HeartsTable.pointValue(of: $1) } : 0
-    check(t.handPoints.reduce(0, +) == 26 - livePoints + pendingTrickPoints, "\(context): handPoints \(t.handPoints) don't match the captured cards")
+    check(t.handPoints.reduce(0, +) == 26 - livePoints, "\(context): handPoints \(t.handPoints) don't match the captured cards")
 
     switch t.phase {
     case .passing:
@@ -140,7 +137,7 @@ func checkInvariants(_ t: HeartsTable, _ context: String, event: HeartsEvent? = 
         else { check(t.receivedCards.allSatisfy { $0.count == 3 }, "\(context): receivedCards \(t.receivedCards.map(\.count)) after the exchange") }
     case .gameOver:
         guard let winner = t.winningSeat else { check(false, "\(context): game over without a winner"); return }
-        check(t.scores.max()! >= HeartsTable.winningScore, "\(context): game over with nobody at 100")
+        check(t.scores.max()! >= t.targetScore, "\(context): game over with nobody at the target")
         check(t.scores.filter { $0 == t.scores.min()! }.count == 1 && t.scores[winner] == t.scores.min()!, "\(context): winner isn't the unique lowest")
         check(t.actor == nil, "\(context): actor set after game over")
     }

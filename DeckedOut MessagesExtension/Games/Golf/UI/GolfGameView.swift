@@ -15,6 +15,9 @@ struct GolfGameView: View {
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
     @ObservedObject private var cardBackSelection = CurrentTheme.shared
 
+    @Environment(\.tableShape) private var shape
+
+    @State private var isShowingTurn = false //the opponent's turn is being shown
     @State private var deckFrame: CGRect = .zero
     @State private var discardFrame: CGRect = .zero
     @State private var lastDrawSource: DrawSource = .none
@@ -37,7 +40,8 @@ struct GolfGameView: View {
     @State private var hideTopDiscard: Bool = false
     @State private var hoveringShadowRadius: CGFloat = 20
     @State private var winGlowRadius: CGFloat = 0
-    @ScaledMetric(relativeTo: .largeTitle) var rulesButtonSize: CGFloat = 36
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledButtonSize: CGFloat = 36
+    private var rulesButtonSize: CGFloat { shape.isDuo ? min(scaledButtonSize, 46) : scaledButtonSize } //larger, one of the `SideButtons` would reach the next
     
     /// During the opponent draw-from-discard animation, show the card underneath instead of the top
     private var visibleDiscardCard: Card? {
@@ -54,13 +58,37 @@ struct GolfGameView: View {
     
     var body: some View {
         ZStack {
-            VStack {
+            TableStack(shape: shape, spacing: nil, seatsAround: true, ownHeight: ownHeight) {
                 opponentsHand
+                    .tablePart(.seats)
+                if let seating {
+                    Color.clear //the opponents' part, with any seats that are above the piles
+                        .frame(height: seating.reach)
+                }
                 Spacer()
                 deckAndDiscard
                 Spacer()
+                if shape.crease != nil {
+                    Spacer()
+                        .isOpenFelt()
+                }
                 playerHand
-                    .padding(.bottom, 20)
+                    .padding(.bottom, ownBottomPadding)
+                    .tablePart(.hand)
+            }
+
+            SideButtons {
+                rulesButton
+                cardSizeButton
+            } passing: {
+                EmptyView()
+            }
+            if shape.isSideways {
+                Color.clear
+                    .frame(width: 91, height: 130)
+                    .isOpenFelt()
+                    .offset(hoverSpot)
+                    .allowsHitTesting(false)
             }
 
             // Hovering card overlay
@@ -107,7 +135,7 @@ struct GolfGameView: View {
         .onChange(of: game.turnNumber) { lastTurn, newTurn in
             Task {
                 if game.phase == .animationPhase || game.isAnimatingOpponentTurn {
-                    await animateOpponentsTurn()
+                    await showOpponentsTurn()
                 }
             }
         }
@@ -118,7 +146,7 @@ struct GolfGameView: View {
             if !game.hasPerformedInitialLoad {
                 do { try await Task.sleep(nanoseconds: 500_000_000) } catch { } // 0.5s
             }
-            await animateOpponentsTurn()
+            await showOpponentsTurn()
         }
     }
     
@@ -126,22 +154,48 @@ struct GolfGameView: View {
     // MARK: - View Sections
     private var deckAndDiscard: some View {
         HStack {
-            Spacer()
-            Spacer()
-            
+            if !shape.splitsTable {
+                Spacer()
+                Spacer()
+            }
+
             theDeck
-            
-            Spacer()
-            rulesButtonSection
-                .padding(.horizontal)
-            Spacer()
+
+            if let seating {
+                Color.clear
+                    .frame(width: seating.pileGap, height: 1)
+            } else {
+                Spacer()
+                if !shape.isDuo {
+                    rulesButtonSection
+                        .padding(.horizontal)
+                }
+                Spacer()
+            }
 
             discardPile
-            
-            Spacer()
-            Spacer()
+
+            if !shape.splitsTable {
+                Spacer()
+                Spacer()
+            }
         }
         .zIndex(1)
+    }
+
+    // On a table in two parts the opponents sit around the piles, and the player's own cards have the drawn card on
+    // their left.
+    private var ownHeight: CGFloat { GolfSeating.grid.height + ownBottomPadding + 8 }
+    private var ownBottomPadding: CGFloat { shape.isDuo && shape.sideBar == nil ? 40 : 20 }
+
+    private var seating: GolfSeating? {
+        shape.heightAbove(own: ownHeight).map { GolfSeating(opponents: max(game.seats.count - 1, 1), width: shape.size.width, height: $0) }
+    }
+
+    /// Where a drawn card floats until it is placed, from the middle of the table.
+    private var hoverSpot: CGSize {
+        guard shape.splitsTable else { return CGSize(width: 0, height: -75) }
+        return CGSize(width: -(shape.size.width + GolfSeating.grid.width) / 4, height: (shape.size.height - GolfSeating.grid.height) / 2 - ownBottomPadding)
     }
     
     private var isMyTurn: Bool {
@@ -201,10 +255,10 @@ struct GolfGameView: View {
     
     private func handleDeckTap() {
         if game.phase == .drawPhase {
-            // Start offset at deck position, compensating for the -75 hover float
+            // Start offset at deck position, compensating for where the card floats
             hoveringCardOffset = CGSize(
-                width: deckFrame.midX - overlayCenter.x,
-                height: deckFrame.midY - overlayCenter.y + 75
+                width: deckFrame.midX - overlayCenter.x - hoverSpot.width,
+                height: deckFrame.midY - overlayCenter.y - hoverSpot.height
             )
             hoveringFlipRotation = -180
             game.drawFromDeck()
@@ -268,8 +322,8 @@ struct GolfGameView: View {
     private func handleDiscardTap() {
         if game.phase == .drawPhase {
             hoveringCardOffset = CGSize(
-                width: discardFrame.midX - overlayCenter.x,
-                height: discardFrame.midY - overlayCenter.y + 75
+                width: discardFrame.midX - overlayCenter.x - hoverSpot.width,
+                height: discardFrame.midY - overlayCenter.y - hoverSpot.height
             )
             hoveringFlipRotation = 0
             game.drawFromDiscard()
@@ -311,38 +365,46 @@ struct GolfGameView: View {
     private var rulesButtonSection: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: rulesButtonSize / 3) {
-                Button(action: {
-                    let impact = UIImpactFeedbackGenerator(style: .light)
-                    impact.impactOccurred()
-                    showRules = true
-                }) {
-                    Image(systemName: "text.book.closed")
-                        .font(.system(size: rulesButtonSize))
-                        .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
-                }
-                .padding(showButtonShapes ? EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8) : EdgeInsets())
-                .background(
-                    Group {
-                        if showButtonShapes {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(.ultraThinMaterial)
-                        }
-                    }
-                )
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
-                .accessibilityInputLabels([
-                    Text("Rules", comment: "Voice Control input label"),
-                    Text("the rules", comment: "Voice Control input label"),
-                    Text("Game rules", comment: "Voice Control input label"),
-                    Text("Show rules", comment: "Voice Control input label"),
-                    Text("Show game rules", comment: "Voice Control input label")
-                ])
-
-                CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, showsLabel: false, horizontalPadding: 8, verticalPadding: 8)
+                rulesButton
+                cardSizeButton
             }
         }
         .frame(height: 130)
+    }
+
+    private var cardSizeButton: some View {
+        CardSizeButton(iconSize: rulesButtonSize, framesIcon: false, showsLabel: false, horizontalPadding: 8, verticalPadding: 8)
+    }
+
+    private var rulesButton: some View {
+        Button(action: {
+            let impact = UIImpactFeedbackGenerator(style: .light)
+            impact.impactOccurred()
+            showRules = true
+        }) {
+            Image(systemName: "text.book.closed")
+                .font(.system(size: rulesButtonSize))
+                .foregroundStyle(.white.opacity(showButtonShapes ? 1.0 : 0.5))
+                .sideButtonLabel()
+        }
+        .padding(showButtonShapes ? EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8) : EdgeInsets())
+        .background(
+            Group {
+                if showButtonShapes {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                }
+            }
+        )
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Rules", comment: "Voice Control label for opening the rules"))
+        .accessibilityInputLabels([
+            Text("Rules", comment: "Voice Control input label"),
+            Text("the rules", comment: "Voice Control input label"),
+            Text("Game rules", comment: "Voice Control input label"),
+            Text("Show rules", comment: "Voice Control input label"),
+            Text("Show game rules", comment: "Voice Control input label")
+        ])
     }
     
     private var isHovering: Bool {
@@ -361,7 +423,7 @@ struct GolfGameView: View {
                 .offset(
                     isDraggingFromSource
                         ? CGSize(width: dragLocation.x - overlayCenter.x, height: dragLocation.y - overlayCenter.y)
-                        : CGSize(width: hoveringCardOffset.width, height: hoveringCardOffset.height + (isHovering ? -75 : 0))
+                        : CGSize(width: hoveringCardOffset.width + (isHovering ? hoverSpot.width : 0), height: hoveringCardOffset.height + (isHovering ? hoverSpot.height : 0))
                 )
                 .animation(.spring(response: 0.35, dampingFraction: 0.85).speed(motionSpeed), value: isAnimatingPlacement)
                 .zIndex(3)
@@ -376,7 +438,7 @@ struct GolfGameView: View {
     }
 
     private var opponentsHand: some View {
-        GolfOpponentsSectionView(discardPileZone: discardFrame, deckZone: deckFrame)
+        GolfOpponentsSectionView(discardPileZone: discardFrame, deckZone: deckFrame, seating: seating)
             //.padding(.top, 15)
             .allowsHitTesting(false)
             .zIndex(2)
@@ -394,8 +456,8 @@ struct GolfGameView: View {
             onDragChanged: { card, location in
                 handleDragChanged(card: card, location: location)
             },
-            onDragEnded: { card, location in
-                handleDragEnded(card: card, location: location)
+            onDragEnded: { index, location in
+                handleDragEnded(index: index, location: location)
             },
             onCardTapped: { index in
                 handleCardTapped(at: index)
@@ -427,6 +489,16 @@ struct GolfGameView: View {
     
     
     // MARK: - Helper functions
+    /// Starts showing a turn, unless that has begun: a move that arrives in the half second before the table's first look
+    /// at the turn is started by its own arrival.
+    private func showOpponentsTurn() async {
+        guard !isShowingTurn else { return }
+        let hasTurnToShow = game.phase == .animationPhase || game.isAnimatingOpponentTurn //with none, a move that arrives meanwhile isn't held up
+        if hasTurnToShow { isShowingTurn = true }
+        await animateOpponentsTurn()
+        if hasTurnToShow { isShowingTurn = false }
+    }
+
     private func animateOpponentsTurn() async { //sets trigger, animation is handled in opponentHandView
         if game.phase == .animationPhase || game.isAnimatingOpponentTurn {
             if let replaceIndex = game.indexReplaced {
@@ -490,10 +562,9 @@ struct GolfGameView: View {
         }*/
     }
 
-    private func handleDragEnded(card: Card, location: CGPoint) {
+    private func handleDragEnded(index: Int, location: CGPoint) {
         if discardFrame.contains(location) {
-            if game.phase == .placementPhase,
-               let index = game.playerHand.firstIndex(of: card) {
+            if game.phase == .placementPhase {
                 animatePlacement(at: index)
             } else {
                 HapticManager.instance.playErrorFeedback()
@@ -593,7 +664,9 @@ struct GolfGameView: View {
             }
         }
 
-        // Not dropped on a slot — snap to center as hovering card
+        // Not dropped on a slot — back to where a drawn card floats, from where it was let go
+        hoveringCardOffset.width -= hoverSpot.width
+        hoveringCardOffset.height -= hoverSpot.height
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8).speed(motionSpeed)) {
             hoveringCardOffset = .zero
         }

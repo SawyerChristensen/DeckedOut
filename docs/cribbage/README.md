@@ -1,5 +1,14 @@
 # Cribbage (Update 4.0.0): Implementation Handoff
 
+> **Superseded in part (December 2026).** Cribbage now runs on the shared table base (`Utility/SeatedTable.swift`,
+> `Utility/TableSession.swift`), like every seated game. There is one payload, `SeatedEnvelope<CribbageTable>`
+> (`CribbageV2GameState`), for two-person chats and group chats alike; the V1 sender/receiver payload,
+> `CribbageTranscriptLegacy` and the manager's own loading, joining and sending code are gone. Where this folder
+> describes V1, a "legacy" loader or the manager contract (README T2/T5, SPEC §3, §6.1 and amendments A3, A4, A6,
+> A8–A12), the base is the truth. The rules (SPEC §2), the scorer and the UI sections still describe the game.
+> Checks: `tools/engine-harness/run.sh` (engine, payload sizes, malformed tables) and
+> `docs/testing/table-harness/run.sh cribbage` (whole games through the real manager).
+
 This folder has everything an agent needs to build Cribbage as the 4th game in Card Games for iMessage. **Start here, then read `SPEC.md` (v1 sections + binding Amendments A1–A25).**
 
 ## Ground truth

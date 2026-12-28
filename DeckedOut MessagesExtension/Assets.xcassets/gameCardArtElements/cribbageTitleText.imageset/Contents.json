@@ -7,7 +7,12 @@
     {
       "filename" : "cribbageTitleTextChinese.png",
       "idiom" : "universal",
-      "locale" : "zh"
+      "locale" : "zh-Hans"
+    },
+    {
+      "filename" : "cribbageTitleTextChinese.png",
+      "idiom" : "universal",
+      "locale" : "zh-Hant"
     },
     {
       "filename" : "cribbageTitleTextKorean.png",

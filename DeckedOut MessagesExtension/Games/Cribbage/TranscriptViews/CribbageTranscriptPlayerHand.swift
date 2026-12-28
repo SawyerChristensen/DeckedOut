@@ -19,6 +19,9 @@ struct CribbageTranscriptPlayerHand: View {
     /// Whether the cards have moved apart, for the letters on their backs to be read.
     @State private var isSpread = false
 
+    /// Whether the cards are in the bubble yet.
+    @State private var isDealt = false
+
     // Constants tuned for the small iMessage bubble
     private let cardWidth: CGFloat = 84 //120 * 0.7
     private let cardHeight: CGFloat = 120
@@ -49,12 +52,18 @@ struct CribbageTranscriptPlayerHand: View {
                         .delay(Double(index) * 0.2),
                         value: turns
                     )
+                    .dealtIn(isDealt, index: index, count: cards.count, fromMiddle: multiplier * (cardWidth + spacing), lean: lean)
             }
         }
         .offset(y: isSpread ? -10 : 0)
         .animation(.spring(response: 0.8, dampingFraction: 1), value: isSpread)
         .environment(\.layoutDirection, .leftToRight) // a fan is not text: mirrored, each card would cover the corner index of the one before it
-        .task { try? await spellWords() }
+        .task {
+            do {
+                try await TranscriptDeal.deal($isDealt, count: cards.count)
+                try await spellWords()
+            } catch {} //the bubble is gone
+        }
     }
 
     // MARK: - Turning over

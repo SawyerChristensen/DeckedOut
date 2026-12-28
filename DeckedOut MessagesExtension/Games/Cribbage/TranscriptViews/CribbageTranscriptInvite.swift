@@ -8,32 +8,35 @@
 import SwiftUI
 
 struct CribbageTranscriptInvite: View {
-    var gameState: CribbageV2GameState? = nil
-    var inviterCardBackOverride: String? = nil //used by the legacy 1v1 path where gameState isn't passed in
+    let gameState: CribbageV2GameState
     var onHeightChange: ((CGFloat) -> Void)? = nil
 
-    private var joinedPlayerCount: Int { gameState?.seats.filter { $0 != CribbageManager.unclaimedSeat }.count ?? 0 }
-    private var totalPlayerCount: Int { gameState?.seats.count ?? 0 }
-    private var isWaitingForPlayers: Bool {
-        guard gameState != nil else { return false }
-        return joinedPlayerCount < totalPlayerCount
+    private var isWaitingForPlayers: Bool { gameState.hasOpenSeat } // a head-to-head invite has no seats to fill
+    /// The back of whoever sent this bubble: the inviter, or the player who has just joined.
+    private var senderCardBack: String? {
+        guard let seat = gameState.senderSeat, gameState.seats.indices.contains(seat) else { return nil }
+        return gameState.cardBacks[seat]
     }
-    private var inviterCardBack: String? {
-        if let override = inviterCardBackOverride { return override }
-        guard let backs = gameState?.seatCardBacks, joinedPlayerCount > 0 else { return nil }
-        let idx = joinedPlayerCount - 1
-        return backs.indices.contains(idx) ? backs[idx] : nil
+
+    /// What VoiceOver reads after the game's name: the invitation, and how many are in while there are seats to fill.
+    private var spokenValue: String {
+        let invitation = String(localized: "Let's Play Cribbage!", comment: "Cribbage invite transcript caption text")
+        guard isWaitingForPlayers else { return invitation }
+        return invitation + " " + String(localized: "Joined: \(gameState.claimedSeatCount) / \(gameState.seats.count)")
     }
 
     var body: some View {
         VStack() {
 
-            CribbageTranscriptInviteHand(cardBackName: inviterCardBack)
-                .offset(y: 40)
+            Color.clear
                 .frame(height: 150)
+                .overlay { //the fan is wider than the bubble: here it can't widen the line over it past the bubble's edges
+                    CribbageTranscriptInviteHand(cardBackName: senderCardBack)
+                        .offset(y: 40)
+                }
                 .overlay(alignment: .top) {
                     if isWaitingForPlayers {
-                        InviteJoinedText(joined: joinedPlayerCount, seats: totalPlayerCount)
+                        InviteJoinedText(joined: gameState.claimedSeatCount, seats: gameState.seats.count)
                     }
                 }
 
@@ -55,6 +58,7 @@ struct CribbageTranscriptInvite: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(Text("Cribbage", comment: "VoiceOver accessibility label for the Cribbage game invite transcript bubble"))
+        .accessibilityValue(Text(verbatim: spokenValue))
         .accessibilityInputLabels([
             Text("Cribbage", comment: "Voice Control input label – Cribbage game transcript bubble"),
             Text("Card Game", comment: "Voice Control input label – generic phrase for a card game"),

@@ -160,12 +160,6 @@
             "value" : "Game Bài"
           }
         },
-        "zh" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "纸牌游戏"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

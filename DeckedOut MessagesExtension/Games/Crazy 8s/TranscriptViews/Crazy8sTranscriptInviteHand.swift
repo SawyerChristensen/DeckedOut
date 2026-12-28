@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import Combine
 
 struct Crazy8sTranscriptInviteHand: View {
     var cardBackName: String? = nil
@@ -20,8 +19,8 @@ struct Crazy8sTranscriptInviteHand: View {
     // State to drive the animation
     @State private var isFlipped = false
     
-    // Timer
-    let timer = Timer.publish(every: 3.0, on: .main, in: .common).autoconnect()
+    /// Whether the cards are in the bubble yet.
+    @State private var isDealt = false
     
     // Fanning Constants
     private let cardWidth: CGFloat = 84 //120 * 0.7
@@ -68,12 +67,11 @@ struct Crazy8sTranscriptInviteHand: View {
                         .delay(Double(index) * 0.2),
                         value: isFlipped
                     )
+                    .dealtIn(isDealt, index: index, count: charCount, fromMiddle: (Double(index) - center) * (cardWidth + spacing), lean: lean)
             }
         }
         .environment(\.layoutDirection, DeckInviteChant.direction(of: words)) // spelled the way its letters read, whichever way the screen does
-        .onReceive(timer) { _ in
-            cycleWords()
-        }
+        .dealsIn($isDealt, count: charCount, pause: 0.8, every: 3.0) { cycleWords() }
     }
     
     func cycleWords() {

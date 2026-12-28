@@ -25,13 +25,12 @@ struct GolfPlayerHandView: View {
 
     // Callbacks
     var onDragChanged: ((Card, CGPoint) -> Void)? = nil
-    var onDragEnded: ((Card, CGPoint) -> Void)? = nil
+    var onDragEnded: ((Int, CGPoint) -> Void)? = nil //the slot, not the card: with two decks a hand can hold the same card twice
     var onCardTapped: ((Int) -> Void)? = nil
     var onSlotFrameChanged: ((Int, CGRect) -> Void)? = nil
     
     // For dragging
-    @State var draggedCard: Card?
-    @State var dragStartIndex: Int?
+    @State var draggedIndex: Int?
     @State var dragOffset: CGSize = .zero
     @State private var predictedDropIndex: Int?
     
@@ -59,7 +58,7 @@ struct GolfPlayerHandView: View {
                         
                         if index < cards.count {
                             let card = cards[index]
-                            let isDragging = draggedCard == card
+                            let isDragging = draggedIndex == index
                             let isAnimating = animatingCard == card
                             let isDeparting = departingIndex == index
                             let isFaceUp = faceUpIndices.contains(index)
@@ -92,15 +91,15 @@ struct GolfPlayerHandView: View {
                                     .gesture(
                                         DragGesture(coordinateSpace: .named(CribbageSpace.name))
                                             .onChanged { value in
-                                                if draggedCard == nil {
-                                                    draggedCard = card
+                                                if draggedIndex == nil {
+                                                    draggedIndex = index
                                                 }
                                                 dragOffset = value.translation
                                                 onDragChanged?(card, value.location)
                                             }
                                             .onEnded { value in
-                                                onDragEnded?(card, value.location)
-                                                draggedCard = nil
+                                                onDragEnded?(index, value.location)
+                                                draggedIndex = nil
                                                 dragOffset = .zero
                                             }
                                     )

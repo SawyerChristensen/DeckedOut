@@ -7,16 +7,20 @@ func runFuzz(gamesPerCount: Int) {
     var winsAfter: [String: Int] = [:]
     var directions: [Int: Int] = [:]
     var totalHands = 0, maxHands = 0, totalDecisions = 0, turns = 0
+    var shortGames = 0, shortHands = 0
     let encoder = JSONEncoder(), decoder = JSONDecoder()
 
     for game in 0..<gamesPerCount {
         let seed = UInt64(game) &* 2_654_435_761 &+ 1 // < 2^53, JSON-safe
         var rng = HarnessRNG(state: seed ^ 0xC0FFEE)
-        var table = HeartsTable.newGame(seed: seed)
+        // One game in five is a short one, so the target a table carries is what ends it.
+        let target = game % 5 == 4 ? 50 : HeartsTable.standardTargetScore
+        var table = HeartsTable.newGame(seed: seed, targetScore: target)
         let ctx = "fuzz seed=\(seed)"
         // One game in four has a greedy seat that passes and plays its highest cards, so moon shots happen.
         let greedySeat: Int? = game % 4 == 0 ? (game / 4) % 4 : nil
         checkInvariants(table, "\(ctx) deal")
+        check(table.isWellFormed, "\(ctx): the deal isn't well formed")
 
         var history: [(HeartsDecision, Int)] = []
         var allSteps: [HeartsStep] = []
@@ -35,6 +39,8 @@ func runFuzz(gamesPerCount: Int) {
 
             check(!steps.isEmpty, "\(ctx): no steps")
             check(steps.last?.after == table, "\(ctx): last step's table != final table")
+            // Every table a message can carry passes the payload's own check, or the game would be unreadable.
+            check(table.isWellFormed, "\(ctx): the table after \(decision) by seat \(actor) isn't well formed")
 
             if case .play(let card) = decision {
                 if !handHasPlayed { check(card == c("2C"), "\(ctx): a hand opened with \(name(card)), not the 2♣"); handHasPlayed = true }
@@ -61,6 +67,9 @@ func runFuzz(gamesPerCount: Int) {
                     check(result.totalsAfter == step.after.scores, "\(ctx): totalsAfter != scores")
                     check(zip(previousScores, result.scoreDelta).map(+).elementsEqual(step.after.scores), "\(ctx): scoreDelta doesn't add up")
                     check(step.after.scores.indices.allSatisfy { step.after.scores[$0] >= previousScores[$0] }, "\(ctx): a score decreased")
+                    let low = result.totalsAfter.min()!
+                    check(result.isTieBreak == (result.totalsAfter.max()! >= target && result.totalsAfter.filter { $0 == low }.count > 1),
+                          "\(ctx): isTieBreak \(result.isTieBreak) for totals \(result.totalsAfter)")
                     if let moon = result.moonShooter {
                         eventCounts["moon", default: 0] += 1
                         check(result.points[moon] == 26 && result.scoreDelta[moon] == 0
@@ -79,8 +88,14 @@ func runFuzz(gamesPerCount: Int) {
                 previousBroken = step.after.heartsBroken
                 before = step.after
             }
-            if steps.count > 1, case .newDeal = steps.last!.event, case .handScored = steps[steps.count - 2].event,
-               previousScores.max()! >= HeartsTable.winningScore { eventCounts["tieForLowest", default: 0] += 1 }
+            if steps.count > 1, case .handScored(let result) = steps[steps.count - 2].event {
+                if case .newDeal = steps.last!.event {
+                    check(result.isTieBreak == (previousScores.max()! >= target), "\(ctx): dealt on at \(previousScores) with isTieBreak \(result.isTieBreak)")
+                    if result.isTieBreak { eventCounts["tieForLowest", default: 0] += 1 }
+                } else {
+                    check(!result.isTieBreak && previousScores.max()! >= target, "\(ctx): the game ended at \(previousScores), target \(target)")
+                }
+            }
             if case .gameWon = steps.last!.event, steps.count > 1 { winsAfter[kind(steps[steps.count - 2].event), default: 0] += 1 }
 
             history.append((decision, actor))
@@ -105,9 +120,11 @@ func runFuzz(gamesPerCount: Int) {
             }
         }
         check(table.phase == .gameOver, "\(ctx): game didn't finish")
+        check(table.targetScore == target && table.scores.max()! >= target, "\(ctx): finished at \(table.scores) with target \(target)")
+        if target == 50 { shortGames += 1; shortHands += table.handNumber + 1 }
 
         // Determinism: the same seed and decisions give the same steps and table.
-        var again = HeartsTable.newGame(seed: seed)
+        var again = HeartsTable.newGame(seed: seed, targetScore: target)
         var againSteps: [HeartsStep] = []
         for (decision, seat) in history { againSteps += (try? again.apply(decision, by: seat)) ?? [] }
         check(again == table && againSteps == allSteps, "\(ctx): not deterministic")
@@ -120,6 +137,7 @@ func runFuzz(gamesPerCount: Int) {
     let games = Double(gamesPerCount)
     print(String(format: "fuzz: %d games, %.1f hands avg (max %d), %.0f decisions avg, %.1f messages avg",
                  gamesPerCount, Double(totalHands) / games, maxHands, Double(totalDecisions) / games, Double(turns) / games))
+    if shortGames > 0 { print(String(format: "fuzz: %d of them to 50, %.1f hands avg", shortGames, Double(shortHands) / Double(shortGames))) }
     // SPEC §2.4 expects roughly 5-10 hands (allow up to 60) for real play; random play plus the greedy seat
     // isn't real play, so the only hard limit is the loop's own runaway cap above.
     check(maxHands <= 200, "fuzz: a game took \(maxHands) hands")

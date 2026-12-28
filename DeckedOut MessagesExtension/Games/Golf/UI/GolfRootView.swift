@@ -16,6 +16,11 @@ struct GolfRootView: View {
     }
 
     var body: some View {
+        TableShapeReader(splitsWhenOpen: true) { screen }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
         if game.needsToJoin || game.isSettlingAfterJoin {
             JoinGameView(
                 game: game,

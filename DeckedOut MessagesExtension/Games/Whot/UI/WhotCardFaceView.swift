@@ -7,12 +7,13 @@
 
 import SwiftUI
 
-/// Draws a `WhotCard`'s face programmatically — no raster art (SPEC §5, §7.3): a rounded-rect background, the suit
-/// glyph large and centered, or a "WHOT" wordmark for a wild card, plus the number mirrored into two opposite
-/// corners (like a real card's corner indices) except a Whot card, which just shows its number once, small.
+/// Draws a `WhotCard`'s face in code, with no raster art: a white card, the shape large in the middle (or the
+/// "WHOT" wordmark for a wild card), and in two opposite corners an index of the number over the shape (a "W" for a
+/// wild card). The index is what a fanned hand shows of a covered card, so it carries the shape and not only its
+/// colour.
 ///
-/// This is a deliberate v1 placeholder look (SPEC §7.3 leaves the permanent style to a HUMAN decision), but it's the
-/// actual rendering path, not a stand-in image: Whot has no raster front at all, unlike every other game here.
+/// The look is a placeholder until the game has painted faces, but it is the real drawing path, not a stand-in
+/// image: Whot has no raster front at all, unlike every other game here.
 struct WhotCardFaceView: View {
     let card: WhotCard
     var cardHeight: CGFloat = 150
@@ -40,41 +41,49 @@ struct WhotCardFaceView: View {
             CardOutline()
                 .stroke(accent.opacity(0.4), lineWidth: max(1, cardHeight * 0.012))
 
-            if card.isWhot {
-                VStack(spacing: cardHeight * 0.03) {
-                    Text(verbatim: "WHOT")
-                        .font(.system(size: cardHeight * 0.15, weight: .black, design: .rounded))
-                        .foregroundStyle(.black)
-                    Text(verbatim: "\(card.number)")
-                        .font(.system(size: cardHeight * 0.09, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.black.opacity(0.7))
-                }
-            } else {
-                Image(systemName: card.suit!.sfSymbolName)
+            if let suit = card.suit {
+                Image(systemName: suit.sfSymbolName)
                     .font(.system(size: cardHeight * 0.34))
                     .foregroundStyle(accent)
-
-                VStack {
-                    HStack {
-                        corner
-                        Spacer()
-                    }
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        corner.rotationEffect(.degrees(180))
-                    }
-                }
-                .padding(cardHeight * 0.07)
+            } else {
+                Text(verbatim: "WHOT")
+                    .font(.system(size: cardHeight * 0.15, weight: .black, design: .rounded))
+                    .foregroundStyle(.black)
             }
+
+            VStack {
+                HStack {
+                    corner
+                    Spacer()
+                }
+                Spacer()
+                HStack {
+                    Spacer()
+                    corner.rotationEffect(.degrees(180))
+                }
+            }
+            .padding(.horizontal, cardHeight * 0.04)
+            .padding(.vertical, cardHeight * 0.035)
         }
         .frame(width: cardWidth, height: cardHeight)
         .clipShape(CardOutline())
+        .environment(\.layoutDirection, .leftToRight) // a card's index is at its top left in every language, in the bubble as on the table
     }
 
+    /// The number over the shape, narrow enough to show in the strip a fanned card leaves of the one under it.
     private var corner: some View {
-        Text(verbatim: "\(card.number)")
-            .font(.system(size: cardHeight * 0.1, weight: .bold, design: .rounded))
-            .foregroundStyle(accent)
+        VStack(spacing: -cardHeight * 0.01) {
+            Text(verbatim: "\(card.number)")
+                .font(.system(size: cardHeight * 0.115, weight: .bold, design: .rounded))
+            if let suit = card.suit {
+                Image(systemName: suit.sfSymbolName)
+                    .font(.system(size: cardHeight * 0.07, weight: .bold))
+            } else {
+                Text(verbatim: "W")
+                    .font(.system(size: cardHeight * 0.085, weight: .black, design: .rounded))
+            }
+        }
+        .foregroundStyle(accent)
+        .fixedSize()
     }
 }

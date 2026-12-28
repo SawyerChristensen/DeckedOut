@@ -7,7 +7,12 @@
     {
       "filename": "ginRummyTitleTextChinese.png",
       "idiom": "universal",
-      "locale": "zh"
+      "locale": "zh-Hans"
+    },
+    {
+      "filename": "ginRummyTitleTextChinese.png",
+      "idiom": "universal",
+      "locale": "zh-Hant"
     },
     {
       "filename": "ginRummyTitleTextFrench.png",

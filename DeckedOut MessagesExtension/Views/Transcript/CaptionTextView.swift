@@ -8,6 +8,16 @@
 import SwiftUI
 import Combine
 
+extension EnvironmentValues {
+    /// Set on everything drawn into a `BubblePicture`: no caption bar (Messages puts the message's own caption under
+    /// the picture), and nothing that listens to the phone or runs on a clock.
+    @Entry var isBubblePicture = false
+
+    /// Whose deck a `BubblePicture`'s cards are from, by its back: the next player's, since the picture is of their
+    /// table. Nil everywhere else, where a card with no back of its own is from this player's equipped deck.
+    @Entry var pictureDeck: String? = nil
+}
+
 struct CaptionTextView: View { //this is currently but not as originally designed. currently, multiline view does not actually force multiple lines. what it does do is get rid of the mirroring in front of the text so that it is at least visually balanced in larger accessibility settings. it doesnt need to be changed, but multiline view triggers without actually forcing a multiline view
     let isWaiting: Bool
     let altText: String //if we are not waiting...
@@ -19,11 +29,16 @@ struct CaptionTextView: View { //this is currently but not as originally designe
     /// heuristic only works on the raw English key.
     var isFinalOverride: Bool? = nil
     @State private var dotCount = 0
+    @Environment(\.isBubblePicture) private var isBubblePicture
     let timer = Timer.publish(every: 0.6, on: .main, in: .common).autoconnect()
 
     private var isFinal: Bool { isFinalOverride ?? altText.contains("won") }
 
     var body: some View {
+        if !isBubblePicture { caption } //Messages puts the message's own caption under its picture
+    }
+
+    private var caption: some View {
         Group {
             if isWaiting && !isFinal {
                 ViewThatFits(in: .horizontal) {
@@ -38,7 +53,9 @@ struct CaptionTextView: View { //this is currently but not as originally designe
             }
         }
         .font(.body)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2) // the largest at which the longest word ("dell'avversario", "motstanderen") still fits a bubble whole
         .fontWeight(.medium)
+        .multilineTextAlignment(.center) // a long caption wraps in a narrow bubble
         .foregroundColor(.primary)
         .padding(.top, 6)
         .padding(.bottom, 12)

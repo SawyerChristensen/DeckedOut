@@ -40,14 +40,14 @@ enum PageFelt {
         // On the layer rather than as the view's colour: the render server fills it from the one
         // tile, at any size. The view's own colour goes, so UIKit never paints it back over this.
         page.backgroundColor = nil
-        page.layer.backgroundColor = cloth
+        page.layer.backgroundColor = color?.cgColor
     }
 
     /// PocketPoker's cloth (`feltTile`, a copy of PocketPokerKit's) at its weave (0.4 points a pixel), as a colour. Decoded once.
-    private static let cloth: CGColor? = {
+    static let color: UIColor? = {
         guard let tile = UIImage(named: "feltTile", in: .kit, with: nil)?.preparingForDisplay()?.cgImage
         else { return nil }
-        return UIColor(patternImage: UIImage(cgImage: tile, scale: 1 / 0.4, orientation: .up)).cgColor
+        return UIColor(patternImage: UIImage(cgImage: tile, scale: 1 / 0.4, orientation: .up))
     }()
 }
 

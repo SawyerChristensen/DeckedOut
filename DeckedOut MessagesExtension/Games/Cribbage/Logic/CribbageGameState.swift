@@ -7,82 +7,82 @@
 
 import Foundation
 
-// The message payloads. Foundation-only (like CribbageEngine) so the engine harness can size-check real payloads.
+// The message payload is the one every table game sends (`SeatedEnvelope`, Utility/SeatedTable.swift), holding a
+// `CribbageTable`. Two people play head to head with no lobby, a chat of three plays three-handed, and a bigger
+// one seats four in partnerships while everyone else watches.
 //
-// Rules for changing these: bump `currentSchemaVersion` when older apps can no longer play a payload correctly,
-// and make every new field Optional so older payloads still decode.
+// Rules for changing it: bump `schemaVersion` when older apps can no longer play a payload correctly, and make
+// every new field of the table or a decision Optional so older payloads still decode.
 
-// V1: 1v1 snapshot. Seat 0 is the player who created the game; seat 1 is the other player.
-struct CribbageGameState: Codable, BasicGameState {
-    static let currentSchemaVersion = 1
+typealias CribbageV2GameState = SeatedEnvelope<CribbageTable>
 
-    let schemaVersion: Int
-    let sessionID: UUID
-    let turnNumber: Int
-    let senderSeat: Int                    // seat (0 or 1) of the player who sent this message
-    let table: CribbageTable               // authoritative, after the sender's turn
-    let turnStartTable: CribbageTable?     // the table when the sender's turn began; nil on the invite
-    let turnDecisions: [CribbageDecision]  // what the sender chose this turn, in order; [] on the invite
-    let senderCardBack: String?            // the card-back the sender has equipped
-    let receiverCardBack: String?          // the sender's last-known back for the other player, so reopening your own message keeps their theme
+extension CribbageStep: SeatedStep {}
 
-    var deck: [Card] { table.deck }
-    var discardPile: [Card] { [] }         // cribbage has no discard pile; keeps MVC's summary off "Discarded X of Y"
+extension CribbageTable: SeatedTable {
+    static var schemaVersion: Int { 1 }
+    var seatCount: Int { playerCount }
+    var isOver: Bool { phase == .gameOver }
 
-    enum CodingKeys: String, CodingKey {
-        case schemaVersion, sessionID, turnNumber, senderSeat, table, turnStartTable, turnDecisions, senderCardBack, receiverCardBack
+    /// A table as the engine leaves it between decisions. Anything else (a payload someone altered, or one a
+    /// later version wrote differently) is refused before a view or the engine can index into it.
+    var isWellFormed: Bool {
+        guard (2...4).contains(playerCount), (0..<Self.handLimit).contains(handNumber) else { return false }
+        let seats = 0..<playerCount
+        let teams = 0..<teamCount
+        guard seats.contains(dealer),
+              hands.count == playerCount, keptHands.count == playerCount, playedCards.count == playerCount, saidGo.count == playerCount,
+              scores.count == teamCount, previousScores.count == teamCount else { return false }
+        guard nextToPlay.map(seats.contains) ?? true, lastPlayer.map(seats.contains) ?? true,
+              winningTeam.map(teams.contains) ?? true else { return false }
+
+        // The back peg trails the front one. The game ends at the first 121, and only then is there a winner. Every
+        // hand that was finished pegged at least a point for its last card.
+        guard zip(scores, previousScores).allSatisfy({ score, previous in
+            (0...Self.winningScore).contains(score) && (score == 0 ? previous == 0 : (0..<score).contains(previous))
+        }) else { return false }
+        guard teams.allSatisfy({ (scores[$0] == Self.winningScore) == (winningTeam == $0) }),
+              (winningTeam != nil) == (phase == .gameOver), handNumber <= scores.reduce(0, +) else { return false }
+
+        // Every card is in one place only: a hand, the cards its seat has played, the crib, or the cut (which is
+        // the starter once it is turned).
+        guard hands.allSatisfy({ $0.count <= handSize }), playedCards.allSatisfy({ $0.count <= 4 }), (0...31).contains(count) else { return false }
+        var seen = Set<Int>()
+        for card in Array(hands.joined()) + Array(playedCards.joined()) + crib + [cutCard] {
+            guard seen.insert(card.id).inserted else { return false }
+        }
+        guard starter == nil || starter == cutCard else { return false }
+
+        // A seat that has discarded kept four cards, which are the ones it holds and has played. The crib holds
+        // what was discarded to it (and the deck's card, with three players).
+        let discarded = seats.filter { !keptHands[$0].isEmpty }
+        guard crib.count == (playerCount == 3 ? 1 : 0) + cardsToDiscard * discarded.count,
+              discarded.allSatisfy({ seat in
+                  keptHands[seat].count == 4 && hands[seat].count + playedCards[seat].count == 4
+                      && Set(keptHands[seat].map(\.id)) == Set((hands[seat] + playedCards[seat]).map(\.id))
+              }) else { return false }
+
+        // The count is what its cards add up to. They were all played this hand, the newest by the last seat to play.
+        let playedIDs = Set(playedCards.joined().map(\.id))
+        guard Set(countCards.map(\.id)).count == countCards.count, countCards.allSatisfy({ playedIDs.contains($0.id) }),
+              count == countCards.reduce(0, { $0 + CribbageScorer.countingValue($1) }),
+              (lastPlayer == nil) == playedIDs.isEmpty else { return false }
+        if let newest = countCards.last, lastPlayer.map({ playedCards[$0].last == newest }) != true { return false }
+
+        switch phase {
+        case .discarding:
+            // Someone still has to discard, each seat holds a full hand or the four it kept, and nothing has been cut or played.
+            guard starter == nil, actor != nil, nextToPlay == nil, playedIDs.isEmpty else { return false }
+            return seats.allSatisfy { keptHands[$0].isEmpty ? hands[$0].count == handSize : hands[$0] == keptHands[$0] }
+        case .pegging:
+            // The seat to play always has a card it can lay: the engine never leaves the turn with one that doesn't.
+            return starter != nil && discarded.count == playerCount && nextToPlay.map(canPlay) == true
+        case .gameOver:
+            // No game ends before the cut: the first points anyone can score are for the starter.
+            return starter != nil && discarded.count == playerCount && nextToPlay == nil
+        }
     }
-}
 
-extension CribbageGameState {
-    // Tolerant decoding: a decision or start table this version can't read only costs the animation, never the game.
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        schemaVersion = (try? c.decodeIfPresent(Int.self, forKey: .schemaVersion)) ?? 1
-        sessionID = try c.decode(UUID.self, forKey: .sessionID)
-        turnNumber = try c.decode(Int.self, forKey: .turnNumber)
-        senderSeat = try c.decode(Int.self, forKey: .senderSeat) //required: this is what keeps a V2 payload from decoding as V1
-        table = try c.decode(CribbageTable.self, forKey: .table)
-        turnStartTable = (try? c.decodeIfPresent(CribbageTable.self, forKey: .turnStartTable)) ?? nil
-        turnDecisions = (try? c.decode([CribbageDecision].self, forKey: .turnDecisions)) ?? []
-        senderCardBack = try? c.decodeIfPresent(String.self, forKey: .senderCardBack)
-        receiverCardBack = try? c.decodeIfPresent(String.self, forKey: .receiverCardBack)
-    }
-}
-
-// V2: Seat-based groupchat snapshot
-struct CribbageV2GameState: Codable, V2GameState {
-    let schemaVersion: Int
-    let sessionID: UUID
-    let turnNumber: Int
-    let seats: [UUID]
-    let seatCardBacks: [String]?           // parallel to seats
-    let table: CribbageTable
-    let turnStartTable: CribbageTable?
-    let turnDecisions: [CribbageDecision]
-    let lastActorSeat: Int?                // seat that made turnDecisions; nil for invite/join messages
-
-    var deck: [Card] { table.deck }
-    var discardPile: [Card] { [] }
-    var hands: [[Card]] { table.hands }
-    var currentSeatIndex: Int { table.actor ?? 0 }
-
-    enum CodingKeys: String, CodingKey {
-        case schemaVersion, sessionID, turnNumber, seats, seatCardBacks, table, turnStartTable, turnDecisions, lastActorSeat
-    }
-}
-
-extension CribbageV2GameState {
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        schemaVersion = (try? c.decodeIfPresent(Int.self, forKey: .schemaVersion)) ?? 1
-        sessionID = try c.decode(UUID.self, forKey: .sessionID)
-        turnNumber = try c.decode(Int.self, forKey: .turnNumber)
-        seats = try c.decode([UUID].self, forKey: .seats) //required: this is what keeps a V1 payload from decoding as V2
-        seatCardBacks = try? c.decodeIfPresent([String].self, forKey: .seatCardBacks)
-        table = try c.decode(CribbageTable.self, forKey: .table)
-        turnStartTable = (try? c.decodeIfPresent(CribbageTable.self, forKey: .turnStartTable)) ?? nil
-        turnDecisions = (try? c.decode([CribbageDecision].self, forKey: .turnDecisions)) ?? []
-        lastActorSeat = try? c.decodeIfPresent(Int.self, forKey: .lastActorSeat)
-    }
+    /// More hands than a game to 121 can last (every hand pegs at least one point, and at most three sides can be
+    /// short of 121 when one gets there); keeps a hand number from a payload inside what the shuffle can take.
+    private static let handLimit = 400
 }

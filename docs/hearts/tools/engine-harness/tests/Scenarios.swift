@@ -16,6 +16,10 @@ func runScenarios() {
     queenTrickScoring()
     tieForLowestKeepsDealing()
     gameEndingHand()
+    targetScoreIsTheTables()
+    wonTrickLeavesTheTable()
+    refusalReasons()
+    shufflesAreIndependent()
     illegalDecisions()
     print("scenarios done (\(failures) failures so far)")
 }
@@ -230,6 +234,7 @@ private func tieForLowestKeepsDealing() {
     _ = play(&t, "2D", by: 0, ctx); _ = play(&t, "3D", by: 1, ctx); _ = play(&t, "4D", by: 2, ctx)
     let steps = play(&t, "5D", by: 3, ctx)
     expectEvents(steps, ["play(3:5D)", "trickWon(3)", "handScored", "newDeal(2)"], ctx)
+    if case .handScored(let result) = steps[2].event { check(result.isTieBreak, "\(ctx): the result doesn't say it's a tie-break") }
     check(t.winningSeat == nil && t.phase == .passing && t.handNumber == 1 && t.dealer == 2, "\(ctx): state")
     check(t.scores == [100, 50, 50, 90] && t.actor == 3, "\(ctx): scores \(t.scores) actor \(String(describing: t.actor))")
 }
@@ -242,10 +247,115 @@ private func gameEndingHand() {
     _ = play(&t, "2D", by: 0, ctx); _ = play(&t, "3D", by: 1, ctx); _ = play(&t, "4D", by: 2, ctx)
     let steps = play(&t, "5D", by: 3, ctx)
     expectEvents(steps, ["play(3:5D)", "trickWon(3)", "handScored", "gameWon(2)"], ctx)
+    if case .handScored(let result) = steps[2].event { check(!result.isTieBreak, "\(ctx): a decided game called a tie-break") }
     check(t.scores == [100, 90, 68, 73], "\(ctx): scores \(t.scores)")
     check(t.phase == .gameOver && t.winningSeat == 2 && t.actor == nil, "\(ctx): final state")
     expectThrow("\(ctx): play after game over", .wrongPhase) { var copy = t; _ = try copy.apply(.play(c("2D")), by: 0) }
     expectThrow("\(ctx): pass after game over", .wrongPhase) { var copy = t; _ = try copy.apply(.pass(cs("2D 3D 4D")), by: 0) }
+}
+
+/// The target is the table's own, set when the game is made: a game to 50 ends at 50, and the standard one doesn't.
+private func targetScoreIsTheTables() {
+    let ctx = "target score"
+    check(HeartsTable.newGame(seed: 1).targetScore == 100 && HeartsTable.newGame(seed: 1, targetScore: 50).targetScore == 50, "\(ctx): newGame")
+    for (target, ends) in [(50, true), (100, false)] {
+        var t = heartsTable(targetScore: target, dealer: 2, hands: ["2D", "3D", "4D", "5D"], trickLeader: 0, trickNumber: 12,
+                            handPoints: [5, 10, 8, 3], scores: [45, 30, 20, 26])
+        _ = play(&t, "2D", by: 0, ctx); _ = play(&t, "3D", by: 1, ctx); _ = play(&t, "4D", by: 2, ctx)
+        let steps = play(&t, "5D", by: 3, ctx)
+        expectEvents(steps, ["play(3:5D)", "trickWon(3)", "handScored", ends ? "gameWon(2)" : "newDeal(3)"], "\(ctx) \(target)")
+        check(t.scores == [50, 40, 28, 29] && (t.phase == .gameOver) == ends && t.targetScore == target, "\(ctx) \(target): \(t.scores) \(t.phase)")
+    }
+    // The target survives the message.
+    let short = HeartsTable.newGame(seed: 9, targetScore: 50)
+    let decoded = (try? JSONEncoder().encode(short)).flatMap { try? JSONDecoder().decode(HeartsTable.self, from: $0) }
+    check(decoded == short && decoded?.targetScore == 50, "\(ctx): JSON round trip")
+}
+
+/// A won trick is gone from the table in its own step, on the hand's last trick as on any other, so nothing
+/// can show the four cards again after they've been swept.
+private func wonTrickLeavesTheTable() {
+    for trickNumber in [4, 12] {
+        let ctx = "won trick \(trickNumber + 1)"
+        var t = heartsTable(hands: trickNumber == 12 ? ["2D", "3D", "4D", "5D"] : ["2D 2S", "3D 3S", "4D 4S", "5D 5S"],
+                            trickLeader: 0, trickNumber: trickNumber, handPoints: trickNumber == 12 ? [26, 0, 0, 0] : [0, 0, 0, 0])
+        _ = play(&t, "2D", by: 0, ctx); _ = play(&t, "3D", by: 1, ctx); _ = play(&t, "4D", by: 2, ctx)
+        let steps = play(&t, "5D", by: 3, ctx)
+        guard steps.count >= 2, case .trickWon(let seat, let cards, _) = steps[1].event else { check(false, "\(ctx): no trickWon"); continue }
+        check(seat == 3 && cards.map { $0.map(name) ?? "-" } == ["2D", "3D", "4D", "5D"], "\(ctx): the event doesn't carry the trick")
+        check(steps[0].after.currentTrick.allSatisfy { $0 != nil }, "\(ctx): the fourth card never lay on the table")
+        check(steps[1].after.currentTrick.allSatisfy { $0 == nil }, "\(ctx): the trick is still on the table after it was won")
+        check(steps.dropFirst(2).allSatisfy { $0.after.currentTrick.allSatisfy { $0 == nil } }, "\(ctx): the trick came back")
+    }
+}
+
+/// Why a card is refused, for the hint a refused tap gets. A legal card, or one that isn't the seat's to play, has no reason.
+private func refusalReasons() {
+    let ctx = "refusal"
+    let opening = heartsTable(hands: ["2C 9C 5D", "3C", "4C", "5C"], trickLeader: 0, trickNumber: 0)
+    check(opening.refusal(of: c("9C"), forSeat: 0) == .mustLeadTwoOfClubs, "\(ctx): opening with another club")
+    check(opening.refusal(of: c("2C"), forSeat: 0) == nil, "\(ctx): the 2♣ itself")
+    check(opening.refusal(of: c("3C"), forSeat: 1) == nil, "\(ctx): not that seat's turn")
+
+    let follow = heartsTable(hands: ["2C", "5H 9C", "4C", "6C"], currentTrick: [c("2C"), nil, nil, nil], trickLeader: 0, trickNumber: 0)
+    check(follow.refusal(of: c("5H"), forSeat: 1) == .mustFollow(.clubs), "\(ctx): a heart with a club in hand")
+
+    let void = heartsTable(hands: ["2C 9C", "5H QS 7D 3S", "4C", "6C"], currentTrick: [c("2C"), nil, nil, nil], trickLeader: 0, trickNumber: 0)
+    check(void.refusal(of: c("QS"), forSeat: 1) == .noPointsOnFirstTrick && void.refusal(of: c("5H"), forSeat: 1) == .noPointsOnFirstTrick,
+          "\(ctx): points on the first trick")
+    check(void.refusal(of: c("7D"), forSeat: 1) == nil && void.refusal(of: c("AS"), forSeat: 1) == nil, "\(ctx): a legal card, a card not in hand")
+
+    let unbroken = heartsTable(hands: ["5H 7D", "4D 5D", "6D 7D", "8D 9D"], trickLeader: 0, trickNumber: 3)
+    check(unbroken.refusal(of: c("5H"), forSeat: 0) == .heartsNotBroken, "\(ctx): leading a heart early")
+
+    let later = heartsTable(hands: ["7D", "5H 4S 9D", "6D", "8D"], currentTrick: [c("9S"), nil, nil, nil], trickLeader: 0, trickNumber: 3)
+    check(later.refusal(of: c("5H"), forSeat: 1) == .mustFollow(.spades), "\(ctx): off suit with the suit in hand")
+    // Every refused card of a real game has a reason, and every legal one has none.
+    var rng = HarnessRNG(state: 77)
+    var t = HeartsTable.newGame(seed: 31)
+    var refused = 0
+    while let actor = t.actor, t.handNumber < 3 {
+        if t.phase == .passing { _ = try! t.apply(.pass(Array(t.hands[actor].shuffled(using: &rng).prefix(3))), by: actor); continue }
+        let legal = t.legalPlays(forSeat: actor)
+        for card in t.hands[actor] {
+            check((t.refusal(of: card, forSeat: actor) == nil) == legal.contains(card), "\(ctx): \(name(card)) legal \(legal.contains(card)) but refusal \(String(describing: t.refusal(of: card, forSeat: actor)))")
+            if !legal.contains(card) { refused += 1 }
+        }
+        _ = try! t.apply(.play(legal.randomElement(using: &rng)!), by: actor)
+    }
+    check(refused > 100, "\(ctx): only \(refused) refused cards seen")
+}
+
+/// Each hand has a shuffle of its own. Seeding hand h+1 one generator step after hand h gave it hand h's draws
+/// shifted by one, and a seat then shared more cards with its own earlier hands than chance allows (3.31-3.37
+/// against 13 * 13 / 52 = 3.25). The shuffle can never change once a version has shipped, so this is pinned here.
+private func shufflesAreIndependent() {
+    let ctx = "shuffle"
+    let increment: UInt64 = 0x9E37_79B9_7F4A_7C15
+    for seed: UInt64 in [0, 5, 123_456_789] {
+        check(HeartsTable.shuffledDeck(seed: seed &+ increment, hand: 0) != HeartsTable.shuffledDeck(seed: seed, hand: 1),
+              "\(ctx): hand 1 of seed \(seed) is hand 0 of the next seed")
+        let deck = HeartsTable.shuffledDeck(seed: seed, hand: 2)
+        check(Set(deck.map(\.id)).count == 52 && deck == HeartsTable.shuffledDeck(seed: seed, hand: 2), "\(ctx): not a deterministic 52-card deck")
+    }
+    /// The four hands of a deal, as `deal()` hands them out: one card at a time from the end of the deck, left of the dealer first.
+    func hands(seed: UInt64, hand: Int) -> [Set<Int>] {
+        var deck = HeartsTable.shuffledDeck(seed: seed, hand: hand)
+        var dealt = Array(repeating: Set<Int>(), count: 4)
+        for _ in 0..<13 { for offset in 1...4 { dealt[(hand + offset) % 4].insert(deck.removeLast().id) } }
+        return dealt
+    }
+    check(hands(seed: 42, hand: 0) == HeartsTable.newGame(seed: 42).hands.map { Set($0.map(\.id)) }, "\(ctx): the test deals differently from the engine")
+    for gap in 1...8 {
+        var shared = 0, samples = 0
+        for game in 0..<6000 {
+            let seed = UInt64(game) &* 2_654_435_761 &+ 1
+            let earlier = hands(seed: seed, hand: 0), later = hands(seed: seed, hand: gap)
+            for seat in 0..<4 { shared += earlier[seat].intersection(later[seat]).count; samples += 1 }
+        }
+        let mean = Double(shared) / Double(samples) // sd of the mean over 24,000 samples is about 0.009
+        check(abs(mean - 3.25) < 0.04, "\(ctx): a seat shares \(mean) cards with its hand \(gap) deals earlier (3.25 by chance)")
+    }
 }
 
 /// Illegal decisions throw the right error and leave the table untouched.

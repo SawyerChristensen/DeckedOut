@@ -14,6 +14,8 @@ struct GinOpponentsArcView: View {
 
     let discardPileZone: CGRect
     let deckZone: CGRect
+    var around: CGFloat? = nil // the height they share with the deck, which they sit around, on a split table
+    @Environment(\.tableShape) private var shape
 
     private var opponentCount: Int { max(game.seats.count - 1, 1) }
 
@@ -26,13 +28,27 @@ struct GinOpponentsArcView: View {
         return result
     }
 
-    private var handScale: CGFloat { return 1.0 / sqrt(CGFloat(opponentCount)) } // 1 = 1.0, 2 = 0.71, 3 = 0.58, 4 = 0.5, 5 = 0.45...
+    /// Over the deck and the player's own hand on an iPhone Duo, or on a half folded one's upper half.
+    private var rows: SeatRows? {
+        guard shape.isDuo, around == nil else { return nil }
+        return SeatRows(count: opponentCount, width: screenWidth, height: shape.crease.map { $0.upperHeight - 36 } ?? shape.size.height - 410)
+    }
+    private var handScale: CGFloat { return rows?.handScale ?? (around == nil ? 1.0 / sqrt(CGFloat(opponentCount)) : SeatArc.handScale(of: opponentCount)) } // 1 = 1.0, 2 = 0.71, 3 = 0.58, 4 = 0.5, 5 = 0.45...
     private var scaledCardHeight: CGFloat { 150 * handScale }
     private var screenWidth: CGFloat {
-        game.extensionWidth
+        shape.size.width
     }
     private var frameHeight: CGFloat {
-        return (100 / handScale) + 20 // the addition for spacing beyond the arc
+        return around ?? rows?.height ?? (100 / handScale) + 20 // the addition for spacing beyond the arc
+    }
+    /// What one hand has of it: on a split table two stand side by side, and with more the outer ones stand upright.
+    private var handWidth: CGFloat {
+        guard let around else { return rows?.handWidth ?? screenWidth }
+        if opponentCount == 2 { return screenWidth / 2 - 10 }
+        return min(around - 16, arcAroundDeck.length / CGFloat(opponentCount - 1) - scaledCardHeight * 0.4)
+    }
+    private var arcAroundDeck: SeatArc {
+        SeatArc(rx: (screenWidth - scaledCardHeight) / 2 - 34, ry: (frameHeight - scaledCardHeight) / 2 - 20) // the outer hands are level with the middle of it all
     }
 
     // MARK: 1v1 view
@@ -75,6 +91,7 @@ struct GinOpponentsArcView: View {
                             deckZone: deckZone,
                             sizeScale: handScale,
                             handRotation: pos.rotation,
+                            availableWidth: handWidth,
                             cardBackName: game.cardBack(forSeat: seatIndex)
                         )
                     } else if seatIndex < game.allHands.count {
@@ -105,6 +122,20 @@ struct GinOpponentsArcView: View {
             return OpponentPlacement(x: 0, y: 0, rotation: 0)
         }
 
+        if around != nil && count == 2 { //side by side over the deck
+            let side: CGFloat = index == 0 ? -1 : 1
+            return OpponentPlacement(x: side * screenWidth / 4, y: (scaledCardHeight - frameHeight) / 2 + 22, rotation: Double(side) * 5)
+        }
+
+        if around != nil {
+            let seat = arcAroundDeck.seat(index, of: count)
+            return OpponentPlacement(x: seat.x, y: seat.y, rotation: seat.degrees)
+        }
+
+        if let seat = rows?.seat(index) {
+            return OpponentPlacement(x: seat.x, y: seat.y, rotation: seat.degrees)
+        }
+
         // 1. Determine the maximum angle spread
         let maxAngle: Double = count == 2 ? 60 : 90.0
 
@@ -133,7 +164,7 @@ struct GinOpponentsArcView: View {
 
     @ViewBuilder
     private func staticOpponentHand(cards: [Card], cardBackName: String = "cardBackRed") -> some View {
-        let m = HandMetrics.metrics(count: cards.count, availableWidth: screenWidth / handScale, scale: handScale)
+        let m = HandMetrics.metrics(count: cards.count, availableWidth: handWidth / handScale, scale: handScale)
         let cardW: CGFloat = m.width
         let cardH: CGFloat = m.height
         let sp: CGFloat = m.spacing
