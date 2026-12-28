@@ -205,17 +205,13 @@ struct GinOpponentHandView: View {
         animatingShadowRadius = 20
         animatingScaleCorrection = 1.0
 
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed)) {
+        CardFlight.toDiscard(speed: motionSpeed) {
             animatingRotation = 0 //card gets discarded face up
             animationOffset = offsetToDiscard
             animationRotationCorrection = .zero
             animatingShadowRadius = 0
             animatingScaleCorrection = 1.0 / sizeScale
-        }
-
-        // Resolve animation state
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(500_000_000.0 / motionSpeed))
+        } landed: { // the pile takes the card over, and it slaps
             animatingCard = nil
             animationOffset = .zero
             game.opponentDiscardCard(card: card)

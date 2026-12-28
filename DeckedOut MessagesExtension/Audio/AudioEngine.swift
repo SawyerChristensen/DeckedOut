@@ -32,10 +32,13 @@ nonisolated final class AudioEngine: @unchecked Sendable {
     struct Sound: Hashable, Sendable {
         let name: String
         let ext: String
+        /// Seconds of silence at the head of the file, which an effect is played without.
+        let leadIn: Double
 
-        init(_ name: String, _ ext: String) {
+        init(_ name: String, _ ext: String, leadIn: Double = 0) {
             self.name = name
             self.ext = ext
+            self.leadIn = leadIn
         }
 
         var url: URL? { Bundle.main.url(forResource: name, withExtension: ext) }
@@ -251,6 +254,7 @@ nonisolated final class AudioEngine: @unchecked Sendable {
             guard let url = sound.url else { continue }
             do {
                 let file = try AVAudioFile(forReading: url)
+                file.framePosition = min(AVAudioFramePosition(sound.leadIn * file.processingFormat.sampleRate), file.length)
                 guard let source = AVAudioPCMBuffer(pcmFormat: file.processingFormat,
                                                     frameCapacity: AVAudioFrameCount(file.length)) else { continue }
                 try file.read(into: source)

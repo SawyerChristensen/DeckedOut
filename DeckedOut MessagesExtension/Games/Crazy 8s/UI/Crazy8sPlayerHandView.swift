@@ -177,12 +177,10 @@ struct Crazy8sPlayerHandView: View {
             width: discardZone.midX - cardFrame.midX,
             height: discardZone.midY - cardFrame.midY - arcYOffset
         )
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.75).speed(motionSpeed)) {
+        CardFlight.toDiscard(speed: motionSpeed) {
             voiceDiscardOffset = offset
             voiceDiscardRotation = .zero
-        }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(450_000_000.0 / motionSpeed))
+        } landed: {
             game.playerAutoDiscardLanded(card: card)
             game.playerCardAnimatingToDiscard = nil
             voiceDiscardingCard = nil
@@ -307,12 +305,10 @@ struct Crazy8sPlayerHandView: View {
             width: discardZone.midX - cardFrame.midX - arcOffset.width,
             height: discardZone.midY - cardFrame.midY - arcOffset.height
         )
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.75).speed(motionSpeed)) {
+        CardFlight.toDiscard(speed: motionSpeed) {
             voiceDiscardOffset = offset
             voiceDiscardRotation = .zero
-        }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(450_000_000.0 / motionSpeed))
+        } landed: {
             game.discardCard(card: card)
             voiceDiscardingCard = nil
             voiceDiscardOffset = .zero

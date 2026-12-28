@@ -355,6 +355,16 @@ struct Crazy8sGameView: View {
         // The acting (previous) player's seat, so we can return the active arc slot to them if a draw-two
         // stack moved it onto a stacking seat before one of their own follow-up actions (wrap-around case).
         let actingSeat = game.animatingOpponentSeat
+        // A card moves in the game only once its flight has landed, which takes longer with "Reduce Motion" enabled: the
+        // waits that cover a landing have to take longer with it, or the turn moves on without the card.
+        func landing(_ nanoseconds: Double) -> UInt64 { UInt64(nanoseconds / motionSpeed) }
+        // And a card takes off late when the phone has a lot to draw: these hold the turn up for one that is still in the air.
+        func opponentLanded() async {
+            for _ in 0..<20 where game.opponentCardAnimatingToDiscard != nil { try? await Task.sleep(nanoseconds: 50_000_000) }
+        }
+        func playerLanded() async {
+            for _ in 0..<20 where game.playerCardAnimatingToDiscard != nil { try? await Task.sleep(nanoseconds: 50_000_000) }
+        }
 
         for action in game.actionsToAnimate {
             if game.isGameOver { break } //opponent emptied their hand mid-sequence
@@ -371,7 +381,8 @@ struct Crazy8sGameView: View {
                     try? await Task.sleep(nanoseconds: 400_000_000) // let the arc reposition back
                 }
                 game.opponentCardAnimatingToDiscard = card // opponent hand → discard (commits on landing)
-                try? await Task.sleep(nanoseconds: 600_000_000) // 0.6s
+                try? await Task.sleep(nanoseconds: landing(700_000_000)) // 0.7s, covers the fly + commit
+                await opponentLanded()
 
             case .chooseSuit(let suit):
                 withAnimation(.easeInOut(duration: 0.3).speed(motionSpeed)) {
@@ -381,7 +392,8 @@ struct Crazy8sGameView: View {
 
             case .counterPlay(let card, _):
                 game.playerCardAnimatingToDiscard = card // local player's own auto-played card → discard
-                try? await Task.sleep(nanoseconds: 600_000_000) // 0.6s
+                try? await Task.sleep(nanoseconds: landing(700_000_000)) // 0.7s, covers the fly + commit
+                await playerLanded()
 
             case .seatPlay(let card, _, let seat):
                 // A non-acting seat auto-stacked a draw-two. Switch the active arc slot to that seat and fly
@@ -394,7 +406,8 @@ struct Crazy8sGameView: View {
                     game.beginSeatPlayAnimation(forSeat: seat)
                     try? await Task.sleep(nanoseconds: 400_000_000) // 0.4s, let the arc reposition to this seat
                     game.opponentCardAnimatingToDiscard = card // seat's hand → discard (commits on landing)
-                    try? await Task.sleep(nanoseconds: 700_000_000) // 0.7s, covers the fly + commit
+                    try? await Task.sleep(nanoseconds: landing(800_000_000)) // 0.8s, covers the fly + commit
+                    await opponentLanded()
                 }
 
             case .forceDraw:

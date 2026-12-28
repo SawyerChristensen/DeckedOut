@@ -703,9 +703,9 @@ Commit at the moment the state change becomes visible, so pegs, count and sounds
 
 | Event | Animate (before commit) | Commit | Dwell (after commit) |
 |---|---|---|---|
-| `.discarded` | cards fly to crib, 0.5s | on landing | 0.1s |
+| `.discarded` | cards fly to crib, `CardFlight.discard` (0.59s) each | on landing, the last card's | 0.1s |
 | `.starterCut` | card flies and flips, 0.6s | on landing | 0.2s |
-| `.played` | card flies to pile, 0.5s | on landing (slap sound, count, pegs) | callout 1.0s if score > 0, else 0.15s |
+| `.played` | card flies to pile, `CardFlight.discard` (0.59s) | on landing (slap sound, count, pegs) | callout 1.0s if score > 0, else 0.15s |
 | `.go` | — | immediately | "Go" callout 0.8s |
 | `.goPoint` / `.heels` | — | immediately (pegs move while the callout shows) | callout 1.0s |
 | `.countReset` | — | immediately | pile fade 0.45s |
@@ -796,6 +796,7 @@ Invite and join messages (`lastActorSeat == nil`) never replay.
 - The player hand reports each card's **visual** centre (layout frame + fan x/y offset + raise) and its fan angle, keyed by `card.id`.
 - Opponent fans report per-slot frames, like `GinOpponentHandView.slotFrames`. A flight launches from the slot being hidden: the last slot.
 - The source-hidden flag is set in the same transaction that inserts the flying card.
+- **A card for the count or the crib flies as the other games' discards do** (`CardFlight.toDiscard`): 3% past its place and back, over the moment it is there again. Its step waits for the animation's own end (`untilOver`), never for a time of the same length: an animation starts late when there is a lot to draw, and a card swapped for the real one before it is back jumps the rest of the way. The slap is the step's landing, so it comes with the card still.
 
 ### A17. Interaction model (replaces §5.7 tap rules and §5.2.4 button)
 - **Play is two-step.**

@@ -449,7 +449,7 @@ struct GolfGameView: View {
         } else {
             game.opponentReplaceCard()
         }
-        do { try await Task.sleep(nanoseconds: 800_000_000) } catch { } // wait for swap animation
+        do { try await Task.sleep(nanoseconds: UInt64(800_000_000.0 / motionSpeed)) } catch { } // wait for swap animation
         game.hasPerformedInitialLoad = true
     }
     
@@ -463,23 +463,20 @@ struct GolfGameView: View {
         )
         
         DispatchQueue.main.async {
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed)) {
+            CardFlight.toDiscard(speed: motionSpeed) {
                 deckToDiscardOffset = CGSize(
                     width: discardFrame.midX - overlayCenter.x,
                     height: discardFrame.midY - overlayCenter.y
                 )
                 deckToDiscardRotation = 0 // flip to face up
                 deckToDiscardShadowRadius = 0
+            } landed: {
+                game.opponentReplaceCard()
+                deckToDiscardCard = nil
+                deckToDiscardOffset = .zero
+                deckToDiscardRotation = 0
+                deckToDiscardShadowRadius = 10
             }
-        }
-
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(550_000_000.0 / motionSpeed))
-            game.opponentReplaceCard()
-            deckToDiscardCard = nil
-            deckToDiscardOffset = .zero
-            deckToDiscardRotation = 0
-            deckToDiscardShadowRadius = 10
         }
     }
     

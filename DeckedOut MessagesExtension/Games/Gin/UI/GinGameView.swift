@@ -418,7 +418,7 @@ struct GinGameView: View {
         } else {
             game.opponentDrawFromDiscard()
         }
-        do { try await Task.sleep(nanoseconds: 1_300_000_000) } catch { } // wait for draw (0.7s) + discard (0.5s) animations
+        do { try await Task.sleep(nanoseconds: UInt64(1_500_000_000.0 / motionSpeed)) } catch { } // wait for draw (0.7s) + discard (0.6s) animations
         game.hasPerformedInitialLoad = true
     }
     

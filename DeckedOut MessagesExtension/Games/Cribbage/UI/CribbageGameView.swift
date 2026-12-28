@@ -681,6 +681,20 @@ struct CribbageGameView: View {
         return CribbageFlyingCard(id: transientID, card: card, backName: backName, center: anchor.center, angle: anchor.angle, height: anchor.height, flip: faceUp ? 0 : 180)
     }
 
+    /// Sends a card from a hand to the middle of the table, as the other games' go to the discard pile: a little past its
+    /// place, and back. What it returns ends when the card is there and still.
+    private func fly(_ changes: () -> Void) -> AsyncStream<Void> {
+        let (landing, landed) = AsyncStream.makeStream(of: Void.self)
+        CardFlight.toDiscard(speed: motionSpeed, changes) { landed.finish() }
+        return landing
+    }
+
+    /// Holds a step up until its card is still: only then is it taken over by the real one, and only then does it slap.
+    private func untilOver(_ landing: AsyncStream<Void>) async throws {
+        for await _ in landing {}
+        try Task.checkCancellation() //the wait ends early when the table is skipped, and nothing may be committed then
+    }
+
     private func updateFlyingCard(_ id: Int, _ change: (inout CribbageFlyingCard) -> Void) {
         guard let index = flyingCards.firstIndex(where: { $0.id == id }) else { return }
         change(&flyingCards[index])
@@ -713,18 +727,19 @@ struct CribbageGameView: View {
             }
         }
 
+        var landings: [AsyncStream<Void>] = []
         for (offset, flight) in flights.enumerated() {
             try await pause(offset == 0 ? 0.02 : 0.08)
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.85).speed(motionSpeed)) {
+            landings.append(fly {
                 updateFlyingCard(flight.id) {
                     $0.center = CGPoint(x: target.center.x - CGFloat(offset) * 2, y: target.center.y - CGFloat(offset) * 2)
                     $0.angle = .zero
                     $0.height = target.height
                     $0.flip = 180
                 }
-            }
+            })
         }
-        try await pause(0.5)
+        for landing in landings { try await untilOver(landing) }
 
         let flightIDs = Set(flights.map(\.id))
         commit(pending) {
@@ -776,7 +791,7 @@ struct CribbageGameView: View {
             }
         }
         try await pause(0.02)
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.85).speed(motionSpeed)) {
+        let landing = fly {
             updateFlyingCard(flight.id) {
                 $0.center = target.center
                 $0.angle = .zero
@@ -784,7 +799,7 @@ struct CribbageGameView: View {
                 $0.flip = 0 //an opponent's card turns face up on the way
             }
         }
-        try await pause(0.5)
+        try await untilOver(landing)
         commit(pending) {
             flyingCards.removeAll { $0.id == flight.id }
             if isMine {

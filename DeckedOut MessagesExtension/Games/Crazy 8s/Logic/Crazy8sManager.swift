@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UIKit
 
 // Regional rule variant. The mechanics are identical across variants; only the
 // ranks that trigger them differ, so the same engine serves both. The variant is
@@ -449,7 +450,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 400_000_000) //let the player's switch jack land first
                     opponentCardAnimatingToDiscard = redJack
-                    try? await Task.sleep(nanoseconds: 800_000_000) //let the red-jack counter land
+                    try? await Task.sleep(nanoseconds: opponentLandingWait) //let the red-jack counter land
                     if phase == .animationPhase {
                         phase = .mainPhase //hand control back to the local player for their bonus turn
                         checkHandPlayability()
@@ -499,6 +500,11 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
             completeTurn()
         }
     }
+
+    /// How long to leave an opponent's card flying to the discard pile before relying on its having landed there.
+    /// It flies for 0.6 seconds (`CardFlight.discard`), slowed to 2/3 speed like every other animation when "Reduce Motion" is enabled.
+    @MainActor
+    private var opponentLandingWait: UInt64 { UIAccessibility.isReduceMotionEnabled ? 1_400_000_000 : 1_000_000_000 }
 
     @MainActor
     private func dealPenaltyCards(count: Int, toSeat: Int? = nil) async {
@@ -563,7 +569,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
                 turnActions.append(.counterPlay(two, fromIndex: index)) //opponent auto-answers from their hand slot
                 try? await Task.sleep(nanoseconds: 400_000_000) //let the previous card land first
                 opponentCardAnimatingToDiscard = two //opponentDiscardCard commits & removes it on landing
-                try? await Task.sleep(nanoseconds: 800_000_000)
+                try? await Task.sleep(nanoseconds: opponentLandingWait)
                 if isGameOver { break } //opponent emptied their hand answering with their last 2
             } else {
                 guard let index = playerHand.firstIndex(where: { $0.rank == variant.drawTwoRank }) else { break }
@@ -634,7 +640,7 @@ class Crazy8sManager: ObservableObject, GameEngine, GroupChatCapable {
             turnActions.append(.seatPlay(two, fromIndex: index, seat: seat))
             try? await Task.sleep(nanoseconds: 400_000_000) // let the arc reposition to this seat
             opponentCardAnimatingToDiscard = two             // opponentDiscardCard commits & removes it on landing
-            try? await Task.sleep(nanoseconds: 800_000_000)
+            try? await Task.sleep(nanoseconds: opponentLandingWait)
             allHands[seat] = opponentHand                    // reflect the played card back into the seat's hand
             twosPlayed += 1
 

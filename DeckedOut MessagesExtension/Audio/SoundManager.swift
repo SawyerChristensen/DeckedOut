@@ -16,7 +16,8 @@ nonisolated final class SoundManager: @unchecked Sendable {
 
     private enum Effect {
         static let cardDeal = AudioEngine.Sound("CardDeal", "aac")
-        static let cardSlap = AudioEngine.Sound("CardSlap", "aac")
+        /// Without the encoder's padding it starts with, so that it's heard as the card lands and not 46 ms later.
+        static let cardSlap = AudioEngine.Sound("CardSlap", "aac", leadIn: 0.046)
         /// PocketPoker's `card_flip.caf`.
         static let cardFlip = AudioEngine.Sound("CardFlip", "caf")
         static let gameWin = AudioEngine.Sound("GameWin", "mp3")

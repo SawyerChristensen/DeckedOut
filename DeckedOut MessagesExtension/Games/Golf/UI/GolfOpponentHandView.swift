@@ -161,34 +161,30 @@ struct GolfOpponentHandView: View {
             
             // Animate both simultaneously on next run loop (ensures initial state renders first)
             DispatchQueue.main.async {
-                withAnimation(.spring(response: 0.5, dampingFraction: 0.7).speed(motionSpeed)) {
+                CardFlight.toDiscard(speed: motionSpeed) {
                     departingOffset = toLocalOffset(screenDeltaDeparting)
                     departingRotation = 0
                     departingScale = 1.0 / sizeScale // grows to discard (canonical) size
                     arrivingOffset = .zero
                     arrivingRotation = 0
                     arrivingScale = 1.0 // shrinks to hand size
-                }
-            }
+                } landed: { // both are there: commit the swap
+                    game.opponentReplaceCard()
+                    game.opponentDepartingFromIndex = nil
 
-            // Commit the swap after animations complete
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: UInt64(550_000_000.0 / motionSpeed))
-                game.opponentReplaceCard()
-                game.opponentDepartingFromIndex = nil
-                
-                // Clean up animation state in the next run loop cycle.
-                DispatchQueue.main.async {
-                    departingIndex = nil
-                    departingOffset = .zero
-                    departingRotation = 0
-                    departingScale = 1.0
-                    departingCardImage = nil
-                    arrivingCard = nil
-                    arrivingTargetIndex = nil
-                    arrivingOffset = .zero
-                    arrivingRotation = 0
-                    arrivingScale = 1.0
+                    // Clean up animation state in the next run loop cycle.
+                    DispatchQueue.main.async {
+                        departingIndex = nil
+                        departingOffset = .zero
+                        departingRotation = 0
+                        departingScale = 1.0
+                        departingCardImage = nil
+                        arrivingCard = nil
+                        arrivingTargetIndex = nil
+                        arrivingOffset = .zero
+                        arrivingRotation = 0
+                        arrivingScale = 1.0
+                    }
                 }
             }
         }
