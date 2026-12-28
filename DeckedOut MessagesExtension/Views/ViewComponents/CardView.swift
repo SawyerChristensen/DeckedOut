@@ -201,9 +201,15 @@ struct CrossfadingDiscardCard: View {
             if let overlayBack {
                 CardView(frontImage: frontImage, backImageName: overlayBack, cardHeight: cardHeight)
                     .opacity(overlayOpacity)
+                    .onAppear { // once it's on screen at full strength, so there is something to fade from
+                        withAnimation(.easeInOut(duration: 0.4).speed(motionSpeed)) { overlayOpacity = 0 }
+                    }
+                    .id(token)
             }
         }
-        .onChange(of: crossfadeFromBack) { _, newBack in
+        // `initial`: drawing the pile's only card empties the pile and takes this view with it, so the card discarded next
+        // gets a new one, with the trigger already set.
+        .onChange(of: crossfadeFromBack, initial: true) { _, newBack in
             guard let newBack else { return }
             crossfadeFromBack = nil // one-shot: consume the trigger
 
@@ -211,14 +217,79 @@ struct CrossfadingDiscardCard: View {
             let current = token
             overlayBack = newBack
             overlayOpacity = 1
-            withAnimation(.easeInOut(duration: 0.4).speed(motionSpeed)) {
-                overlayOpacity = 0
-            }
             // Remove the overlay once the fade completes (unless a newer fade has since started).
             Task {
-                try? await Task.sleep(nanoseconds: UInt64(400_000_000.0 / motionSpeed))
+                try? await Task.sleep(nanoseconds: UInt64(500_000_000.0 / motionSpeed)) // the fade, and a moment for it to start
                 if token == current { overlayBack = nil }
             }
         }
+    }
+}
+
+/// Another seat's card face up on the table, on its way from that seat's deck into the viewer's own (or, taken back off
+/// the table, out of it again), so its suit can be read whatever deck it was played from. Both faces lie here all along:
+/// animate `isDown` and one dissolves into the other. The back, and so the card while it is face down, stays the other seat's.
+struct ArrivingCardView: View {
+    var frontImage: String
+    /// The card back of the seat it came from, or nil for a card of the viewer's own, which has nothing to turn into.
+    var ownerBack: String?
+    var isDown: Bool
+    var cardHeight: CGFloat = 150
+    var rotation: Double = 0
+
+    static let dissolve = Animation.easeInOut(duration: 0.4)
+
+    /// Whether a card of `ownerBack`'s deck looks any different in the viewer's: whether there is a dissolve to wait for.
+    static func turns(from ownerBack: String?) -> Bool {
+        guard let ownerBack else { return false }
+        return CardFace.Style.of(back: ownerBack) != CardFace.Style.of(back: CurrentTheme.shared.selectedName)
+    }
+
+    var body: some View {
+        if let ownerBack {
+            ZStack {
+                CardView(frontImage: frontImage, backImageName: ownerBack, cardHeight: cardHeight, rotation: rotation)
+                CardView(frontImage: frontImage, cardHeight: cardHeight, rotation: rotation)
+                    .modifier(FlipOpacity(rotation: rotation)) // its face only
+                    .opacity(isDown ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .compositingGroup() // shadowed and faded as one card
+        } else {
+            CardView(frontImage: frontImage, cardHeight: cardHeight, rotation: rotation)
+        }
+    }
+}
+
+/// A card lying on the table that another seat put there. It comes down in that seat's deck, as it flew, and dissolves
+/// into the viewer's. One already lying there when the table opens is simply the viewer's.
+struct LandedCardView: View {
+    private let frontImage: String
+    private let ownerBack: String?
+    private let cardHeight: CGFloat
+    private let isInTheAir: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isDown: Bool
+
+    /// `justLanded`: the card has only now come down, so it dissolves as it first appears. `isInTheAir`: the table holds it
+    /// hidden under its flight for now, and it dissolves when this clears.
+    init(frontImage: String, ownerBack: String?, cardHeight: CGFloat, justLanded: Bool = false, isInTheAir: Bool = false) {
+        self.frontImage = frontImage
+        self.ownerBack = ownerBack
+        self.cardHeight = cardHeight
+        self.isInTheAir = isInTheAir
+        _isDown = State(initialValue: !(justLanded || isInTheAir))
+    }
+
+    var body: some View {
+        ArrivingCardView(frontImage: frontImage, ownerBack: ownerBack, isDown: isDown, cardHeight: cardHeight)
+            .onAppear { if !isInTheAir { land() } }
+            .onChange(of: isInTheAir) { _, inTheAir in if !inTheAir { land() } }
+    }
+
+    private func land() {
+        guard !isDown else { return }
+        withAnimation(ArrivingCardView.dissolve.speed(reduceMotion ? 0.66 : 1)) { isDown = true }
     }
 }

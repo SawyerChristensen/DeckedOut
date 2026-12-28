@@ -39,6 +39,7 @@ struct GolfOpponentHandView: View {
     @State private var departingScale: CGFloat = 1.0
     @State private var departingCardImage: String? = nil //not completely sure why this is here
     @State private var arrivingCard: Card? = nil
+    @State private var arrivingInViewersDeck = false //a card taken off the pile lay there in the viewer's deck
     @State private var arrivingTargetIndex: Int? = nil
     @State private var arrivingOffset: CGSize = .zero
     @State private var arrivingRotation: Double = 0
@@ -82,7 +83,7 @@ struct GolfOpponentHandView: View {
                                 
                                 // Arriving card overlay (animates in from source)
                                 if isArriving, let newCard = arrivingCard {
-                                    CardView(frontImage: newCard.imageName, backImageName: cardBackName, rotation: arrivingRotation)
+                                    ArrivingCardView(frontImage: newCard.imageName, ownerBack: cardBackName, isDown: arrivingInViewersDeck, rotation: arrivingRotation)
                                         .shadow(color: .black.opacity(0.25), radius: 5)
                                         .scaleEffect(arrivingScale)
                                         .offset(arrivingOffset)
@@ -145,6 +146,7 @@ struct GolfOpponentHandView: View {
             departingIndex = index
             departingScale = 1.0 // starts at hand size
             arrivingCard = newCard
+            arrivingInViewersDeck = !game.drewFromDeck
             arrivingTargetIndex = index
             arrivingRotation = game.drewFromDeck ? -180 : 0
             arrivingScale = 1.0 / sizeScale // starts at deck/discard (canonical) size
@@ -168,6 +170,7 @@ struct GolfOpponentHandView: View {
                     arrivingOffset = .zero
                     arrivingRotation = 0
                     arrivingScale = 1.0 // shrinks to hand size
+                    arrivingInViewersDeck = false // and, from the pile, turns into the opponent's deck on the way
                 } landed: { // both are there: commit the swap
                     game.opponentReplaceCard()
                     game.opponentDepartingFromIndex = nil
@@ -180,6 +183,7 @@ struct GolfOpponentHandView: View {
                         departingScale = 1.0
                         departingCardImage = nil
                         arrivingCard = nil
+                        arrivingInViewersDeck = false
                         arrivingTargetIndex = nil
                         arrivingOffset = .zero
                         arrivingRotation = 0
