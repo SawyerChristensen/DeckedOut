@@ -2222,6 +2222,7 @@ struct MainMenuView: View {
         }) {
             Text("New Game")
                 .font(.system(size: isExpanded ? 40 : 28, weight: .bold, design: .serif))
+                .multilineTextAlignment(.center) //two lines in a language too long for the room beside the deck
                 .foregroundColor(.white)
                 .scaleEffect(isPulsating ? 1.05 : 1.0)
                 .animation(cardsAnimatedAway < 7

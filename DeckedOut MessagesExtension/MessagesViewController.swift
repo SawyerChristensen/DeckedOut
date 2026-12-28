@@ -751,8 +751,10 @@ class MessagesViewController: MSMessagesAppViewController {
     /// The space the expanded menu needs, which is less: held to a table's, it would be drawn smaller
     /// than it has to be on an iPad or an iPhone Duo.
     private static let menuDesignSize = CGSize(width: 375, height: 700)
-    /// The space a compact screen needs: the drawer an iPhone gives it over the keyboard's height.
-    private static let compactDesignSize = CGSize(width: 375, height: 280)
+    /// The space a compact screen needs: the drawer an iPhone gives it, over the height of the keyboard and its
+    /// suggestions bar. A keyboard without the bar (Malay's, or any with Predictive Text off) leaves a drawer 44
+    /// points shorter, where the menu's title would go under the handle.
+    private static let compactDesignSize = CGSize(width: 375, height: 335)
 
     /// Whether Messages is moving between compact and expanded. The space can pass through sizes on
     /// the way, and arrives a moment before Messages says it's done, so the fit isn't worked out
@@ -831,7 +833,7 @@ class MessagesViewController: MSMessagesAppViewController {
     /// style last settled in this window, in this launch or an earlier one, or the very first time,
     /// the most it can be. An expanded sheet reaches up to the window's top inset and no further (on
     /// most iPhones that's taller than the design, so they're never scaled mid-change, kept or not);
-    /// a compact drawer is never shorter than the design's. The guess is a few points
+    /// a compact drawer is taken to be the design's height. The guess is a few points
     /// off where Messages leaves a margin above the sheet, as on a Duo shut (670 of 678), which the
     /// fit corrects once the change settles — only ever the first time, since that's then kept.
     private func heading(to style: MSMessagesAppPresentationStyle) -> CGSize {
