@@ -58,18 +58,21 @@ struct GinTranscriptPlayerHand: View {
     var body: some View {
         HStack(spacing: spacing) {
             ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
-                
+                let lean = opponentWon ? -angle(for: index) : angle(for: index)
+
                 CardView(
                     frontImage: card.imageName,
                     backLetter: backLetter(for: index),
                     backImageName: opponentWon ? opponentCardBack : nil,
-                    rotation: currentRotation(for: index)
+                    rotation: currentRotation(for: index),
+                    upsideDown: opponentWon
                 )
                 .frame(width: cardWidth, height: cardHeight)
+                .shadow(color: glowColor, radius: 10)
+                .background { CardShadow(cardHeight: cardHeight, turn: currentRotation(for: index), lean: lean.degrees, isInBubble: true) }
                 .zIndex(Double(opponentWon ? -index : index))
-                .rotationEffect(opponentWon ? -angle(for: index) : angle(for: index))
+                .rotationEffect(lean)
                 .offset(y: opponentWon ? -yOffset(for: index) : yOffset(for: index))
-                .shadow(color: shadowColor, radius: 10)
                 .animation(
                     .spring(response: 0.6, dampingFraction: 0.7)
                     .delay(Double(index) * 0.2),
@@ -143,7 +146,7 @@ struct GinTranscriptPlayerHand: View {
         return nil
     }
     
-    private var shadowColor: Color {
+    private var glowColor: Color {
         if opponentWon {
             return Color.lossRed.opacity(0.8)
         } else if cardFlipTrigger {
@@ -151,7 +154,7 @@ struct GinTranscriptPlayerHand: View {
         } else if playerWon {
             return Color.winYellow.opacity(0.8)
         } else {
-            return .black.opacity(0.15)
+            return .clear
         }
     }
     

@@ -42,10 +42,10 @@ struct Crazy8sTranscriptPlayerHand: View {
                     rotation: cardFlipTrigger ? 180.0 : 0.0
                 )
                 .frame(width: cardWidth, height: cardHeight)
+                .background { CardShadow(cardHeight: cardHeight, turn: cardFlipTrigger ? 180 : 0, lean: angle(for: index).degrees, isInBubble: true) }
                 .zIndex(Double(index))
                 .rotationEffect(angle(for: index))
                 .offset(y: yOffset(for: index))
-                .shadow(color: .black.opacity(0.15), radius: 10)
                 .animation(
                     .spring(response: 0.6, dampingFraction: 0.7)
                     .delay(Double(index) * 0.2),

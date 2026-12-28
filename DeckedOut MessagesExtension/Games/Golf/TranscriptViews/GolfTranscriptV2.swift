@@ -57,8 +57,10 @@ struct GolfTranscriptV2: View {
         }
     }
 
-    private var winMessage: String {
-        playerWon ? "I won in Golf!" : "You won in Golf!"
+    /// Worded for whoever is looking. Only a loser of two can be told that their opponent won.
+    private var gameOverMessage: String {
+        if playerWon { return "I won in Golf!" }
+        return mySeatIndex != nil && gameState.seats.count == 2 ? "Your opponent won!" : "Game over!"
     }
 
     // MARK: - The Transcript View
@@ -76,7 +78,7 @@ struct GolfTranscriptV2: View {
                     .frame(height: 150)
             }
 
-            CaptionTextView(isWaiting: !isMyTurn, altText: gameOver ? winMessage : (isLastRound ? "Last turn in Golf!" : "Your turn in Golf!"))
+            CaptionTextView(isWaiting: !isMyTurn, altText: gameOver ? gameOverMessage : (isLastRound ? "Last turn in Golf!" : "Your turn in Golf!"), isFinalOverride: gameOver)
         }
         .onAppear {
             if playerWon {

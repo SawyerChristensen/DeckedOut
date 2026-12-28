@@ -53,11 +53,13 @@ struct GolfTranscriptInviteHand: View {
                 let backChar = getChar(from: nextWord, at: index)
                 
                 let center = Double(charCount - 1) / 2.0
+                let lean = (Double(index) - center) * fanningAngle
                 
                 LetterCardView(frontChar: frontChar, backChar: backChar, isFlipped: isFlipped, cardBackName: cardBackName)
                     .frame(width: cardWidth, height: cardHeight)
+                    .background { CardShadow(cardHeight: cardHeight, turn: isFlipped ? 180 : 0, lean: lean, isInBubble: true) }
                     .zIndex(Double(index))
-                    .rotationEffect(.degrees((Double(index) - center) * fanningAngle))
+                    .rotationEffect(.degrees(lean))
                     .offset(y: abs((Double(index) - center) * 8))
                     .animation(
                         .spring(response: 0.6, dampingFraction: 0.88)

@@ -36,9 +36,11 @@ struct GolfTranscriptPlayerHand: View {
                         CardView(
                             frontImage: card.imageName,
                             backLetter: backLetter(for: cardIndex),
-                            rotation: currentRotation(for: cardIndex)
+                            rotation: currentRotation(for: cardIndex),
+                            upsideDown: row == 0 //the bubble's top edge cuts off the top corner
                         )
                         .frame(width: cardWidth, height: cardHeight)
+                        .background { CardShadow(cardHeight: cardHeight, turn: currentRotation(for: cardIndex), isInBubble: true) }
                         .animation(.spring(response: 0.6, dampingFraction: 0.8), value: cardFlipTrigger)
                     }
                 }

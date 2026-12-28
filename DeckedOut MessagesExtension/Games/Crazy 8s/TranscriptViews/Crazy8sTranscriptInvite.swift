@@ -40,10 +40,7 @@ struct Crazy8sTranscriptInvite: View {
                 .frame(height: 150)
                 .overlay(alignment: .top) {
                     if isWaitingForPlayers {
-                        Text("Joined: \(joinedPlayerCount) / \(totalPlayerCount)")
-                            .font(.system(.headline, design: .serif, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .padding(.top, )
+                        InviteJoinedText(joined: joinedPlayerCount, seats: totalPlayerCount)
                     }
                 }
                 

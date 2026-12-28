@@ -94,6 +94,34 @@ enum DeckInviteChant {
         return "zh-\(script ?? "Hans")"
     }
 
+    /// "Your turn", for the viewer's own hand to spell on its backs (`CribbageTranscriptPlayerHand`): pages like the
+    /// chant's and under the same two constraints, but every one is for exactly four cards.
+    static var yourTurn: [String] { turnPages[localeKey] ?? ["YOUR", "TURN"] }
+
+    private static let turnPages: [String: [String]] = [
+        "de": [" DU ", "BIST", "DRAN"],
+        "nl": [" AAN", " ZET"],          // "Aan zet" — to move
+        "da": [" DIN", " TUR"],
+        "nb": [" DIN", " TUR"],
+        "nn": [" DIN", " TUR"],
+        "sv": [" DIN", " TUR"],
+        "fi": [" VUO", "ROSI"],          // "Vuorosi" split at a syllable
+        "es": [" TE ", "TOCA"],
+        "pt": [" SUA", " VEZ"],
+        "fr": [" TON", "TOUR"],
+        "it": ["A TE"],                  // "(Tocca) a te"
+        "pl": ["TWOJ", "RUCH"],          // "Twój ruch" — your move
+        "tr": [" SEN", "OYNA"],          // "Sen oyna" — you play; "sıra sende" won't split
+        "ms": ["GILI", " RAN", "ANDA"],  // "Giliran" split at a syllable
+        "id": ["GILI", " RAN", "KAMU"],
+        "ru": [" ВАШ", " ХОД"],
+        "ja": [" あなた", " の番 "],
+        "ko": [" 당신의", " 차례 "],
+        "zh-Hant": ["輪到你了"],
+        "zh-Hans": ["轮到你了"],
+        "he": ["תורך"],
+    ]
+
     private struct ChantForm {
         let lead: [String]              // the "let's play" pages, ahead of the game name
         var golf    = [" GOLF"]         // 5-wide leads centre the 4-letter name; 4,4 leads override with ["GOLF"]

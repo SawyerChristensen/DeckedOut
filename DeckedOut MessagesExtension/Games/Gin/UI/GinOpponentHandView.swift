@@ -74,9 +74,9 @@ struct GinOpponentHandView: View {
                 let revealRotation = game.phase == .gameEndPhase ? 360 : normalRotation
                 let restingRotation = angle + .degrees(handRotation)
                 
-                CardView(frontImage: card.imageName, backImageName: cardBackName, cardHeight: cardHeight, rotation: isAnimating ? animatingRotation : revealRotation)
+                CardView(frontImage: card.imageName, backImageName: cardBackName, cardHeight: cardHeight, rotation: isAnimating ? animatingRotation : revealRotation, upsideDown: !isAnimating) //the pile it flies to or from is upright
                     .scaleEffect(isAnimating ? animatingScaleCorrection : 1.0)
-                    .zIndex(Double(index))
+                    .modifier(OpponentFanOrder(index: index, rotation: revealRotation))
                     .opacity(cardWaitingToAnimate == card ? 0 : 1)
                     .rotationEffect(isAnimating ? animationRotationCorrection : restingRotation)
                     .offset(isAnimating ? animationOffset : .zero)

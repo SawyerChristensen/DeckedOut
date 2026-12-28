@@ -875,7 +875,8 @@ T1 must add explicit scenario tests. Build each table with `newGame` and overrid
 - Fuzz (at least 2000 games per n): card conservation, count ≤31, scores monotonic and ≤121, the actor always has a legal decision, determinism (same seed and decisions give equal steps), JSON round trip, and `replay` of every turn equals the table.
 
 ### A24. Transcript hand (§6.1)
-- No letter-flip timer. Show face-up cards, with played cards dimmed.
+- Show face-up cards, with played cards dimmed, low enough that the caption covers their feet. On the viewer's turn a hand of four turns over to spell it on its backs, "YOUR" and then "TURN" (`DeckInviteChant.yourTurn`), and back; any other hand stays face up.
+- **An opponent's face-up cards are drawn upside down** (`CardView.upsideDown`): the big suit top left, the rank bottom right with its suit over it. Each lies under the card to its left (`OpponentFanOrder`), so that corner is the part that shows. Painted fronts keep the usual order.
 - `CribbageTranscriptV2` must guard a nil viewer seat: game-over icon with no win recorded, and no hand.
 
 ### A25. Game Center

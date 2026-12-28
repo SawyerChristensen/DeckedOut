@@ -148,7 +148,8 @@ struct Crazy8sOpponentsArcView: View {
                 let yOff = -abs((Double(idx) - center) * yMult)
                 let reveal: Double = game.isGameOver ? 360 : 180
 
-                CardView(frontImage: card.imageName, backImageName: cardBackName, cardHeight: cardH, rotation: reveal)
+                CardView(frontImage: card.imageName, backImageName: cardBackName, cardHeight: cardH, rotation: reveal, upsideDown: true)
+                    .modifier(OpponentFanOrder(index: idx, rotation: reveal))
                     .rotationEffect(angle)
                     .offset(y: yOff)
                     .shadow(color: .black.opacity(0.25), radius: 20)

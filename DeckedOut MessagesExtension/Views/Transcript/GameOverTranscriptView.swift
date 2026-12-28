@@ -20,7 +20,7 @@ struct GameOverTranscriptView: View {
             // Motion on), and no glow round it, which read too yellow beside the gold. The shadow
             // falls away from the light on the trophy's upper left; the glint, laid over it, casts none.
             GoldTrophy.image(size: 80, displayScale: displayScale)
-                .shadow(color: .black.opacity(0.25), radius: 6, x: 3, y: 4)
+                .shadow(color: .black.opacity(0.3), radius: 6, x: 3, y: 4)
                 .overlay {
                     if let glintsFrom {
                         GoldTrophyGlint(size: 80, start: glintsFrom)
@@ -43,7 +43,7 @@ struct GameOverTranscriptView: View {
                 endPoint: .bottom
                 ))
                 .shadow(color: Color.lossRed, radius: 10)
-                .shadow(color: .black.opacity(0.15), radius: 2, y: 6)
+                .shadow(color: .black.opacity(0.2), radius: 3, y: 6)
                 .padding(.top, 10)
                 .frame(height: 150)
         }

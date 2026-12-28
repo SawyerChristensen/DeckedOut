@@ -46,8 +46,9 @@ struct GolfTranscriptLegacy: View {
         }
     }
     
-    private var winMessage: String {
-        return isFromMe == playerWon ? "I won in Golf!" : "You won in Golf!"
+    private var gameOverMessage: String {
+        guard playerWon else { return "Your opponent won!" }
+        return isFromMe ? "I won in Golf!" : "You won in Golf!"
     }
     
     // MARK: - The Transcript View
@@ -63,7 +64,7 @@ struct GolfTranscriptLegacy: View {
                     .frame(height: 150)
             }
             
-            CaptionTextView(isWaiting: isFromMe, altText: gameOver ? winMessage : (senderAllFaceUp ? "Last turn in Golf!" : "Your turn in Golf!"))
+            CaptionTextView(isWaiting: isFromMe, altText: gameOver ? gameOverMessage : (senderAllFaceUp ? "Last turn in Golf!" : "Your turn in Golf!"), isFinalOverride: gameOver)
             
         }
         .onAppear {

@@ -320,13 +320,14 @@ struct CardFace: View {
 struct FittedCardFace: View {
     let card: Card
     var style = CardFace.Style.classic
+    var upsideDown = false
 
     var body: some View {
         Color.clear
             .aspectRatio(0.7, contentMode: .fit)
             .overlay {
                 GeometryReader { proxy in
-                    CardFace(card: card, width: proxy.size.width, style: style)
+                    CardFace(card: card, width: proxy.size.width, style: style, upsideDown: upsideDown)
                 }
             }
     }

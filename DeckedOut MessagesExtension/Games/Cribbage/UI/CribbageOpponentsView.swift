@@ -107,7 +107,8 @@ struct CribbageFaceDownFan: View {
                 let centerOffset = Double(cards.count - 1) / 2.0
                 let angle = Angle.degrees((Double(index) - centerOffset) * -fanningAngle + rotation)
 
-                CardView(frontImage: card.imageName, backImageName: backName, cardHeight: cardHeight, rotation: revealed ? 360 : 180)
+                CardView(frontImage: card.imageName, backImageName: backName, cardHeight: cardHeight, rotation: revealed ? 360 : 180, upsideDown: true)
+                    .modifier(OpponentFanOrder(index: index, rotation: revealed ? 360 : 180))
                     .frame(width: cardWidth, height: cardHeight)
                     .rotationEffect(angle)
                     .shadow(color: .black.opacity(0.25), radius: 6)

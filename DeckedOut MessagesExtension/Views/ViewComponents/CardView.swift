@@ -28,6 +28,9 @@ struct CardView: View { //where only one side is a (letter?)
     /// cards or a theme's card-back shown as a front — since those have no themed variant and
     /// would resolve to a missing asset (blank card) under a theme that defines `fronts`.
     var themesFront: Bool = true
+    /// Draws a playing card's face turned away from the viewer, for another seat's hand: see `CardFace.upsideDown`.
+    /// A painted front looks the same either way up, so it doesn't turn.
+    var upsideDown: Bool = false
 
     @ObservedObject private var cardBackSelection = CurrentTheme.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -99,7 +102,7 @@ struct CardView: View { //where only one side is a (letter?)
                         .resizable()
                         .aspectRatio(0.7, contentMode: .fit)
                 } else if let playingCard {
-                    FittedCardFace(card: playingCard, style: faceStyle)
+                    FittedCardFace(card: playingCard, style: faceStyle, upsideDown: upsideDown)
                 } else {
                     Image(resolvedFrontName)
                         .resizable()
@@ -258,6 +261,28 @@ struct ArrivingCardView: View {
         } else {
             CardView(frontImage: frontImage, cardHeight: cardHeight, rotation: rotation)
         }
+    }
+}
+
+/// Which card of an opponent's fan lies over which. Face down, each lies over the one to its left. Face up, each lies
+/// under it, so the edge that shows is its right one, where an upside-down face (`CardView.upsideDown`) has its rank.
+/// A card changes places while it's edge-on, with nothing of it to see. Painted fronts read from their left edge, so
+/// they stay as they lay.
+struct OpponentFanOrder: AnimatableModifier {
+    let index: Int
+    var rotation: Double
+
+    @ObservedObject private var cardBackSelection = CurrentTheme.shared
+
+    var animatableData: Double {
+        get { rotation }
+        set { rotation = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let isFaceUp = abs(rotation.remainder(dividingBy: 360)) < 90
+        let isDrawn = cardBackSelection.drawsFronts
+        content.zIndex(Double(isFaceUp && isDrawn ? -index : index))
     }
 }
 
