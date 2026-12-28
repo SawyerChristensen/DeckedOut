@@ -28,6 +28,31 @@
       "filename": "ginRummyTitleTextVietnamese.png",
       "idiom": "universal",
       "locale": "vi"
+    },
+    {
+      "filename": "ginRummyTitleTextArabic.png",
+      "idiom": "universal",
+      "locale": "ar"
+    },
+    {
+      "filename": "ginRummyTitleTextHebrew.png",
+      "idiom": "universal",
+      "locale": "he"
+    },
+    {
+      "filename": "ginRummyTitleTextHindi.png",
+      "idiom": "universal",
+      "locale": "hi"
+    },
+    {
+      "filename": "ginRummyTitleTextJapanese.png",
+      "idiom": "universal",
+      "locale": "ja"
+    },
+    {
+      "filename": "ginRummyTitleTextThai.png",
+      "idiom": "universal",
+      "locale": "th"
     }
   ],
   "info": {

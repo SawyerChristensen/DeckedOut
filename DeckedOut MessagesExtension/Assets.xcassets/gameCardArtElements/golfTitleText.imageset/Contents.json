@@ -28,6 +28,41 @@
       "filename": "golfTitleTextVietnamese.png",
       "idiom": "universal",
       "locale": "vi"
+    },
+    {
+      "filename": "golfTitleTextArabic.png",
+      "idiom": "universal",
+      "locale": "ar"
+    },
+    {
+      "filename": "golfTitleTextHebrew.png",
+      "idiom": "universal",
+      "locale": "he"
+    },
+    {
+      "filename": "golfTitleTextHindi.png",
+      "idiom": "universal",
+      "locale": "hi"
+    },
+    {
+      "filename": "golfTitleTextJapanese.png",
+      "idiom": "universal",
+      "locale": "ja"
+    },
+    {
+      "filename": "golfTitleTextPortuguese.png",
+      "idiom": "universal",
+      "locale": "pt-BR"
+    },
+    {
+      "filename": "golfTitleTextPortuguesePT.png",
+      "idiom": "universal",
+      "locale": "pt-PT"
+    },
+    {
+      "filename": "golfTitleTextThai.png",
+      "idiom": "universal",
+      "locale": "th"
     }
   ],
   "info": {

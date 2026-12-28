@@ -18,6 +18,36 @@
       "filename" : "cribbageTitleTextRussian.png",
       "idiom" : "universal",
       "locale" : "ru"
+    },
+    {
+      "filename" : "cribbageTitleTextArabic.png",
+      "idiom" : "universal",
+      "locale" : "ar"
+    },
+    {
+      "filename" : "cribbageTitleTextHebrew.png",
+      "idiom" : "universal",
+      "locale" : "he"
+    },
+    {
+      "filename" : "cribbageTitleTextHindi.png",
+      "idiom" : "universal",
+      "locale" : "hi"
+    },
+    {
+      "filename" : "cribbageTitleTextJapanese.png",
+      "idiom" : "universal",
+      "locale" : "ja"
+    },
+    {
+      "filename" : "cribbageTitleTextThai.png",
+      "idiom" : "universal",
+      "locale" : "th"
+    },
+    {
+      "filename" : "cribbageTitleTextVietnamese.png",
+      "idiom" : "universal",
+      "locale" : "vi"
     }
   ],
   "info" : {

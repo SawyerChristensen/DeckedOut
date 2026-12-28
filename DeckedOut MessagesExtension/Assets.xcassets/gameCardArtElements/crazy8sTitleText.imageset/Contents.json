@@ -43,6 +43,61 @@
       "filename": "crazy8sTitleTextVietnamese.png",
       "idiom": "universal",
       "locale": "vi"
+    },
+    {
+      "filename": "crazy8sTitleTextArabic.png",
+      "idiom": "universal",
+      "locale": "ar"
+    },
+    {
+      "filename": "crazy8sTitleTextDanish.png",
+      "idiom": "universal",
+      "locale": "da"
+    },
+    {
+      "filename": "crazy8sTitleTextHebrew.png",
+      "idiom": "universal",
+      "locale": "he"
+    },
+    {
+      "filename": "crazy8sTitleTextHindi.png",
+      "idiom": "universal",
+      "locale": "hi"
+    },
+    {
+      "filename": "crazy8sTitleTextJapanese.png",
+      "idiom": "universal",
+      "locale": "ja"
+    },
+    {
+      "filename": "crazy8sTitleTextNorwegianB.png",
+      "idiom": "universal",
+      "locale": "nb"
+    },
+    {
+      "filename": "crazy8sTitleTextNorwegianN.png",
+      "idiom": "universal",
+      "locale": "nn"
+    },
+    {
+      "filename": "crazy8sTitleTextSpanish.png",
+      "idiom": "universal",
+      "locale": "es"
+    },
+    {
+      "filename": "crazy8sTitleTextSwedish.png",
+      "idiom": "universal",
+      "locale": "sv"
+    },
+    {
+      "filename": "crazy8sTitleTextThai.png",
+      "idiom": "universal",
+      "locale": "th"
+    },
+    {
+      "filename": "crazy8sTitleTextTurkish.png",
+      "idiom": "universal",
+      "locale": "tr"
     }
   ],
   "info": {
