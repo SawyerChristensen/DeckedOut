@@ -74,6 +74,8 @@ struct MenuFlipCard: View, Animatable {
     /// The painted front a card shows while `peekFlip` has it turned over.
     let peekName: String
     let cardHeight: CGFloat
+    /// How far the hand rotates this card on screen, in degrees, for its shadow to fall straight down all the same.
+    let lean: Double
 
     var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, AnimatablePair<Double, Double>>> {
         get { AnimatablePair(AnimatablePair(spin, menuFlip), AnimatablePair(previewFlip, AnimatablePair(peekFlip, jokerFlip))) }
@@ -114,6 +116,7 @@ struct MenuFlipCard: View, Animatable {
         .hidesCardFoil(abs(rotation.remainder(dividingBy: 180)) > 0.5)
         .frame(height: cardHeight)
         .rotation3DEffect(.degrees(rotation), axis: (x: 0, y: 1, z: 0))
+        .background { CardShadow(cardHeight: cardHeight, turn: rotation, lean: lean) }
     }
 
     @ViewBuilder

@@ -253,6 +253,40 @@ struct MainMenuView: View {
     /// The words beside the menu's two icons: a touch over .title expanded and .headline compact, and growing
     /// with the player's text size as those do. The next styles up are too wide for the longest translations.
     private var menuButtonFont: Font { .system(size: isExpanded ? scaledButtonUnit * 3.1 : compactButtonLabelSize) }
+    /// White lettering with a small shadow straight below it, for the menu's title, the line under it and its two
+    /// buttons. It's part of the lettering, so it goes along as a word slides, shrinks or turns over.
+    private static func lettering(shadow: CGFloat) -> some ShapeStyle {
+        lettering(.white, shadow: shadow)
+    }
+    private static func lettering(_ fill: some ShapeStyle, shadow: CGFloat) -> some ShapeStyle {
+        fill.shadow(.drop(color: letteringShade, radius: shadow, y: shadow))
+    }
+    private static let letteringShade = Color.black.opacity(0.33)
+    private static let menuIconShade = Color.black.opacity(0.25) //lighter: an icon's shadow is broader than a letter's
+    /// How far each one's shadow falls, and how soft it is.
+    private static let titleShadow: CGFloat = 3
+    private static let subtitleShadow: CGFloat = 1.5
+    private static let menuButtonShadow: CGFloat = 3.5 //the icons', at the size they're drawn, before they're scaled to `buttonSize`
+    private var menuButtonWords: some ShapeStyle {
+        Self.lettering(shadow: Self.menuButtonShadow * buttonSize / (scaledButtonUnit * 7))
+    }
+
+    /// Sizes one of the two buttons' icons for the menu and gives it its shadow. Both are drawn into one picture,
+    /// kept until the icon changes: a live shadow is blurred again on every frame the cards flip.
+    private struct MenuIconShadow: ViewModifier {
+        let drawnSize: CGFloat
+        let size: CGFloat
+
+        func body(content: Content) -> some View {
+            content
+                .shadow(color: menuIconShade, radius: menuButtonShadow, x: menuButtonShadow, y: menuButtonShadow)
+                .scaleEffect(size / drawnSize)
+                .frame(width: size, height: size)
+                .padding(size / 2) //the picture cuts off what's past its edge: the shadow, or the icon as it bounces
+                .drawingGroup()
+                .padding(-size / 2)
+        }
+    }
   
     // MARK: - Top Level Parent View
     var body: some View {
@@ -317,6 +351,7 @@ struct MainMenuView: View {
         .onAppear {
             preloadWins()
             preloadThemeArtwork()
+            GameLogoCard.prepare(availableGames)
         }
         .onReceive(NotificationCenter.default.publisher(for: WinTracker.didChange)) { _ in
             preloadWins() // wins have come in from another of the player's devices
@@ -380,18 +415,7 @@ struct MainMenuView: View {
             
         }
         .scaleEffect(isExpanded ? 1.2 : 1)
-        .background( //the gradient at the top of the screen
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .mask(
-                    LinearGradient(
-                        colors: [.black, .clear], //color doesnt matter here, only opacity
-                        startPoint: .top,
-                        endPoint: .bottom //UnitPoint(x: 0.5, y: 0.75) //<- alternative for shorter gradient
-                    )
-                )
-                .ignoresSafeArea()
-        )
+        .background(TitleHaze())
         .wipedAway(byHandLifted: isInSubmenu) //by the cards themselves, not on a timer beside them
         .accessibilityHidden(while: isTitleBarHidden)
     }
@@ -478,8 +502,7 @@ struct MainMenuView: View {
             .fontWeight(.semibold)
             .fontDesign(.serif)
             .fixedSize() //one line, at its full width: `titleFit` shrinks it rather than letting it wrap
-            .foregroundColor(.white)
-            .shadow(color: .white.opacity(0.33), radius: 5)
+            .foregroundStyle(Self.lettering(shadow: Self.titleShadow))
             .scaleEffect(titleFit(availableGames[activeGameIndex].displayTitle))
             .id(activeGameIndex)
             .transition(.asymmetric(
@@ -519,25 +542,20 @@ struct MainMenuView: View {
         let theme = activeTheme
         if let parts = prismTitleParts {
             prismTitle(parts)
+        } else if let shapeshift = TitleShapeshift.of(theme.logoCard) {
+            HStack(spacing: 0) {
+                Text(verbatim: themeName + " ")
+                titleShapeView(shapeshift)
+            }
+            .shadow(color: shapeshift.glow, radius: 5) //words and emoji alike, since it's one shadow over the whole title
         } else if let emoji = theme.emoji {
             HStack(spacing: 0) {
                 Text(verbatim: themeName + " ")
-                if let shapeshift = TitleShapeshift.of(theme.logoCard) {
-                    titleShapeView(shapeshift)
-                } else {
-                    Text(verbatim: emoji)
-                }
+                Text(verbatim: emoji)
             }
         } else {
             Text(verbatim: themeName)
         }
-    }
-
-    /// The glow behind the theme's name. A shapeshifting title glows its own color (Enchanted gold, Tarot
-    /// purple) — words and emoji alike, since this is one shadow over the whole title; every other theme
-    /// keeps the menu's usual faint white.
-    private var themeTitleGlow: Color {
-        TitleShapeshift.of(activeTheme.logoCard)?.glow ?? .white.opacity(0.33)
     }
 
     private var themeTitleFace: some View {
@@ -549,8 +567,7 @@ struct MainMenuView: View {
             .fontWeight(.semibold)
             .fontDesign(.serif)
             .fixedSize() //one line, at its full width: `titleFit` shrinks it rather than letting it wrap
-            .foregroundColor(.white)
-            .shadow(color: themeTitleGlow, radius: 5)
+            .foregroundStyle(Self.lettering(shadow: Self.titleShadow))
             .scaleEffect(titleFit(themeTitleString))
             .id(activeThemeIndex)
             .transition(.asymmetric(
@@ -939,7 +956,7 @@ struct MainMenuView: View {
                         .flipsForRightToLeftLayoutDirection(true)
                 }
         }
-        .mask(Text(verbatim: text))
+        .mask(Text(verbatim: text).foregroundStyle(.white)) //the letters alone, without their shadow
         .opacity(prismLightOpacity)
     }
 
@@ -1123,20 +1140,19 @@ struct MainMenuView: View {
     private var winCountContent: some View {
         HStack(spacing: 4) { // Adjust spacing to move the crown closer/further from the text
             Image(systemName: "crown.fill")
-                .foregroundStyle(LinearGradient(colors: [
+                .foregroundStyle(Self.lettering(LinearGradient(colors: [
                     Color(red: 1.0, green: 1.0, blue: 0.33), // Bright Yellow at the top
                     Color(red: 1.0, green: 0.7, blue: 0.3) // Orangish gold at the bottom
                 ],
                 startPoint: .top, // or topLeading
                 endPoint: .bottom // & bottomTrailing
-                ))
+                ), shadow: Self.subtitleShadow))
                 .shadow(color: .orange, radius: 5)
 
             // Rolls only the letters that change — the count, and a plural's "s" — as PocketPoker's does.
             RollingCaption(text: String(localized: "\(availableGames[activeGameIndex].wins) Wins"),
                            animation: .snappy.speed(motionSpeed))
-                .foregroundColor(.white)
-                .shadow(color: .white.opacity(0.33), radius: 5)
+                .foregroundStyle(Self.lettering(shadow: Self.subtitleShadow))
         }
         .accessibilityElement(children: .ignore) //dont count the crown as a seperate element
         .accessibilityLabel(Text("\(availableGames[activeGameIndex].displayTitle) win count: \(availableGames[activeGameIndex].wins)", comment: "VoiceOver accessibility label that announces the win count for a specific game, e.g. 'Crazy 8s win count: 5'"))
@@ -1144,8 +1160,7 @@ struct MainMenuView: View {
 
     private var onboardingSubtitle: some View {
         Text(hasDraggedCards ? "Tap a card to select a game" : "Drag the cards left or right")
-            .foregroundColor(.white)
-            .shadow(color: .white.opacity(0.33), radius: 5)
+            .foregroundStyle(Self.lettering(shadow: Self.subtitleShadow))
             .id(hasDraggedCards ? "onboarding.tap" : "onboarding.drag") //distinct id so SwiftUI animates the swap
             .transition(.asymmetric(
                 insertion: .move(edge: .bottom).combined(with: .opacity),
@@ -1158,8 +1173,7 @@ struct MainMenuView: View {
     
     private var priceFace: some View {
         priceLine
-            .foregroundColor(.white)
-            .shadow(color: .white.opacity(0.33), radius: 5)
+            .foregroundStyle(Self.lettering(shadow: Self.subtitleShadow))
             .fixedSize(horizontal: true, vertical: false)
             .id(priceLineRevision) //a new identity only for a new kind of line, so nothing slides for a price that rolls or a label that's the same
             .transition(.asymmetric(
@@ -1255,16 +1269,14 @@ struct MainMenuView: View {
                     )
                     .contentTransition(.symbolEffect(.replace))
                     .applyGradientSymbolColor()
-                    .shadow(color: .black.opacity(0.15), radius: 5, x: -5, y: 5)
-                    .scaleEffect(buttonSize / iconRenderSize)
-                    .frame(width: buttonSize, height: buttonSize)
+                    .modifier(MenuIconShadow(drawnSize: iconRenderSize, size: buttonSize))
 
                 ZStack(alignment: .leading) {
                     if showingThemes {
                         Text("Back")
                             .font(menuButtonFont)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(menuButtonWords)
                             .transition(
                                 // Slides in from the right while fading
                                 .move(edge: .trailing)
@@ -1274,7 +1286,7 @@ struct MainMenuView: View {
                         Text("Rules")
                             .font(menuButtonFont)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(menuButtonWords)
                             .transition(
                                 // Slides out to the left and shrinks
                                 .move(edge: .leading)
@@ -1328,7 +1340,7 @@ struct MainMenuView: View {
                         Text("Themes")
                             .font(menuButtonFont)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(menuButtonWords)
                             .transition(
                                 // Slides out from the left while fading
                                 .move(edge: .leading)
@@ -1339,7 +1351,7 @@ struct MainMenuView: View {
                         previewSizeLabel
                             .font(menuButtonFont)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(menuButtonWords)
                             .transition(
                                 .move(edge: .trailing)
                                 .combined(with: .opacity)
@@ -1348,7 +1360,7 @@ struct MainMenuView: View {
                         Text("Select")
                             .font(menuButtonFont)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(menuButtonWords)
                             .transition(
                                 // Slides out from the left while fading
                                 .move(edge: .trailing)
@@ -1367,10 +1379,8 @@ struct MainMenuView: View {
                     .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: selectedThemeIndex)
                     .applyGradientSymbolColor()
-                    .saturation(showingThemes && deckPreview == nil && (isThemeSelected || isActiveThemeWinLocked) ? 0 : 1)
-                    .shadow(color: .black.opacity(0.15), radius: 5, x: 5, y: 5)
-                    .scaleEffect(buttonSize / iconRenderSize)
-                    .frame(width: buttonSize, height: buttonSize)
+                    .modifier(MenuIconShadow(drawnSize: iconRenderSize, size: buttonSize))
+                    .saturation(showingThemes && deckPreview == nil && (isThemeSelected || isActiveThemeWinLocked) ? 0 : 1) //after the shadow: inside its picture, the gray wears off
                 
             }
             .fixedSize(horizontal: true, vertical: false)
@@ -2079,7 +2089,7 @@ struct MainMenuView: View {
                                     x: isAnimated ? convergeX : 0,
                                     y: isAnimated ? verticalShiftToCenter + convergeY : 0
                                 )
-                                .shadow(radius: 4, x: 2, y: 2)
+                                .shadow(radius: 4, y: 3)
                                 .opacity(isHidden ? 0 : 1)
                         }
                     }
@@ -2171,7 +2181,7 @@ struct MainMenuView: View {
                     .rotationEffect(i >= 5 - cardsAnimatedAway ? Angle(degrees: 45) : Angle(degrees: 0))
                     .offset(x: i >= 5 - cardsAnimatedAway ? 225 : CGFloat(-i) * 3,
                             y: i >= 5 - cardsAnimatedAway ? -450 : CGFloat(-i) * 3)
-                    .shadow(radius: i == 0 ? 8 : 4, x: 2, y: 2) // 0 is the bottom card
+                    .shadow(radius: i == 0 ? 8 : 4, y: 3) // 0 is the bottom card
                     .opacity(i >= 5 - hiddenAnimatedAwayCards ? 0 : 1)
             }
         }
@@ -2577,6 +2587,23 @@ private enum TitleMetrics {
     }
 }
 
+/// The haze at the top of the menu, fading out below the title: pale in light mode, darker in dark mode.
+///
+/// It's a painted fade, not a material. The felt under it never moves, and blurred it's one flat color, so
+/// these are the colors `.ultraThinMaterial` makes of it. The material itself would be worked out again on
+/// every frame that something moves over it, as the title does when the cards flip.
+private struct TitleHaze: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let haze = colorScheme == .dark
+            ? Color(red: 40/255, green: 99/255, blue: 75/255)
+            : Color(red: 109/255, green: 168/255, blue: 144/255)
+        LinearGradient(colors: [haze, haze.opacity(0)], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+    }
+}
+
 /// A theme whose title ends in an emoji that keeps turning into others while the theme is on show in the
 /// picker, and glows a color of its own: Enchanted's fox into woodland animals, Tarot's crystal ball into
 /// the four tarot suits.
@@ -2712,6 +2739,20 @@ enum GameLogoCard {
         let baked = bake(artName: game.artName, titleTextName: game.titleTextName)
         cache[game.titleTextName] = baked
         return baked
+    }
+
+    /// Bakes the cards of `games` that haven't been yet, off the main thread, so they're ready before a swipe
+    /// brings them round. Baked as it comes to the middle, a card holds up the frame it's first on.
+    @MainActor static func prepare(_ games: [MenuGame]) {
+        let missing = games.filter { cache[$0.titleTextName] == nil }
+        Task.detached(priority: .userInitiated) {
+            for game in missing {
+                let baked = bake(artName: game.artName, titleTextName: game.titleTextName)
+                await MainActor.run {
+                    if cache[game.titleTextName] == nil { cache[game.titleTextName] = baked }
+                }
+            }
+        }
     }
 
     private static func bake(artName: String, titleTextName: String) -> UIImage {

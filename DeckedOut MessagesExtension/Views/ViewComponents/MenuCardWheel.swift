@@ -451,7 +451,8 @@ struct MenuCardWheel: View {
                         preview: dealtPreview,
                         previewEnlarged: previewEnlarged,
                         peekName: peekName,
-                        cardHeight: cardHeight
+                        cardHeight: cardHeight,
+                        lean: distance * (restingFanAngle + (hasSelectedGame ? selectionFanBoost : 0))
                     )
                     .animation(handTurnAnimation(for: slot, forward: showingThemes), value: showingThemes)
                     .animation(previewTurnAnimation(for: slot), value: showingPreview)
@@ -465,7 +466,6 @@ struct MenuCardWheel: View {
                     // doing to the arc, so the rise always starts from a standstill.
                     .rotationEffect(.degrees(hasSelectedGame ? distance * selectionFanBoost : 0))
                     .offset(y: hasSelectedGame ? Self.selectionLift - yOffset : 0)
-                    .shadow(color: .black.opacity(0.10), radius: 10, y: 20)
                     .onTapGesture {
                         if slot == currentCenterIndex {
                             if preview != nil {
