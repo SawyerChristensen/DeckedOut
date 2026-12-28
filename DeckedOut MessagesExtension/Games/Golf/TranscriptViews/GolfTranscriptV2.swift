@@ -22,11 +22,13 @@ struct GolfTranscriptV2: View {
         return gameState.currentSeatIndex == idx
     }
 
+    /// Whoever moved last sent the message.
+    private var senderSeat: Int { (gameState.currentSeatIndex - 1 + gameState.seats.count) % gameState.seats.count }
+
     private var playerFaceUpIndices: Set<Int> {
         guard let idx = mySeatIndex, idx < gameState.faceUpIndices.count else { return [] }
         var faceUp = gameState.faceUpIndices[idx]
-        let lastMover = (gameState.currentSeatIndex - 1 + gameState.seats.count) % gameState.seats.count
-        if idx == lastMover, let replacedIdx = gameState.lastPlayerIndexReplaced {
+        if idx == senderSeat, let replacedIdx = gameState.lastPlayerIndexReplaced {
             faceUp.insert(replacedIdx)
         }
         return faceUp
@@ -41,26 +43,21 @@ struct GolfTranscriptV2: View {
         return gameState.currentSeatIndex == goSeat
     }
 
-    private var playerWon: Bool {
-        guard gameOver else { return false }
-        guard let idx = mySeatIndex else { return false }
-        let myScore = GolfManager.calculateScore(hand: playersHand)
-        let otherScores = gameState.hands.enumerated()
-            .filter { $0.offset != idx }
-            .map { GolfManager.calculateScore(hand: $0.element) }
-        let bestOtherScore = otherScores.min() ?? Int.max
+    private var playerWon: Bool { mySeatIndex.map(hasWon) ?? false }
 
-        if idx == gameState.goingOutSeat {
-            return myScore < bestOtherScore
-        } else {
-            return myScore <= bestOtherScore
-        }
+    /// Whoever went out has to beat everyone else; a tie goes to the others.
+    private func hasWon(_ seat: Int) -> Bool {
+        let scores = gameState.hands.map { GolfManager.calculateScore(hand: $0) }
+        guard gameOver, scores.indices.contains(seat) else { return false }
+        let bestOtherScore = scores.enumerated().filter { $0.offset != seat }.map(\.element).min() ?? Int.max
+        return seat == gameState.goingOutSeat ? scores[seat] < bestOtherScore : scores[seat] <= bestOtherScore
     }
 
-    /// Worded for whoever is looking. Only a loser of two can be told that their opponent won.
+    /// In the sender's voice, whoever is looking, as the message's own caption is. A sender who lost can only tell the
+    /// other of two players that they won.
     private var gameOverMessage: String {
-        if playerWon { return "I won in Golf!" }
-        return mySeatIndex != nil && gameState.seats.count == 2 ? "Your opponent won!" : "Game over!"
+        if hasWon(senderSeat) { return "I won in Golf!" }
+        return mySeatIndex != nil && gameState.seats.count == 2 ? "You won in Golf!" : "Game over!"
     }
 
     // MARK: - The Transcript View
