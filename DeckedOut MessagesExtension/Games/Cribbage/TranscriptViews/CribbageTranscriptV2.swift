@@ -24,8 +24,11 @@ struct CribbageTranscriptV2: View {
         return table.team(ofSeat: seat) == table.winningTeam
     }
 
-    private var winMessage: String {
-        playerWon ? "I won in Cribbage!" : "You won in Cribbage!"
+    /// In the sender's voice, whoever is looking, as the message's own caption is. In a group a sender who lost can't say
+    /// "you won", since most of the people reading it didn't.
+    private var gameOverMessage: String {
+        let senderWon = gameState.lastActorSeat.map { table.team(ofSeat: $0) == table.winningTeam } ?? false
+        return senderWon ? "I won in Cribbage!" : "Game over!"
     }
 
     // MARK: - The Transcript View
@@ -47,7 +50,7 @@ struct CribbageTranscriptV2: View {
                     .frame(height: 150)
             }
 
-            CaptionTextView(isWaiting: !isMyTurn, altText: gameOver ? winMessage : "Your turn in Cribbage!")
+            CaptionTextView(isWaiting: !isMyTurn, altText: gameOver ? gameOverMessage : "Your turn in Cribbage!", isFinalOverride: gameOver)
         }
         .onAppear {
             if playerWon {

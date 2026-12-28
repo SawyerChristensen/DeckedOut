@@ -582,7 +582,7 @@ Follow `maps/transcripts.md` §5 exactly.
   - `.onAppear` records the win (`WinTracker.shared.recordWinOnce(for: "Cribbage", sessionID:)`) if the viewer won. No Game Center.
 - **`CribbageTranscriptV2(gameState:localParticipantID:onHeightChange:)`**
   - `viewerSeat = seats.firstIndex(of: localParticipantID)`.
-  - Game over: `GameOverTranscriptView(playerWon: team(viewer) == winningTeam)`, caption `"I won in Cribbage!"` if the viewer's team won, else `"You won in Cribbage!"` (viewer voice, like Golf V2).
+  - Game over: `GameOverTranscriptView(playerWon: team(viewer) == winningTeam)`, caption in the sender's voice whoever is looking (like Golf V2): `"I won in Cribbage!"` if the sender's team won, else `"You won in Cribbage!"` head to head and `"Game over!"` in a group.
   - Otherwise: hand as in Legacy, `isWaiting: table.actor != viewerSeat`.
 - **`CribbageTranscriptPlayerHand(cards: [Card], dimmedCardIDs: Set<Int> = [])`:** copy `Crazy8sTranscriptPlayerHand` for any count. Dimmed cards get `.brightness(-0.3)`.
 
