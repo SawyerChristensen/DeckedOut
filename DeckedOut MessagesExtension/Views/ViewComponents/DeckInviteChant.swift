@@ -25,8 +25,8 @@
 //  2. THE DECK FONTS ARE ASCII-ONLY.
 //     Letter cards render in the active card back's display font, and the default
 //     back (`cardBackRed`) uses Holtzschue, whose cmap is A–Z / a–z / 0–9 only — no
-//     accents, and no punctuation beyond the pre-rendered "!" that `LetterCardImage`
-//     special-cases. Kingthings Widow (Web) is likewise unaccented ASCII. So the
+//     accents, and no punctuation beyond the "!" drawn for our copy of the font.
+//     Kingthings Widow (Web) is likewise unaccented ASCII. So the
 //     Latin-script chants are written WITHOUT diacritics: "SPIEL MIT" not "SPIEL"
 //     with an umlaut, "TOCA JUGAR" not "¡A JUGAR!". A page that needs a diacritic
 //     silently falls back to the system serif on those decks and breaks the

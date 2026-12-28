@@ -52,7 +52,7 @@ struct LetterCardImage: View {
         var strokeWidth: CGFloat = 0     // outline width in points; 0 = no stroke
     }
 
-    private static let holtzschueFontName = "Holtzschue-Regular"
+    private static let holtzschueFontName = "Holtzschue-Regular" // our copy has a "!" drawn for it; the original font has none
 
     /// Styling overrides keyed by card-back name. Any card back not listed here
     /// uses the default serif font with no offset and no stroke.
@@ -142,13 +142,6 @@ struct LetterCardImage: View {
         return .system(size: 30, weight: .bold, design: .serif)
     }
 
-    /// The Holtzschue "!" has its own pre-rendered artwork. This is only true
-    /// for the Holtzschue card backs (red/blue/purple) in non-Chinese locales,
-    /// since Chinese overrides the font above.
-    private var isHoltzschueExclamation: Bool {
-        style.fontName == Self.holtzschueFontName && character == "!"
-    }
-
     // MARK: - Body
     var body: some View {
         Image(effectiveBaseName)
@@ -158,22 +151,15 @@ struct LetterCardImage: View {
             .compositingGroup() //a letter's blend mode mixes with this card's art alone, not what's behind the card
     }
 
-    @ViewBuilder
     private var letterOverlay: some View {
-        if isHoltzschueExclamation {
-            Image("\(character)Card")
-                .resizable()
-                .aspectRatio(0.7, contentMode: .fit)
-        } else {
-            ZStack {
-                strokeOutline
-                // Character on top of stroke
-                Text(character)
-                    .font(font)
-                    .offset(y: style.verticalOffset)
-                    .foregroundStyle(effectiveTextColor)
-                    .blendMode(effectiveTextBlendMode)
-            }
+        ZStack {
+            strokeOutline
+            // Character on top of stroke
+            Text(character)
+                .font(font)
+                .offset(y: style.verticalOffset)
+                .foregroundStyle(effectiveTextColor)
+                .blendMode(effectiveTextBlendMode)
         }
     }
 
