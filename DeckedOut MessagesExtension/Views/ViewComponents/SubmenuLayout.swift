@@ -38,11 +38,14 @@ struct SubmenuLayout: Layout {
     var expansion: CGFloat
     /// Where a half folded iPhone Duo's crease runs across the page: the expanded page then stands on both sides of it.
     let crease: CGRect?
+    /// Whether the page is a shut iPhone Duo's on its side: New Game is then over the cards, and they are side by side.
+    let isSideways: Bool
 
-    init(compact: Compact, isExpanded: Bool, crease: CGRect?) {
+    init(compact: Compact, isExpanded: Bool, crease: CGRect?, pose: TablePose) {
         self.compact = compact
         expansion = isExpanded ? 1 : 0
         self.crease = crease
+        isSideways = pose == .sideways
     }
 
     var animatableData: CGFloat {
@@ -81,7 +84,7 @@ struct SubmenuLayout: Layout {
         sizes[.start] = views[.start]?.sizeThatFits(startProposal)
 
         let from = compactCenters(sizes, in: bounds)
-        let isWide = bounds.width > bounds.height * 1.3 // a shut iPhone Duo's, on its side
+        let isWide = isSideways && bounds.width > bounds.height * 1.3 // an upright one's drawer is wider than it's tall, too
         let split = crease.map { (start: $0.minY, cards: $0.maxY) } ?? (isWide ? (start: bounds.height * 0.42, cards: bounds.height * 0.42) : nil)
         let to = split.map { splitCenters(sizes, in: bounds, startAbove: $0.start, cardsBelow: $0.cards) } ?? expandedCenters(sizes, in: bounds)
         for (role, view) in views {

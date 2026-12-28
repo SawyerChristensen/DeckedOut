@@ -803,10 +803,11 @@ class MessagesViewController: MSMessagesAppViewController {
         return min(largest, width / design.width, space.height / design.height)
     }
 
-    /// How the sheet stands (`TablePose`), for a table on it.
+    /// How the sheet stands (`TablePose`), for a table on it. The menu, whose drawer has a pose too, is only told of a shut Duo.
     private func pose(in space: CGSize) -> TablePose {
-        guard presentationStyle != .compact, isShowingGameView else { return .upright }
+        guard presentationStyle != .compact || !isShowingGameView else { return .upright }
         if isShutDuo { return space.width > space.height ? .sideways : .narrow } //450 x 670, or 662 x 458 on its side
+        guard isShowingGameView else { return .upright }
         if isHalfFolded { return .folded }
         // Open: 653 x 869, or 653 x 661 on its side. A large iPhone on its side is as wide but compact in height, and an
         // iPad's card is narrower.
@@ -896,8 +897,8 @@ class MessagesViewController: MSMessagesAppViewController {
             if isShowingGameView { needsRefit = true } //the menu's fit is the space's alone
         }
         let scale = fitScale
-        if let fittingSpace {
-            let pose = pose(in: fittingSpace)
+        if let space = fittingSpace ?? (isShowingGameView ? nil : view.bounds.size) {
+            let pose = pose(in: space)
             if hosted.traitCollection[TablePoseTrait.self] != pose { hosted.traitOverrides[TablePoseTrait.self] = pose }
             // What's drawn larger is drawn finer, too, or it would be blurry. A whole number: with any other, SwiftUI's
             // rounding makes a view a hair narrower than what is in it, and a `ViewThatFits` takes its shorter form.

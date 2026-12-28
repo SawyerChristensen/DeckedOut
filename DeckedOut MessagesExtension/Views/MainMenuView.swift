@@ -16,6 +16,7 @@ struct MainMenuView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize //how wide the game's title is drawn (`titleFit`)
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.tablePose) private var pose
     @ObservedObject var viewModel: MenuViewModel
     private var isExpanded: Bool { viewModel.presentationStyle == .expanded }
     private var motionSpeed: Double { reduceMotion ? 0.66 : 1.0 } //animations should run at 2/3 speed when "Reduce Motion" is enabled
@@ -1793,7 +1794,7 @@ struct MainMenuView: View {
     // MARK: - Gin Submenu
     private var ginSubmenuView: some View {
         submenuPage {
-            SubmenuLayout(compact: .besidePicker, isExpanded: isExpanded, crease: crease) {
+            SubmenuLayout(compact: .besidePicker, isExpanded: isExpanded, crease: crease, pose: pose) {
                 submenuBackButton
                 deckSection
                     .padding(.top, isExpanded ? 0 : 40)
@@ -1811,7 +1812,7 @@ struct MainMenuView: View {
     // MARK: - Crazy 8s Submenu
     private var crazy8sSubmenuView: some View {
         submenuPage {
-            SubmenuLayout(compact: .besideDeck, isExpanded: isExpanded, crease: crease) {
+            SubmenuLayout(compact: .besideDeck, isExpanded: isExpanded, crease: crease, pose: pose) {
                 submenuBackButton
                 deckSection
                     .padding(.top, isExpanded ? 0 : 50)
@@ -1831,7 +1832,7 @@ struct MainMenuView: View {
     private var cribbageSubmenuView: some View {
         submenuPage {
             ZStack {
-                SubmenuLayout(compact: .startAlone, isExpanded: isExpanded, crease: crease) {
+                SubmenuLayout(compact: .startAlone, isExpanded: isExpanded, crease: crease, pose: pose) {
                     submenuBackButton
                     startButton
                         .submenuRole(.start)
@@ -1896,7 +1897,7 @@ struct MainMenuView: View {
     // The page most games share: the deck-stack design, like Crazy 8s but upright. There's no hand-size picker; the hidden one only reserves its space.
     private var deckSubmenuView: some View {
         submenuPage {
-            SubmenuLayout(compact: .besideDeck, isExpanded: isExpanded, crease: crease) {
+            SubmenuLayout(compact: .besideDeck, isExpanded: isExpanded, crease: crease, pose: pose) {
                 submenuBackButton
                 deckSection
                     .padding(.top, isExpanded ? 0 : 40)
@@ -1966,7 +1967,7 @@ struct MainMenuView: View {
     // MARK: - Golf Submenu
     private var golfSubmenuView: some View {
         submenuPage {
-            SubmenuLayout(compact: .startOverDeck, isExpanded: isExpanded, crease: crease) {
+            SubmenuLayout(compact: .startOverDeck, isExpanded: isExpanded, crease: crease, pose: pose) {
                 submenuBackButton
                 golfDeckGrid
                     .padding(.top, isExpanded ? 0 : 80)
