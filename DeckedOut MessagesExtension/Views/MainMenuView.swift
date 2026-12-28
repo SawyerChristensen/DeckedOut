@@ -376,6 +376,7 @@ struct MainMenuView: View {
             mainSubtitle
                 .accessibilityRepresentation {
                     //if !isInSubmenu {
+                    Group {
                         if showingThemes {
                             //Not `priceFace`, which read out the hint and the price both: the preview the hint is
                             //about is an action on the hand (`MenuCardWheel`). And only what has the line, or the
@@ -385,6 +386,8 @@ struct MainMenuView: View {
                         } else {
                             winCounterFace
                         }
+                    }
+                    .frame(maxWidth: .infinity) //in the middle, where it's drawn: the line has the menu's whole width (`movesInOnePiece`)
                     //} else {
                     //    EmptyView()
                     //}
@@ -1205,10 +1208,12 @@ struct MainMenuView: View {
         return ZStack {
             rulesButton
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .geometryGroup() //the word on its way out goes along with the icon as the drawer moves (`movesInOnePiece`)
                 .offset(y: lift - stagger / 2)
 
             customizationButton
                 .frame(maxWidth: .infinity, alignment: .trailing)
+                .geometryGroup()
                 .offset(y: lift + stagger / 2)
         }
         .padding(.horizontal, inset)

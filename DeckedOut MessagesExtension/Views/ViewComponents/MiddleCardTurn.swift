@@ -33,6 +33,7 @@ private struct MiddleCardTurn: ViewModifier {
                 $0.modifier(TurnOntoSameFace(turn: isTurnedToPreview ? -180 : 0))
             }
             .onChange(of: showsPreview) { isTurnedToPreview = showsPreview }
+            .movesInOnePiece() //outside both: the drawer isn't to move the title on them
     }
 }
 

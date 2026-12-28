@@ -639,5 +639,6 @@ struct MenuCardWheel: View {
             @unknown default: break
             }
         }
+        .movesInOnePiece(fromBottomOf: cardHeight) //outside every animation of the hand's: the drawer isn't to move it on them
     }
 }
