@@ -256,10 +256,7 @@ struct MainMenuView: View {
     /// White lettering with a small shadow straight below it, for the menu's title, the line under it and its two
     /// buttons. It's part of the lettering, so it goes along as a word slides, shrinks or turns over.
     private static func lettering(shadow: CGFloat) -> some ShapeStyle {
-        lettering(.white, shadow: shadow)
-    }
-    private static func lettering(_ fill: some ShapeStyle, shadow: CGFloat) -> some ShapeStyle {
-        fill.shadow(.drop(color: letteringShade, radius: shadow, y: shadow))
+        Color.white.shadow(.drop(color: letteringShade, radius: shadow, y: shadow))
     }
     private static let letteringShade = Color.black.opacity(0.33)
     private static let menuIconShade = Color.black.opacity(0.25) //lighter: an icon's shadow is broader than a letter's
@@ -331,17 +328,7 @@ struct MainMenuView: View {
                     .accessibilityHidden(while: isInSubmenu)
             }
         }
-        .accessibilityHidden(while: showingRules)
-        .overlay {
-            if showingRules {
-                RulesView(gameType: availableGames[activeGameIndex].type, showsGinKnockRules: viewModel.is1v1, isExpanded: isExpanded) {
-                    withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
-                        showingRules = false
-                    }
-                }
-                .transition(.opacity)
-            }
-        }
+        .rulesSheet(isPresented: $showingRules, for: availableGames[activeGameIndex].type, showsGinKnockRules: viewModel.is1v1)
         .background(FeltBackgroundView())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
         //The menu's own space: what the spider must clear to be out of sight is the top of the menu, which
@@ -364,10 +351,6 @@ struct MainMenuView: View {
                 closeDeckPreview()
             } else if showingThemes { // Closes the themes menu
                 closeThemes()
-            } else if showingRules { // Closes the rules view
-                withAnimation(.easeInOut(duration: 0.4).speed(motionSpeed)) {
-                    showingRules = false
-                }
             } else if isInSubmenu { // Exits the active game submenu
                 withAnimation(.default.speed(motionSpeed)) {
                     activeSubmenu = nil
@@ -1139,15 +1122,7 @@ struct MainMenuView: View {
 
     private var winCountContent: some View {
         HStack(spacing: 4) { // Adjust spacing to move the crown closer/further from the text
-            Image(systemName: "crown.fill")
-                .foregroundStyle(Self.lettering(LinearGradient(colors: [
-                    Color(red: 1.0, green: 1.0, blue: 0.33), // Bright Yellow at the top
-                    Color(red: 1.0, green: 0.7, blue: 0.3) // Orangish gold at the bottom
-                ],
-                startPoint: .top, // or topLeading
-                endPoint: .bottom // & bottomTrailing
-                ), shadow: Self.subtitleShadow))
-                .shadow(color: .orange, radius: 5)
+            WinCrown()
 
             // Rolls only the letters that change — the count, and a plural's "s" — as PocketPoker's does.
             RollingCaption(text: String(localized: "\(availableGames[activeGameIndex].wins) Wins"),
@@ -1250,9 +1225,7 @@ struct MainMenuView: View {
             } else if showingThemes {
                 closeThemes()
             } else {
-                withAnimation(.spring(response: 0.2, dampingFraction: 0.7).speed(motionSpeed)) {
-                    showingRules = true
-                }
+                showingRules = true
             }
         }) {
             HStack { // Groups the icon and text

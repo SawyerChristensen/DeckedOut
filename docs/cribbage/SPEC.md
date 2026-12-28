@@ -624,7 +624,7 @@ Every page must be within one character of the lead width.
 ### 7.2 RulesView cribbage pages
 ```
 title: "Cribbage Rules"
-1 (.custom("colored.square.stack.3d.up"), "The Deal", "Each player is dealt 6 cards (5 with 3 or 4 players) and discards to the crib, a bonus hand for the dealer. A starter card is then cut. If it's a Jack, the dealer scores 2.")
+1 (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Each player is dealt 6 cards (5 with 3 or 4 players) and discards to the crib, a bonus hand for the dealer. A starter card is then cut. If it's a Jack, the dealer scores 2.")
 2 (.system("15.circle.fill"), "The Play", "Take turns playing cards without letting the count go over 31. Score 2 for making 15 or 31, plus points for pairs and runs. If you can't play, it's a Go and the last player to play scores 1.")
 3 (.custom("colored.rectangle.3.group"), "The Show", "Each hand scores with the starter: 2 for every 15 and every pair, plus points for runs, flushes, and a Jack matching the starter's suit. The dealer scores the crib last.")
 4 (.system("crown.fill"), "How to Win", "Be the first to reach 121 points! With 4 players, partners sitting across from each other score together.")

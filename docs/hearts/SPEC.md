@@ -259,7 +259,7 @@ Mirror Spades §6 (V2-only): `HeartsTranscriptInvite`, `HeartsTranscriptInviteHa
 ### 7.2 RulesView hearts pages
 ```
 title: "Hearts Rules"
-1 (.custom("colored.square.stack.3d.up") — same placeholder Spades used, "The Deal", "Each of the 4 players is dealt 13 cards. Everyone plays for themselves — the goal is to take as few points as possible.")
+1 (.custom("colored.rectangle.stack.3d.up") — same placeholder Spades used, "The Deal", "Each of the 4 players is dealt 13 cards. Everyone plays for themselves — the goal is to take as few points as possible.")
 2 (.system("arrow.left.arrow.right"), "Passing", "Pick 3 cards to pass to another player. You pass left, then right, then across, and then hold and keep your hand.")
 3 (.system("suit.heart.fill"), "The Play", "The 2 of clubs leads. Follow the suit led if you can; the highest card of that suit wins the trick. Hearts can't be led until one has been played.")
 4 (.crown.fill, "How to Win", "Every heart is 1 point and the Queen of Spades is 13. Take all of them and you 'shoot the moon': you score 0 and everyone else gets 26. When someone reaches 100, the lowest score wins!")

@@ -69,13 +69,7 @@ struct IdiotGameView: View {
         }
         .background(FeltBackgroundView())
         .overlay { statusOverlay }
-        .accessibilityHidden(while: showRules)
-        .overlay {
-            if showRules {
-                RulesView(gameType: .idiot, idiotVariant: game.variant, isExpanded: true, onDismiss: { showRules = false })
-                    .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
-            }
-        }
+        .rulesSheet(isPresented: $showRules, for: .idiot, idiotVariant: game.variant)
         .task { //triggers the first time the view is presented
             if !game.hasPerformedInitialLoad && !game.pendingSteps.isEmpty {
                 do { try await Task.sleep(nanoseconds: 500_000_000) } catch { return } // 0.5s
@@ -306,9 +300,7 @@ struct IdiotGameView: View {
         Button(action: {
             let impact = UIImpactFeedbackGenerator(style: .light)
             impact.impactOccurred()
-            withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
-                showRules = true
-            }
+            showRules = true
         }) {
             HStack {
                 Image(systemName: "text.book.closed")

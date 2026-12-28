@@ -234,7 +234,7 @@ Mirror Spades §6 (V2-only): `EuchreTranscriptInvite`, `EuchreTranscriptInviteHa
 ### 7.2 RulesView euchre pages
 ```
 title: "Euchre Rules"
-1 (.custom("colored.square.stack.3d.up"), "The Deal", "Four players in two teams play with a 24-card deck (9 through Ace). Each player gets 5 cards and one card is turned face up.")
+1 (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Four players in two teams play with a 24-card deck (9 through Ace). Each player gets 5 cards and one card is turned face up.")
 2 (.system("suit.spade.fill"), "Choosing Trump", "Each player may order up the turned card's suit as trump or pass. If all pass, they may name a different suit. You can go alone without your partner for extra points.")
 3 (.system("suit.club.fill"), "The Play", "Follow suit if you can. Trump beats everything, and the Jack of trump (the right bower) and the other Jack of the same color (the left bower) are the two highest trump.")
 4 (.crown.fill, "How to Win", "The team that picks trump needs 3 of the 5 tricks: 1 point, or 2 for all 5. If they fall short they're 'euchred' and the other team gets 2. First to 10 points wins!")

@@ -50,3 +50,15 @@ enum PageFelt {
         return UIColor(patternImage: UIImage(cgImage: tile, scale: 1 / 0.4, orientation: .up)).cgColor
     }()
 }
+
+/// The same felt behind a sheet, which is a page of its own. UIKit lays it there too: SwiftUI takes a pattern colour for
+/// a clear one, and a phone's sheet came out grey.
+struct SheetFelt: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        PageFelt.lay(on: view)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
+}

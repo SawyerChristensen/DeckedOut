@@ -79,13 +79,7 @@ struct ScopaGameView: View {
         }
         .background(FeltBackgroundView())
         .overlay { statusOverlay }
-        .accessibilityHidden(while: showRules)
-        .overlay {
-            if showRules {
-                RulesView(gameType: .scopa, isExpanded: true, onDismiss: { showRules = false })
-                    .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
-            }
-        }
+        .rulesSheet(isPresented: $showRules, for: .scopa)
         .task { //triggers the first time the view is presented
             if !game.hasPerformedInitialLoad && !game.pendingSteps.isEmpty {
                 do { try await Task.sleep(nanoseconds: 500_000_000) } catch { return } // 0.5s
@@ -279,9 +273,7 @@ struct ScopaGameView: View {
         Button(action: {
             let impact = UIImpactFeedbackGenerator(style: .light)
             impact.impactOccurred()
-            withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
-                showRules = true
-            }
+            showRules = true
         }) {
             HStack {
                 Image(systemName: "text.book.closed")

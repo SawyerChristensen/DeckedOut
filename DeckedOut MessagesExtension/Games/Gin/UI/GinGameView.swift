@@ -57,18 +57,7 @@ struct GinGameView: View {
                     .transition(.opacity.animation(.easeInOut(duration: 0.5).speed(motionSpeed)))
             }
         }
-        .accessibilityHidden(while: showRules)
-        .overlay {
-            if showRules {
-                RulesView(
-                    gameType: .ginRummy,
-                    showsGinKnockRules: game.shouldShowKnockRules,
-                    isExpanded: true,
-                    onDismiss: { showRules = false }
-                )
-                    .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
-            }
-        }
+        .rulesSheet(isPresented: $showRules, for: .ginRummy, showsGinKnockRules: game.shouldShowKnockRules)
         .onChange(of: game.turnNumber) { lastTurn, newTurn in
             Task {
                 if game.phase == .animationPhase || game.isAnimatingOpponentTurn {
@@ -250,9 +239,7 @@ struct GinGameView: View {
         Button(action: {
             let impact = UIImpactFeedbackGenerator(style: .light)
             impact.impactOccurred()
-            withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
-                showRules = true
-            }
+            showRules = true
         }) {
             HStack {
                 Image(systemName: "text.book.closed")

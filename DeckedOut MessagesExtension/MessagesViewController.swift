@@ -917,6 +917,7 @@ class MessagesViewController: MSMessagesAppViewController {
     }
 
     private func removeAllChildViewControllers() {
+        if presentedViewController != nil { dismiss(animated: false) } //the rules, which would stay up without the screen that opened them
         for child in self.children {
             child.willMove(toParent: nil)
             child.view.removeFromSuperview()

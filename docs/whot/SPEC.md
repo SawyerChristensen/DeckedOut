@@ -242,7 +242,7 @@ Mirror Idiot §6 (V2-only): `WhotTranscriptInvite`, `WhotTranscriptInviteHand`, 
 ### 7.2 RulesView whot pages
 ```
 title: "Whot Rules"
-1 (.custom("colored.square.stack.3d.up"), "The Deal", "Everyone gets 6 cards from a 54-card Whot deck: five shapes — circles, triangles, crosses, squares and stars — plus five wild Whot cards. Match the shape or the number of the last card played, or play a Whot card on anything.")
+1 (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 6 cards from a 54-card Whot deck: five shapes — circles, triangles, crosses, squares and stars — plus five wild Whot cards. Match the shape or the number of the last card played, or play a Whot card on anything.")
 2 (.system("hand.point.up.left.fill"), "Special Cards", "1 holds your turn for another go. 2 makes the next player pick up two cards (or play another 2). 5 does the same with three cards. 8 skips the next player — a Star 8 skips two. 14 makes everyone else pick up a card. A Whot card lets you name the next shape.")
 3 (.custom("suit.spade.fill"), "Can't Play?", "If you have no legal card, draw one from the market. If you owe a pick-two or pick-three, draw that many instead — unless you can play another matching card to pass it on.")
 4 (.system("trophy.fill"), "How to Win", "The first player to play their last card wins.")

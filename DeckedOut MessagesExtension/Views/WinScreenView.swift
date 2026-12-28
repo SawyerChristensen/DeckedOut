@@ -201,7 +201,7 @@ private struct WinScreenCloseButton: View {
 }
 
 /// UIKit's close button, for iOS 17 and 18.
-private struct SystemCloseButton: UIViewRepresentable {
+struct SystemCloseButton: UIViewRepresentable {
     let action: () -> Void
 
     func makeUIView(context: Context) -> UIButton {

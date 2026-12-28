@@ -81,13 +81,7 @@ struct EuchreGameView: View {
         }
         .background(FeltBackgroundView())
         .overlay { statusOverlay }
-        .accessibilityHidden(while: showRules)
-        .overlay {
-            if showRules {
-                RulesView(gameType: .euchre, isExpanded: true, onDismiss: { showRules = false })
-                    .transition(.opacity.animation(.easeInOut(duration: 0.2).speed(motionSpeed)))
-            }
-        }
+        .rulesSheet(isPresented: $showRules, for: .euchre)
         .task { //triggers the first time the view is presented
             if !game.hasPerformedInitialLoad && !game.pendingSteps.isEmpty {
                 do { try await Task.sleep(nanoseconds: 500_000_000) } catch { return } // 0.5s
@@ -312,9 +306,7 @@ struct EuchreGameView: View {
         Button(action: {
             let impact = UIImpactFeedbackGenerator(style: .light)
             impact.impactOccurred()
-            withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
-                showRules = true
-            }
+            showRules = true
         }) {
             HStack {
                 Image(systemName: "text.book.closed")

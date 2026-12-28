@@ -228,7 +228,7 @@ Mirror Idiot §6 (V2-only): `ScopaTranscriptInvite`, `ScopaTranscriptInviteHand`
 ### 7.2 RulesView scopa pages
 ```
 title: "Scopa Rules"
-1 (.custom("colored.square.stack.3d.up"), "The Deal", "Everyone gets 3 cards and 4 cards go face-up on the table. Cards are dealt again, 3 at a time, until the deck runs out. Aces are 1, and the jack, queen and king are 8, 9 and 10.")
+1 (.custom("colored.rectangle.stack.3d.up"), "The Deal", "Everyone gets 3 cards and 4 cards go face-up on the table. Cards are dealt again, 3 at a time, until the deck runs out. Aces are 1, and the jack, queen and king are 8, 9 and 10.")
 2 (.system("hand.point.up.left.fill"), "The Play", "Play one card. If a table card has the same value, you must take it. Otherwise you may take any cards that add up to your card's value. If you can't take anything, your card stays on the table.")
 3 (.system("sparkles"), "Scopa!", "Taking every card on the table is a scopa and scores 1 point, except on the last play of the round. Whoever captured last takes the leftover cards.")
 4 (.system("list.number"), "Scoring", "After each round score 1 point each for the most cards, the most diamonds (coins), the 7 of diamonds, and the best primiera (highest cards across all four suits), plus each scopa. First to 11 wins. With 4 players you play in teams of two.")
