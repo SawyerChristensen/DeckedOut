@@ -46,7 +46,9 @@ struct MainMenuView: View {
     @State private var selectedThemeIndex: Int = MainMenuView.initialSelectedThemeIndex()
     @StateObject private var cardBackSelection = CurrentTheme.shared
     @StateObject private var store = StoreManager.shared
-    @State private var availableGames: [MenuGame] = [
+    @State private var availableGames: [MenuGame] = MainMenuView.gamesFromMostPlayed()
+    /// Every game in the menu, in no order that shows (`gamesFromMostPlayed` sorts them).
+    private static let games: [MenuGame] = [
         MenuGame(type: .ginRummy, title: "Gin Rummy"),
         MenuGame(type: .crazy8s, title: "Crazy 8s"),
         MenuGame(type: .golf, title: "Golf"),
@@ -62,6 +64,23 @@ struct MainMenuView: View {
         // MenuGame(type: .whot, title: "Whot"),
         // MenuGame(type: .yaniv, title: "Yaniv")
     ]
+
+    /// The games in alphabetical order round the wheel, by the titles the player reads in their own language and
+    /// region, starting from the one they have played most, as the menu opens on the first of them: Gin Rummy
+    /// until another has been played more.
+    private static func gamesFromMostPlayed() -> [MenuGame] {
+        let sorted = games.sorted { $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending }
+        var first = sorted.firstIndex { $0.type == .ginRummy } ?? 0
+        var most = timesPlayed(sorted[first])
+        for (index, game) in sorted.enumerated() where timesPlayed(game) > most {
+            (first, most) = (index, timesPlayed(game))
+        }
+        return Array(sorted[first...] + sorted[..<first])
+    }
+
+    /// Counted by their wins, on all of the player's devices.
+    private static func timesPlayed(_ game: MenuGame) -> Int { WinTracker.shared.getWinCount(for: game.title) }
+
     private static var themes: [DeckTheme] { DeckTheme.available }
     private var themes: [DeckTheme] { DeckTheme.available }
     /// The theme on show in the picker.
