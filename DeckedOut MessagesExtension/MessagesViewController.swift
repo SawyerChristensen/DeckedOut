@@ -231,7 +231,7 @@ class MessagesViewController: MSMessagesAppViewController {
     // MARK: - View Presentation
     private func presentTranscriptView(for gameType: GameType, stateData: Data, isFromMe: Bool, localParticipantID: UUID) {
         let rootView = decideTranscriptView(for: gameType, stateData: stateData, isFromMe: isFromMe, localParticipantID: localParticipantID)
-        let transcriptViewController = UIHostingController(rootView: rootView)
+        let transcriptViewController = UIHostingController(rootView: rootView.bubbleShade())
         presentView(transcriptViewController)
     }
 
@@ -511,6 +511,7 @@ class MessagesViewController: MSMessagesAppViewController {
         presentView(UIHostingController(rootView: UpdateNoticeView(gameName: game?.displayTitle, gameCard: game?.logoImage, onHeightChange: { [weak self] height in
                 self?.transcriptHeight = height
             })
+            .bubbleShade()
             .onTapGesture { [weak self] in
                 self?.requestPresentationStyle(.expanded)
             }))

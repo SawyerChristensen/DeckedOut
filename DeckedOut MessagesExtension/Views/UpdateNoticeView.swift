@@ -41,15 +41,26 @@ struct UpdateNoticeView: View {
     /// Laid out like an invite: the hand stands behind the caption.
     private var bubble: some View {
         VStack(spacing: 0) {
-            Text(verbatim: title)
-                .font(.system(.title3, design: .serif, weight: .semibold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            // One line of the largest size, whatever the title takes: Messages asks for the bubble's height while its page
+            // is still as wide as the screen, where a title fits at sizes it won't in the bubble.
+            bubbleTitle(.title)
+                .hidden()
+                .frame(maxWidth: .infinity)
+                .overlay {
+                    // As large as it can be clear of the app's icon in the corner. Korean's "New game!" is a sentence,
+                    // and takes two lines.
+                    ViewThatFits(in: .horizontal) {
+                        bubbleTitle(.title)
+                        bubbleTitle(.title2)
+                        bubbleTitle(.title3)
+                        bubbleTitle(.body, lines: 2)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .padding(.horizontal)
-                .padding(.top, 12)
-                .padding(.bottom, 10)
+                .padding(.horizontal, 38)
+                .padding(.top, 10)
+                .padding(.bottom, 8)
 
             UpdateNoticeHand(gameCard: gameCard, cardHeight: 110)
                 .frame(height: 104, alignment: .top)
@@ -63,6 +74,15 @@ struct UpdateNoticeView: View {
                     .onChange(of: geometry.size.height) { _, newHeight in onHeightChange?(newHeight) }
             }
         )
+    }
+
+    private func bubbleTitle(_ style: Font.TextStyle, lines: Int = 1) -> some View {
+        Text(verbatim: title)
+            .font(.system(style, design: .serif, weight: .semibold))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .lineLimit(lines)
+            .fixedSize(horizontal: false, vertical: true) //or it's squeezed for the few points Messages keeps for the tail
     }
 
     private var screen: some View {
