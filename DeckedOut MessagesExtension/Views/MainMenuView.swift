@@ -2197,7 +2197,9 @@ struct MainMenuView: View {
                     if cardsAnimatedAway == (activeSubmenu == .golf ? 5 : 4) { //the last card over the joker is about to leave
                         jokerBaseName = MenuJoker.next()
                     }
-                    withAnimation(.spring(duration: 0.8)) { //animaiton ignores speed modifier. the game being created in the text field does not slow down
+                    //`startingFresh`, or a tap soon after the page opens throws the card off the deck at once: the spring the page came
+                    //up on is still settling, long after it looks still, and the throw would carry on from its clock.
+                    withAnimation(.spring(duration: 0.8).startingFresh) { //animaiton ignores speed modifier. the game being created in the text field does not slow down
                         cardsAnimatedAway += 1
                     }
                     if cardsAnimatedAway <= 5 {
