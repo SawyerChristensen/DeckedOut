@@ -110,8 +110,8 @@ private struct TiltedFoil: View {
 
 /// The foil's look at one lean, with nothing else in it, so it can be drawn and judged off the phone.
 ///
-/// Square to the viewer there's nothing: the foil comes up from 10° of turn and is all there by
-/// 20°, whether it's the phone that's turned (`CardTilt`) or a card tilted on screen under a
+/// Square to the viewer there's nothing: the foil comes up from 8° of turn and is all there by
+/// 24°, whether it's the phone that's turned (`CardTilt`) or a card tilted on screen under a
 /// finger. Its colours are a hologram's, in bands across the card that keep rolling round as it
 /// turns further, and a band of light runs across it on the way. The foil itself stays exactly
 /// where it was drawn: only its colours and the light move. On some backs (`CardFoil.pressed`) a
@@ -179,14 +179,14 @@ struct CardFoilSheen: View, Animatable {
     }
 
     /// The turn below which there's no foil to see, and past which it's all there, in the sine of the
-    /// angle: 10° and 20°.
-    static let hidden = 0.174
-    static let shown = 0.342
+    /// angle: 8° and 24°.
+    static let hidden = 0.139
+    static let shown = 0.407
 
     /// How far the colours slide for a turn, in card diagonals per unit of `lean`: once round the
-    /// spectrum for every 10° the card turns, so about once as the foil comes up. (In step with
+    /// spectrum for every 16° the card turns, so about once as the foil comes up. (In step with
     /// PocketPoker.)
-    private static let colourTravel = 2.16
+    private static let colourTravel = 1.36
     /// How long the run of colours is, in card diagonals, and how many times round the spectrum it
     /// goes: long enough to cover the card wherever a round's slide leaves it.
     private static let spectrumLength = 3.0
@@ -194,7 +194,7 @@ struct CardFoilSheen: View, Animatable {
     private static var spectrumRound: Double { spectrumLength / Double(spectrumRounds) }
     /// How far the band of light travels for a turn, how wide it is either side of its middle, and
     /// how bright, all in card diagonals and white.
-    private static let glintTravel = 6.0
+    private static let glintTravel = 3.76
     private static let glintWidth = 0.16
     private static let glintStrength = 0.9
 
