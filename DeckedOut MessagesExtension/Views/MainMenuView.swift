@@ -2266,7 +2266,7 @@ struct MainMenuView: View {
         VStack(spacing: 40) {
             Text("Hand Size:")
                 .modifier(GrowingFont(size: isExpanded ? 30 : 20, weight: .semibold))
-                .foregroundColor(.white)
+                .foregroundStyle(Self.lettering(shadow: Self.subtitleShadow))
                 .accessibilityAddTraits(.isHeader)
             
             HStack(spacing: 30) {
