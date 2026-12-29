@@ -524,7 +524,7 @@ class MessagesViewController: MSMessagesAppViewController {
         activeGameEngine = nil
         SoundManager.instance.stopBackgroundMusic(owner: self)
         let game = rebuiltGame(in: message)
-        presentView(UIHostingController(rootView: UpdateNoticeView(gameName: game?.displayTitle, gameCard: game?.logoImage, isFullScreen: true)))
+        presentView(screen(UpdateNoticeView(gameName: game?.displayTitle, gameCard: game?.logoImage, isFullScreen: true)))
         return true
     }
 
@@ -564,7 +564,7 @@ class MessagesViewController: MSMessagesAppViewController {
             self.createGame(conversation: conversation, gameType: gameType, handSize: selectedSize)
         }
 
-        presentView(UIHostingController(rootView: menuView))
+        presentView(screen(menuView))
         SoundManager.instance.stopBackgroundMusic(owner: self)
     }
 
@@ -580,47 +580,47 @@ class MessagesViewController: MSMessagesAppViewController {
         
         if let ginManager = engine as? GinRummyManager {
             if self.children.first is UIHostingController<GinRootView> { return }
-            gameViewController = UIHostingController(rootView: GinRootView(game: ginManager))
+            gameViewController = screen(GinRootView(game: ginManager))
             
         } else if let crazy8sManager = engine as? Crazy8sManager {
             if self.children.first is UIHostingController<Crazy8sRootView> { return }
-            gameViewController = UIHostingController(rootView: Crazy8sRootView(game: crazy8sManager))
+            gameViewController = screen(Crazy8sRootView(game: crazy8sManager))
             
         } else if let golfManager = engine as? GolfManager {
             if self.children.first is UIHostingController<GolfRootView> { return }
-            gameViewController = UIHostingController(rootView: GolfRootView(game: golfManager))
+            gameViewController = screen(GolfRootView(game: golfManager))
 
         } else if let cribbageManager = engine as? CribbageManager {
             if self.children.first is UIHostingController<CribbageRootView> { return }
-            gameViewController = UIHostingController(rootView: CribbageRootView(game: cribbageManager))
+            gameViewController = screen(CribbageRootView(game: cribbageManager))
 
         } else if let spadesManager = engine as? SpadesManager {
             if self.children.first is UIHostingController<SpadesRootView> { return }
-            gameViewController = UIHostingController(rootView: SpadesRootView(game: spadesManager))
+            gameViewController = screen(SpadesRootView(game: spadesManager))
 
         } else if let heartsManager = engine as? HeartsManager {
             if self.children.first is UIHostingController<HeartsRootView> { return }
-            gameViewController = UIHostingController(rootView: HeartsRootView(game: heartsManager))
+            gameViewController = screen(HeartsRootView(game: heartsManager))
 
         } else if let euchreManager = engine as? EuchreManager {
             if self.children.first is UIHostingController<EuchreRootView> { return }
-            gameViewController = UIHostingController(rootView: EuchreRootView(game: euchreManager))
+            gameViewController = screen(EuchreRootView(game: euchreManager))
 
         } else if let idiotManager = engine as? IdiotManager {
             if self.children.first is UIHostingController<IdiotRootView> { return }
-            gameViewController = UIHostingController(rootView: IdiotRootView(game: idiotManager))
+            gameViewController = screen(IdiotRootView(game: idiotManager))
 
         } else if let scopaManager = engine as? ScopaManager {
             if self.children.first is UIHostingController<ScopaRootView> { return }
-            gameViewController = UIHostingController(rootView: ScopaRootView(game: scopaManager))
+            gameViewController = screen(ScopaRootView(game: scopaManager))
 
         } else if let whotManager = engine as? WhotManager {
             if self.children.first is UIHostingController<WhotRootView> { return }
-            gameViewController = UIHostingController(rootView: WhotRootView(game: whotManager))
+            gameViewController = screen(WhotRootView(game: whotManager))
 
         } else if let yanivManager = engine as? YanivManager {
             if self.children.first is UIHostingController<YanivRootView> { return }
-            gameViewController = UIHostingController(rootView: YanivRootView(game: yanivManager))
+            gameViewController = screen(YanivRootView(game: yanivManager))
 
         } else {
             return
@@ -631,6 +631,16 @@ class MessagesViewController: MSMessagesAppViewController {
         SoundManager.instance.startBackgroundMusic(owner: self)
     }
     
+    /// A screen of the extension's, in the controller that hosts it. Nothing in it is typed into, so it makes no
+    /// room for a keyboard. Left to, it made some for the chat's: opened over one, the menu is laid out in the
+    /// whole window at first, keyboard and all, and about every other time it never heard that the keyboard had
+    /// gone, and stayed pushed up out of the drawer, its title and buttons over the top edge.
+    private func screen<Screen: View>(_ rootView: Screen) -> UIHostingController<Screen> {
+        let controller = UIHostingController(rootView: rootView)
+        controller.safeAreaRegions = .container
+        return controller
+    }
+
     private func presentView(_ viewController: UIViewController) {
         //remove all existing child view controllers
         removeAllChildViewControllers()
@@ -776,9 +786,58 @@ class MessagesViewController: MSMessagesAppViewController {
 
     /// The space the screen is fitted to; nil while the last fit is held.
     private var fittingSpace: CGSize? {
-        if isTransitioning { return heading(to: presentationStyle) }
-        if isSettling { return settledSpace(presentationStyle) ?? view.bounds.size }
+        if isTransitioning { return drawerSpace ?? heading(to: presentationStyle) }
+        if isSettling { return drawerSpace ?? settledSpace(presentationStyle) ?? view.bounds.size }
         return refitsFromSpace ? view.bounds.size : nil
+    }
+
+    /// The space Messages' drawer ends up with, from the first frame it's a drawer; nil for anything else.
+    ///
+    /// Its height isn't one to keep and go by: it's the keyboard's, so 328 points opened over one on an iPhone 17,
+    /// 301 over one with no suggestions bar and 335 over none, and the menu fits the first two smaller. Fitted
+    /// to the wrong one, or to the whole window that stands in for the drawer at a launch, the menu was drawn too
+    /// large and shrank a quarter of a second after it had come up.
+    private var drawerSpace: CGSize? {
+        guard presentationStyle == .compact, let window = view.window else { return nil }
+        var space = view.bounds.size
+        // Not the sheet on its way down from expanded, which is compact before it has moved.
+        guard space.height > 0, space.height < 0.6 * window.bounds.height else { return nil }
+        if isDrawerArriving { space.height += homeIndicatorHeight }
+        return space
+    }
+
+    /// Whether the drawer is still coming in. It does so short of its height by the home indicator's, in a window
+    /// that has no safe area yet, and gets the two together.
+    private var isDrawerArriving: Bool {
+        guard presentationStyle == .compact, homeIndicatorHeight > 0, let window = view.window else { return false }
+        return window.safeAreaInsets == .zero && view.bounds.height < 0.6 * window.bounds.height
+    }
+
+    /// What an iPhone keeps at the foot of the screen for the home indicator, for while the window doesn't say. Those
+    /// with a home button, the only ones with a 16:9 screen, keep nothing. (On its side none has a drawer.)
+    private var homeIndicatorHeight: CGFloat {
+        guard let window = view.window?.bounds.size, window.width > 0 else { return 0 }
+        return abs(window.height / window.width - 16 / 9) < 0.01 ? 0 : 34
+    }
+
+    /// Whether this is a launch's first moments, with the whole window standing in for the drawer. The menu keeps out
+    /// of sight for them: Messages has them on screen for a frame or two, the menu laid out down the whole of it.
+    private var isBeforeDrawer: Bool {
+        guard !hasDrawer, presentationStyle == .compact, let window = view.window else { return false }
+        return view.bounds.size == window.bounds.size
+    }
+    /// Set for good once the window has a safe area, which it gets with the drawer, or if that takes too long.
+    private var hasDrawer = false
+    private var isWaitingForDrawer = false
+
+    private func waitForDrawer() {
+        if let window = view.window, window.safeAreaInsets != .zero { hasDrawer = true }
+        guard isBeforeDrawer, !isWaitingForDrawer else { return }
+        isWaitingForDrawer = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            self?.hasDrawer = true
+            self?.view.setNeedsLayout()
+        }
     }
 
     /// The design scaled down, if need be, to fit `space`, for the current presentation style.
@@ -839,7 +898,12 @@ class MessagesViewController: MSMessagesAppViewController {
         guard let window = view.window else { return view.bounds.size }
         switch style {
         case .compact: return CGSize(width: view.bounds.width, height: Self.compactDesignSize.height)
-        default: return CGSize(width: view.bounds.width, height: window.bounds.height - window.safeAreaInsets.top)
+        default:
+            // An iPad's card, and an open Duo's, is a window of its own, filled to the top whatever its safe area.
+            if view.bounds.size == window.bounds.size { return view.bounds.size }
+            // A phone on its side has nothing at the top to stay clear of, and its sheet stops 20 points short of it.
+            let top = max(window.safeAreaInsets.top, traitCollection.verticalSizeClass == .compact ? 20 : 0)
+            return CGSize(width: view.bounds.width, height: window.bounds.height - top)
         }
     }
 
@@ -862,9 +926,12 @@ class MessagesViewController: MSMessagesAppViewController {
     /// the space last changed.
     private func settle(_ space: CGSize) {
         if !isSettling {
-            guard !isTransitioning, !needsRefit, let fittedWidth else { return }
-            let leftWholeWindow = fittedWholeWindow && space != view.window?.bounds.size
-            guard fittedWidth != space.width || leftWholeWindow else { return }
+            guard !isTransitioning else { return }
+            if !isDrawerArriving || space == settlingSpace { //a drawer still coming in is always waited for, once
+                guard !needsRefit, let fittedWidth else { return }
+                let leftWholeWindow = fittedWholeWindow && space != view.window?.bounds.size
+                guard fittedWidth != space.width || leftWholeWindow else { return }
+            }
             isSettling = true
             settlingSpace = .zero
         }
@@ -890,6 +957,7 @@ class MessagesViewController: MSMessagesAppViewController {
         guard fitsHostedViewToDesignSize, let hosted = children.first?.view,
               hosted.translatesAutoresizingMaskIntoConstraints else { return }
         let space = view.bounds
+        waitForDrawer()
         if space.width > 0, space.height > 0 { settle(space.size) }
         let duo = DuoStance(isShut: isShutDuo, isHalfFolded: isHalfFolded)
         if duo != fittedDuo { //it can change in the same space
@@ -909,13 +977,11 @@ class MessagesViewController: MSMessagesAppViewController {
             fittedWidth = space.width
             fittedWholeWindow = space.size == view.window?.bounds.size
             needsRefit = false
-            if let window = view.window {
+            // Not the whole window: that's a launch's stand-in for the sheet, never a sheet, and where a sheet does
+            // fill it the guess is the window anyway.
+            if let window = view.window, space.size != window.bounds.size {
                 settledSpaces[presentationStyle] = (space.size, window.bounds.size)
-                // Not the whole window: that's a launch's stand-in for the sheet, never a sheet,
-                // and where a sheet does fill it the guess is the window anyway.
-                if keepsNextSettle, space.size != window.bounds.size {
-                    SettledSheets.keep(space.size, presentationStyle, window: window.bounds.size)
-                }
+                if keepsNextSettle { SettledSheets.keep(space.size, presentationStyle, window: window.bounds.size) }
             }
             keepsNextSettle = false
         }
@@ -927,6 +993,8 @@ class MessagesViewController: MSMessagesAppViewController {
         if hosted.bounds != bounds { hosted.bounds = bounds }
         if hosted.center != center { hosted.center = center }
         if hosted.transform != transform { hosted.transform = transform }
+        let alpha: CGFloat = isBeforeDrawer ? 0 : 1
+        if hosted.alpha != alpha { hosted.alpha = alpha }
         // The system gives a scaled view its insets unscaled. The side it keeps for bars matters: a table's buttons are there.
         let hasSideButtons = isShutDuo && isShowingGameView
         let shrunk = hasSideButtons ? 1 / scale - 1 : 0
