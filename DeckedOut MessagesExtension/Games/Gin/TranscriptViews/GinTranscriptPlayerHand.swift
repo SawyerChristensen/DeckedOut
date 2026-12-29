@@ -48,11 +48,9 @@ struct GinTranscriptPlayerHand: View {
         return 0.0
     }
     private var handVerticalOffset: CGFloat {
-        guard !opponentWon && cardsAreExpanded else { return 0.0 }
-        if cards.count == 10 {
-            return -10.0 //negative goes up
-        } //if cards.count == 7...
-        return -5.0
+        guard !opponentWon else { return 0.0 }
+        let lift: CGFloat = cards.count == 10 ? -10.0 : -5.0 //negative goes up
+        return cardsAreExpanded ? lift * 2 : lift //rests one lift up, and goes up another to show the name
     }
     
     var body: some View {

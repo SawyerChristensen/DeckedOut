@@ -10,10 +10,9 @@
 import SwiftUI
 
 enum TranscriptDeal {
-    /// Once the bubble can be seen. A bubble that has just been sent is up and running for as much as a second before
-    /// that: until its flight into the conversation is over, Messages shows a picture of it instead, and nothing tells
-    /// the bubble when the picture goes.
-    static let delay = 1.0
+    /// A short wait once the bubble appears. A bubble that has just been sent may be partly dealt by the time it can be
+    /// seen: until its flight into the conversation is over, Messages shows a picture of it instead.
+    static let delay = 0.5
     /// One card's flight.
     static let flight = 0.45
     /// How far under its place a card sets out: below the foot of the tallest bubble.

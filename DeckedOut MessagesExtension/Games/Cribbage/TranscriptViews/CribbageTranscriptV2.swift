@@ -152,7 +152,7 @@ struct CribbageTranscriptV2: View {
                     .frame(height: 150)
                     .overlay { //keeps a wide fan from widening the bubble
                         CribbageTranscriptPlayerHand(cards: hand.cards, dimmedCardIDs: hand.dimmed, isTheirTurn: table.actor == seat)
-                            .offset(y: 50) //its foot is behind the caption
+                            .offset(y: 40) //its foot is behind the caption
                     }
             } else { //watching without a seat
                 Color.clear

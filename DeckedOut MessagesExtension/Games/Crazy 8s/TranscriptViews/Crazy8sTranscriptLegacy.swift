@@ -39,7 +39,7 @@ struct Crazy8sTranscriptLegacy: View {
                     .frame(height: 150)
                     .overlay { //the crazy 8s player hand expands. making it an overlay means its width expansion does not bubble up and effect the VStacks width
                         Crazy8sTranscriptPlayerHand(cards: playersHand, variant: variant)
-                            .offset(y: opponentWon ? -30 : 50)
+                            .offset(y: opponentWon ? -30 : 40)
                     }
             }
 
