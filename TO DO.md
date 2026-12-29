@@ -217,3 +217,8 @@ Very low priority: only possible if Apple adds Game Center for iMessage games.
 - [~] Game Center win icons (sunset & ocean), for 1 and 2 wins — 👤 human
 - [ ] Game Center shortcut on the main menu
 - [ ] Local-only Game Center metadata file (review it, then push by hand)
+
+Only if a player reports it.
+- [ ] Group chats: keep your seat after a reinstall or on a second device
+  - Seats are held by Messages' `localParticipantIdentifier`, which changes with a reinstall and is another one on each device. A game in progress then opens as a spectator's, and stops at that player's turn; a lobby offers them a second seat (`docs/audit/host.md`, finding 9). One-to-one games go by who sent the message and are fine (checked 29 December 2026, in the code).
+  - Fix: keep the ids this player has had in the iCloud key-value store the app already uses, and look for the seat under any of them. Pocket Poker has the same.
