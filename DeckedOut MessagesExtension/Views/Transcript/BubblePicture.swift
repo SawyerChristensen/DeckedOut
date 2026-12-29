@@ -59,25 +59,40 @@ enum BubblePicture {
         return picture
     }
 
-    /// A card back with its shadow around it, at the largest size a picture has it. Drawn once for all of a hand's
-    /// cards: a shadow and a full-size back for each took twice as long as the rest of the picture.
-    fileprivate static func cardBack(_ back: String) -> UIImage {
-        let name = CurrentTheme.existingBackName(back)
-        if let kept = keptCardBack, kept.name == name { return kept.image }
-        let height = InvitePicture.cardHeight, edge = height * cardBackEdge
+    private static func image(_ size: CGSize, draw: (CGContext) -> Void) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
         format.preferredRange = .standard
-        let image = UIGraphicsImageRenderer(size: CGSize(width: height * 0.7 + edge * 2, height: height + edge * 2), format: format).image { context in
-            context.cgContext.setShadow(offset: CGSize(width: 0, height: 1), blur: 6, color: UIColor.black.withAlphaComponent(0.25).cgColor)
-            UIImage(named: name)?.draw(in: CGRect(x: edge, y: edge, width: height * 0.7, height: height))
-        }
-        keptCardBack = (name, image)
-        return image
+        return UIGraphicsImageRenderer(size: size, format: format).image { draw($0.cgContext) }
     }
-    /// The room for the shadow on each side of ``cardBack(_:)``, to the card's height.
-    fileprivate static let cardBackEdge: CGFloat = 0.06
+
+    // MARK: - Drawn once, for every card
+
+    /// A card back at the largest size a picture has it. Drawing the full-size art for each card of a hand took longer
+    /// than the rest of the picture.
+    fileprivate static func cardBack(_ back: String) -> UIImage {
+        let name = CurrentTheme.existingBackName(back)
+        if let kept = keptCardBack, kept.name == name { return kept.image }
+        let card = CGRect(x: 0, y: 0, width: InvitePicture.cardHeight * 0.7, height: InvitePicture.cardHeight)
+        let drawn = image(card.size) { _ in UIImage(named: name)?.draw(in: card) }
+        keptCardBack = (name, drawn)
+        return drawn
+    }
     private static var keptCardBack: (name: String, image: UIImage)?
+
+    /// The shadow under a card, with ``shadowEdge`` round it on each side. A blur for each card is slow. In step with
+    /// PocketPoker's.
+    fileprivate static let cardShadow: UIImage = {
+        let height = InvitePicture.cardHeight, edge = height * shadowEdge
+        let size = CGSize(width: height * 0.7 + edge * 2, height: height + edge * 2)
+        return image(size) { context in
+            // Only the shadow is wanted, so the card that casts it is drawn outside the picture.
+            context.setShadow(offset: CGSize(width: size.width, height: 1.5), blur: 7, color: UIColor.black.withAlphaComponent(0.4).cgColor)
+            UIBezierPath(roundedRect: CGRect(x: edge - size.width, y: edge, width: height * 0.7, height: height), cornerRadius: height * 0.07).fill()
+        }
+    }()
+    /// To the card's height.
+    fileprivate static let shadowEdge: CGFloat = 0.06
 
     // MARK: - What is drawn
 
@@ -440,8 +455,8 @@ private struct CardBack: View {
     var body: some View {
         Image(uiImage: BubblePicture.cardBack(name))
             .resizable()
-            .padding(-height * BubblePicture.cardBackEdge)
             .frame(width: height * 0.7, height: height)
+            .background { CardUnderlay(height: height) }
     }
 }
 
@@ -452,6 +467,16 @@ private struct PictureCard: View {
     var body: some View {
         CardView(frontImage: imageName, cardHeight: height)
             .frame(width: height * 0.7, height: height)
-            .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+            .background { CardUnderlay(height: height) }
+    }
+}
+
+private struct CardUnderlay: View {
+    let height: CGFloat
+
+    var body: some View {
+        Image(uiImage: BubblePicture.cardShadow)
+            .resizable()
+            .padding(-height * BubblePicture.shadowEdge)
     }
 }
