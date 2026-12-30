@@ -110,6 +110,7 @@ struct CardView: View { //where only one side is a (letter?)
                         .aspectRatio(0.7, contentMode: .fit)
                 } else if let playingCard {
                     FittedCardFace(card: playingCard, style: faceStyle, upsideDown: upsideDown)
+                        .compositingGroup() // fades as one picture, as a painted front does: piece by piece, its white shows through its suits
                 } else {
                     Image(resolvedFrontName)
                         .resizable()
@@ -203,7 +204,10 @@ struct CrossfadingDiscardCard: View {
     var body: some View {
         ZStack {
             // Destination: the top card under the local player's equipped theme.
+            // It changes at once, even as the pile's glow fades from under a card let go on it: animated, the card
+            // that was on top came back for a moment and turned into the new one.
             CardView(frontImage: frontImage, cardHeight: cardHeight)
+                .animation(nil, value: frontImage)
 
             // Source: the same card under the discarding opponent's theme, laid on top and faded out
             // so the front cross-fades into the player's theme. Present only during the brief window
@@ -217,6 +221,7 @@ struct CrossfadingDiscardCard: View {
                     .id(token)
             }
         }
+        .compositingGroup() // shadowed as one card: the one on top casts none on the one under it
         // `initial`: drawing the pile's only card empties the pile and takes this view with it, so the card discarded next
         // gets a new one, with the trigger already set.
         .onChange(of: crossfadeFromBack, initial: true) { _, newBack in
