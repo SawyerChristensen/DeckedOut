@@ -62,10 +62,12 @@ struct MenuCardWheel: View {
     // MARK: - Geometry
 
     private let restingCardWidth: CGFloat = 140
+    private let restingCardHeight: CGFloat = 200
     private let restingSpacing: CGFloat = -95
-    private var cardWidth: CGFloat { hasSelectedGame ? 175 : restingCardWidth }
-    private var cardHeight: CGFloat { hasSelectedGame ? 250 : 200 }
-    private var spacing: CGFloat { hasSelectedGame ? -30 : restingSpacing }
+    // How much of each the cards gain by the time they've risen into the submenu.
+    private let selectionWidthGain: CGFloat = 35
+    private let selectionHeightGain: CGFloat = 50
+    private let selectionSpacingGain: CGFloat = 65
     /// Pixels of scroll per slot, and the conversion between `position` and `.offset(x:)`.
     ///
     /// Pinned to the resting geometry rather than the live one. The wheel is only ever scrolled
@@ -73,20 +75,22 @@ struct MenuCardWheel: View {
     /// the number every scroll already ran at, but pinning it means the widening the selection
     /// brings (45pt per slot to 145) cannot rescale a position that is still in flight.
     private var stepWidth: CGFloat { restingCardWidth + restingSpacing }
-    /// The fan the hand holds at rest. Selecting a game *adds* `selectionFanBoost` on a separate
-    /// modifier rather than widening this one — see `selectionLift` for why that split matters.
+    /// The fan the hand holds at rest.
     private let restingFanAngle: Double = 10
     /// Extra fan the cards take on as they rise into the submenu, on top of `restingFanAngle`.
     private let selectionFanBoost: Double = 6
     /// How far the hand travels up and off screen when a game is selected.
     ///
-    /// This, `selectionFanBoost` and the card size/spacing changes are the *only* things the
-    /// selection animates, and each of them lives on a modifier the settle spring never touches.
-    /// That separation is deliberate: SwiftUI springs preserve velocity when they're retargeted
-    /// mid-flight, so folding the lift into the same `.offset(y:)` the flick settle is already
-    /// animating made a tap during the settle launch the hand with whatever speed the settle
-    /// happened to be carrying — the "fans up MUCH faster than if I wait" case. On its own
-    /// modifier the lift always starts from rest, so the fan-up runs at one speed every time.
+    /// This is the *only* thing the selection animates (`hand(at:risenBy:)`): the extra fan, the cards'
+    /// size and spacing and the flattening of the arc are all read off how much of it is done, for every
+    /// card at once. Each card used to rise on an animation of its own, and they didn't all start together.
+    /// A card still finishing its way down from the last submenu, a hundredth of a point from it, counts
+    /// the frames the tap's own work takes, where one that's at rest waits for them to be over. So for a
+    /// second or two after coming back, a pick sent part of the hand up some frames ahead of the rest.
+    ///
+    /// It's a number of its own, apart from the wheel's position: SwiftUI springs preserve velocity when
+    /// they're retargeted mid-flight, so on the settle's spring a tap during a flick launched the hand
+    /// with whatever speed the settle happened to be carrying.
     static let selectionLift: CGFloat = -500
     private let visibleCount = 21 // Number of card slots in the hand
 
@@ -168,17 +172,8 @@ struct MenuCardWheel: View {
         return Array((currentCenterIndex - half)...(currentCenterIndex + half))
     }
 
-    /// The card's height in the resting fan, and *only* that.
-    ///
-    /// Nothing about the selection may be folded in here — not the lift, and not the flattening of
-    /// the arc either. This modifier is the settle spring's; a card off the centre is arcing under
-    /// it whenever the hand is moving, so any selection value read from here is a target swapped on
-    /// a spring that is already in flight, and SwiftUI hands the replacement the velocity it had.
-    /// That is the same trap `selectionLift` describes, and it caught this offset for longer: the
-    /// arc used to collapse to 0 here on selection, which meant the outer cards — the only ones with
-    /// an arc to collapse — inherited the settle's velocity and rose faster after a flick than from
-    /// rest, while the centre card, sitting at `distance ≈ 0` with no arc and so no spring in
-    /// flight, rose at the same speed either way. The flattening now rides out with the lift.
+    /// How far below the middle card this one sits, in the resting fan's arc. The arc flattens out as the hand
+    /// rises into a submenu (`hand(at:risenBy:)`).
     private func getCurrentYOffset(for distance: Double) -> CGFloat {
         return abs(distance * 20)
     }
@@ -264,7 +259,7 @@ struct MenuCardWheel: View {
             // A card out here is under the one before it but for its outer edge and its top, so it's on
             // screen if the inner corner of its top is.
             let lean = Double(place) * restingFanAngle * .pi / 180
-            let corner = Double(place) * stepWidth - restingCardWidth / 2 * cos(lean) + cardHeight / 2 * sin(lean)
+            let corner = Double(place) * stepWidth - restingCardWidth / 2 * cos(lean) + restingCardHeight / 2 * sin(lean)
             return corner < visibleWidth / 2
         } ?? 1
     }
@@ -386,8 +381,9 @@ struct MenuCardWheel: View {
 
     // MARK: - Position
 
-    /// Re-runs the hand on every frame of a scroll, with the in-between value of the wheel's
-    /// position.
+    /// Re-runs the hand on every frame of an animation, with the in-between value of the one number that's
+    /// animating: the wheel's position as it scrolls, or how far the hand has risen into a submenu
+    /// (`selectionLift`).
     ///
     /// This is `MenuFlipCard`'s trick one level up, and for the same reason. Without it, a scroll
     /// evaluates the hand exactly once — at the position the wheel is *going* to end at — and
@@ -404,89 +400,96 @@ struct MenuCardWheel: View {
     /// horizontal. The arc, the fan angle, which card is face up and the scroll offset are all
     /// derived from that single number in the same evaluation — nothing vertical is animating on
     /// its own, so there is no vertical velocity to bank and none to leak into the rise.
-    private struct WheelPosition<Content: View>: View, Animatable {
-        var position: Double
+    private struct EveryFrame<Content: View>: View, Animatable {
+        var value: Double
         @ViewBuilder var content: (Double) -> Content
 
         var animatableData: Double {
-            get { position }
-            set { position = newValue }
+            get { value }
+            set { value = newValue }
         }
 
-        var body: some View { content(position) }
+        var body: some View { content(value) }
     }
 
     // MARK: - Body
 
-    var body: some View {
-        WheelPosition(position: continuousIndex) { position in
-            HStack(spacing: spacing) {
-                ForEach(visibleVirtualIndices, id: \.self) { slot in
-                    let distance = Double(slot) - position
-                    // Read off the settled position, not the live one, so a flick turns the card it
-                    // is heading for face up as it comes in — rather than flipping every card it
-                    // passes on the way. Dragging is unaffected either way: `continuousIndex` tracks
-                    // the finger, so mid-drag these are the same number.
-                    let isCenter = abs(Double(slot) - continuousIndex) < 0.5 // If distance is between -0.5 and 0.5, it's the primary card right now
-                    let yOffset = getCurrentYOffset(for: distance)
+    /// The hand with the wheel at `position` and risen by `rise` of `selectionLift`: where every card is, how it
+    /// leans and how big it is come from those two numbers and nothing else.
+    private func hand(at position: Double, risenBy rise: Double) -> some View {
+        let risen = rise / Self.selectionLift // 0 in the menu, 1 in a submenu
+        let cardHeight = restingCardHeight + selectionHeightGain * risen
+        return HStack(spacing: restingSpacing + selectionSpacingGain * risen) {
+            ForEach(visibleVirtualIndices, id: \.self) { slot in
+                let distance = Double(slot) - position
+                // Read off the settled position, not the live one, so a flick turns the card it
+                // is heading for face up as it comes in — rather than flipping every card it
+                // passes on the way. Dragging is unaffected either way: `continuousIndex` tracks
+                // the finger, so mid-drag these are the same number.
+                let isCenter = abs(Double(slot) - continuousIndex) < 0.5 // If distance is between -0.5 and 0.5, it's the primary card right now
+                let yOffset = getCurrentYOffset(for: distance)
 
-                    MenuFlipCard(
-                        // Only the centre card is turned face up; the rest of the hand is face down.
-                        spin: isCenter ? 0 : 180,
-                        // The same for every card, each getting there in its own time (`handTurnAnimation`) and
-                        // swapping its artwork when it's edge-on itself. Negative so the hand turns the
-                        // same way the header title does (`mainTitle` rotates to -180 on the way into the
-                        // picker): right on the way in, back left on the way out.
-                        menuFlip: showingThemes ? -180 : 0,
-                        previewFlip: showingPreview ? -180 : 0,
-                        // Lets go as the picker closes, on the same animation (`handTurnAnimation`), so the
-                        // turn back to the joker's card back and the turn back to the game are one movement.
-                        peekFlip: slot == peekedSlot && isPeekTurned && showingThemes ? -180 : 0,
-                        jokerFlip: Double(jokerTurns[slot, default: 0]) * -180,
-                        jokerTurns: jokerTurns[slot, default: 0],
-                        game: games[gameIndex(for: slot)],
-                        themeBackName: themes[themeIndex(for: slot)].logoCard,
-                        equippedBackName: currentTheme.selectedName,
-                        previewItem: previewItem(for: slot),
-                        preview: dealtPreview,
-                        previewEnlarged: previewEnlarged,
-                        peekName: peekName,
-                        cardHeight: cardHeight,
-                        lean: distance * (restingFanAngle + (hasSelectedGame ? selectionFanBoost : 0))
-                    )
-                    .animation(handTurnAnimation(for: slot, forward: showingThemes), value: showingThemes)
-                    .animation(previewTurnAnimation(for: slot), value: showingPreview)
-                    .zIndex(Double(visibleCount) - abs(distance))
-                    // Resting fan — owned by the drag/flick settle.
-                    .rotationEffect(.degrees(distance * restingFanAngle))
-                    .offset(y: yOffset)
-                    // Selection — its own modifiers, so the fan-up never inherits the settle's velocity.
-                    // Cancelling `yOffset` here rather than zeroing it above is what keeps that true:
-                    // this offset is a flat 0 the whole time the hand is at rest, whatever the settle is
-                    // doing to the arc, so the rise always starts from a standstill.
-                    .rotationEffect(.degrees(hasSelectedGame ? distance * selectionFanBoost : 0))
-                    .offset(y: hasSelectedGame ? Self.selectionLift - yOffset : 0)
-                    .onTapGesture {
-                        if slot == currentCenterIndex {
-                            if preview != nil {
-                                turnJokerOver()
-                            } else if showingThemes && themes[activeThemeIndex].isFullDeck {
-                                onDeckPreviewed(activeThemeIndex)
-                            } else if showingThemes {
-                                peek()
-                            } else {
-                                selectCentredGame()
-                            }
+                MenuFlipCard(
+                    // Only the centre card is turned face up; the rest of the hand is face down.
+                    spin: isCenter ? 0 : 180,
+                    // The same for every card, each getting there in its own time (`handTurnAnimation`) and
+                    // swapping its artwork when it's edge-on itself. Negative so the hand turns the
+                    // same way the header title does (`mainTitle` rotates to -180 on the way into the
+                    // picker): right on the way in, back left on the way out.
+                    menuFlip: showingThemes ? -180 : 0,
+                    previewFlip: showingPreview ? -180 : 0,
+                    // Lets go as the picker closes, on the same animation (`handTurnAnimation`), so the
+                    // turn back to the joker's card back and the turn back to the game are one movement.
+                    peekFlip: slot == peekedSlot && isPeekTurned && showingThemes ? -180 : 0,
+                    jokerFlip: Double(jokerTurns[slot, default: 0]) * -180,
+                    jokerTurns: jokerTurns[slot, default: 0],
+                    game: games[gameIndex(for: slot)],
+                    themeBackName: themes[themeIndex(for: slot)].logoCard,
+                    equippedBackName: currentTheme.selectedName,
+                    previewItem: previewItem(for: slot),
+                    preview: dealtPreview,
+                    previewEnlarged: previewEnlarged,
+                    peekName: peekName,
+                    cardHeight: cardHeight,
+                    lean: distance * (restingFanAngle + selectionFanBoost * risen)
+                )
+                .animation(handTurnAnimation(for: slot, forward: showingThemes), value: showingThemes)
+                .animation(previewTurnAnimation(for: slot), value: showingPreview)
+                .zIndex(Double(visibleCount) - abs(distance))
+                // Resting fan
+                .rotationEffect(.degrees(distance * restingFanAngle))
+                .offset(y: yOffset)
+                // Selection: fanned wider, up off the screen, and out of the arc
+                .rotationEffect(.degrees(distance * selectionFanBoost * risen))
+                .offset(y: rise - yOffset * risen)
+                .onTapGesture {
+                    if slot == currentCenterIndex {
+                        if preview != nil {
+                            turnJokerOver()
+                        } else if showingThemes && themes[activeThemeIndex].isFullDeck {
+                            onDeckPreviewed(activeThemeIndex)
+                        } else if showingThemes {
+                            peek()
                         } else {
-                            moveWheel(by: slot - currentCenterIndex)
+                            selectCentredGame()
                         }
+                    } else {
+                        moveWheel(by: slot - currentCenterIndex)
                     }
                 }
-                .frame(width: cardWidth, height: cardHeight)
             }
-            // The same number the arc and the fan are read from, in pixels — not a second thing to
-            // animate. Identical to the old `dragTranslation + animatedOffset`, by construction.
-            .offset(x: (Double(currentCenterIndex) - position) * stepWidth)
+            .frame(width: restingCardWidth + selectionWidthGain * risen, height: cardHeight)
+        }
+        // The same number the arc and the fan are read from, in pixels — not a second thing to
+        // animate. Identical to the old `dragTranslation + animatedOffset`, by construction.
+        .offset(x: (Double(currentCenterIndex) - position) * stepWidth)
+    }
+
+    var body: some View {
+        EveryFrame(value: continuousIndex) { position in
+            EveryFrame(value: hasSelectedGame ? Self.selectionLift : 0) { rise in
+                hand(at: position, risenBy: rise)
+            }
         }
         // A card flip for each card that passes the middle, as it passes: inside the two animations
         // below, so it follows the hand along the same springs, settles and flicks included.
@@ -639,6 +642,6 @@ struct MenuCardWheel: View {
             @unknown default: break
             }
         }
-        .movesInOnePiece(fromBottomOf: cardHeight) //outside every animation of the hand's: the drawer isn't to move it on them
+        .movesInOnePiece(fromBottomOf: hasSelectedGame ? restingCardHeight + selectionHeightGain : restingCardHeight) //outside every animation of the hand's: the drawer isn't to move it on them
     }
 }
