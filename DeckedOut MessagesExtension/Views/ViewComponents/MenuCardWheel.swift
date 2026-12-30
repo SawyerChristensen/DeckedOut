@@ -50,7 +50,7 @@ struct MenuCardWheel: View {
     /// How much of the hand's width is on screen, in the hand's own points: what a turn sweeps across.
     let visibleWidth: CGFloat
 
-    var onActiveGameChange: (Int, Edge) -> Void // (gameIndex, direction the new title enters from)
+    var onActiveGameChange: (Int, Int, Edge) -> Void // (gameIndex, gamePosition, direction the new title enters from)
     var onActiveThemeChange: (Int, Edge) -> Void // (themeIndex, direction the new title enters from)
     var userSelectedGame: (Int) -> Void
     var onThemeSelected: (Int) -> Void
@@ -109,8 +109,9 @@ struct MenuCardWheel: View {
     /// centre slot. This is all "re-centre on the selected theme" costs now: one integer, changed
     /// while the hand is still square-on to the games side and no card is reading a theme index yet.
     @State private var themeOffset: Int = 0
-    /// The game that was centred when the picker opened, so closing it can re-base back onto it.
-    @State private var gameIndexBeforeThemes: Int = 0
+    /// The place among the games (`gamePosition`) that was centred when the picker opened, so closing it can
+    /// re-base back onto it.
+    @State private var gamePositionBeforeThemes: Int = 0
 
     /// Whether the hand is turned over into `dealtPreview`, and the slot → card offset within it. These
     /// follow `preview` in one update of their own (see its `onChange`), so the turn never starts on
@@ -142,7 +143,10 @@ struct MenuCardWheel: View {
         return ((index % count) + count) % count
     }
 
-    private func gameIndex(for slot: Int) -> Int { wrap(slot + gameOffset, count: games.count) }
+    /// A slot's place among the games, counted on past the last of them instead of starting over, so the same
+    /// game has another number each time round.
+    private func gamePosition(for slot: Int) -> Int { slot + gameOffset }
+    private func gameIndex(for slot: Int) -> Int { wrap(gamePosition(for: slot), count: games.count) }
     private func themeIndex(for slot: Int) -> Int { wrap(slot + themeOffset, count: themes.count) }
 
     private func previewItem(for slot: Int) -> DeckPreview.Item? {
@@ -188,7 +192,7 @@ struct MenuCardWheel: View {
         } else if showingThemes {
             onActiveThemeChange(themeIndex(for: slot), direction)
         } else {
-            onActiveGameChange(gameIndex(for: slot), direction)
+            onActiveGameChange(gameIndex(for: slot), gamePosition(for: slot), direction)
         }
     }
 
@@ -515,10 +519,10 @@ struct MenuCardWheel: View {
             // of the swap came out with a 360° change and a 0° change instead of 180° each — the
             // "every card flips correctly except the one I swiped to and the one I swiped from" bug.
             if nowShowingThemes {
-                gameIndexBeforeThemes = activeGameIndex
+                gamePositionBeforeThemes = gamePosition(for: currentCenterIndex)
                 themeOffset = wrap(selectedThemeIndex - currentCenterIndex, count: themes.count)
             } else {
-                gameOffset = wrap(gameIndexBeforeThemes - currentCenterIndex, count: games.count)
+                gameOffset = gamePositionBeforeThemes - currentCenterIndex
                 peekTask?.cancel()
                 isPeekTurned = false
                 peekedSlot = nil

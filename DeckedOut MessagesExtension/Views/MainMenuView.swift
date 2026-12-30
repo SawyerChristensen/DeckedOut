@@ -44,6 +44,10 @@ struct MainMenuView: View {
     @State private var titleTransitionEdge: Edge = .trailing
     @State private var themeTitleTransitionEdge: Edge = .trailing
     @State private var activeGameIndex: Int = 0
+    /// Where along the wheel the title's game is, and the title's identity. There are few enough games for one
+    /// fast swipe to come round to a game whose title is still sliding out: under the game's index the two were
+    /// one title, which turned round and came back in from the side it was leaving by.
+    @State private var activeGamePosition: Int = 0
     @State private var activeThemeIndex: Int = MainMenuView.initialSelectedThemeIndex()
     @State private var selectedThemeIndex: Int = MainMenuView.initialSelectedThemeIndex()
     @StateObject private var cardBackSelection = CurrentTheme.shared
@@ -526,7 +530,7 @@ struct MainMenuView: View {
             .fixedSize() //one line, at its full width: `titleFit` shrinks it rather than letting it wrap
             .foregroundStyle(Self.lettering(shadow: Self.titleShadow))
             .scaleEffect(titleFit(availableGames[activeGameIndex].displayTitle))
-            .id(activeGameIndex)
+            .id(activeGamePosition)
             .transition(.asymmetric(
                 insertion: .move(edge: titleTransitionEdge).combined(with: .opacity),
                 removal: .move(edge: titleTransitionEdge == .trailing ? .leading : .trailing).combined(with: .opacity)
@@ -1463,11 +1467,12 @@ struct MainMenuView: View {
             preview: deckPreview,
             previewEnlarged: previewEnlarged,
             visibleWidth: containerWidth / cardWheelScale,
-            onActiveGameChange: { newIndex, direction in // handle real-time mid-swipe updates
+            onActiveGameChange: { newIndex, newPosition, direction in // handle real-time mid-swipe updates
                 if activeGameIndex != newIndex {
                     titleTransitionEdge = direction
                     withAnimation(.easeInOut(duration: 0.2).speed(motionSpeed)) {
                         activeGameIndex = newIndex
+                        activeGamePosition = newPosition
                     }
                     if !hasCompletedOnboarding && !hasDraggedCards {
                         withAnimation(.easeInOut(duration: 0.4).speed(motionSpeed)) {
